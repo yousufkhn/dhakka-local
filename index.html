@@ -193,6 +193,33 @@ body:has(#topbtns:not(.hidden)) #bFS{display:none}
 .alm-head button{width:auto;margin:0;padding:2px 10px;font-size:14px;background:#ffe9b8;color:#3a1d0e;border-color:#3a1d0e;box-shadow:none}
 .kmbar{padding:6px 12px 2px}
 .kmtxt{font-size:12px;font-weight:800;color:#5b3a28}
+.cr-next{display:flex;gap:10px;align-items:center;margin:6px 0 4px;padding:8px 10px;background:linear-gradient(135deg,#fff4d6,#ffe3a0);border:3px solid #3a1d0e;border-radius:12px;box-shadow:0 3px 0 #3a1d0e}
+.cr-next .cr-ic{font-size:34px;filter:grayscale(.3)}
+.cr-next small{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;color:#7a1f3d}
+.cr-next b{display:block;font:400 22px/1.05 Bangers,"Baloo 2",sans-serif;letter-spacing:1px;color:#3a1d0e}
+.cr-tx span{display:block;font-size:11.5px;line-height:1.25;color:#5b3a28;font-weight:600}
+.cr-row{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px dotted #3a1d0e44;opacity:.55}
+.cr-row.got{opacity:1}.cr-row.nxt{opacity:.9;background:#fff4d6;border-radius:8px}
+.cr-row .cr-l{flex:0 0 38px;font-size:11px;font-weight:800;color:#7a1f3d}
+.cr-row .cr-ic{flex:0 0 26px;font-size:20px;text-align:center}
+.cr-row:not(.got) .cr-ic{filter:grayscale(1)}
+.cr-row b{font-size:13px}
+.up-row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted #3a1d0e44}
+.up-tx{flex:1;min-width:0}.up-tx b{display:block;font-size:13px}.up-tx span{display:block;font-size:11px;line-height:1.2;color:#5b3a28;font-weight:600}
+@media (max-width:560px){ .up-row{flex-wrap:wrap}.up-tx{flex:1 1 100%} .up-pips{flex:1} }
+.up-pips{display:flex;gap:3px}.up-pips i{width:9px;height:9px;border-radius:50%;border:2px solid #3a1d0e;background:#fff}.up-pips i.on{background:#ffcc00}
+.up-row button{width:auto;margin:0;padding:4px 10px;font-size:12px;min-width:62px}
+.up-row button.poor{background:#eadfc8;color:#7a6a5a}.up-row button.max{background:#6bf178;color:#14361a}
+.mc.lock{opacity:.5;filter:grayscale(.6)}
+.chips button.lock{opacity:.4}
+.rw-lv{display:flex;gap:9px;align-items:center;margin:6px 0 2px;padding:7px 9px;background:linear-gradient(135deg,#ffd23f,#ff9f1c);border:2px solid #3a1d0e;border-radius:10px;opacity:0;transform:scale(.6);transition:all .45s cubic-bezier(.3,1.8,.5,1)}
+.rw.lvup .rw-lv{opacity:1;transform:none}
+.rw-lvic{font-size:34px;animation:none}.rw.lvup .rw-lvic{animation:lvbob 1s .4s 2}
+@keyframes lvbob{30%{transform:scale(1.35) rotate(-10deg)}60%{transform:scale(1) rotate(6deg)}}
+.rw-lvtx b{display:block;font:400 20px/1 Bangers,"Baloo 2",sans-serif;letter-spacing:1px;color:#3a1d0e}
+.rw-lvtx span{display:block;font-size:11.5px;font-weight:700;color:#3a1d0e;line-height:1.25}
+.rw-lvtx em{display:block;font-style:normal;font-size:12px;font-weight:800;color:#7a1f3d;margin-top:2px}
+body.lk-super #bPush small,body.lk-super #kPushS,body.lk-kick #bJump small,body.lk-kick #kJump small{visibility:hidden}
 .kmtrack{height:9px;background:#3a1d0e22;border-radius:5px;overflow:hidden;margin-top:2px}
 .kmtrack i{display:block;height:100%;background:linear-gradient(90deg,#e8456b,#ff9f1c);width:0}
 .alm-tabs{display:flex;gap:4px;padding:6px 10px 4px;flex-wrap:wrap}
@@ -221,11 +248,11 @@ body:has(#topbtns:not(.hidden)) #bFS{display:none}
 .rw-top span{font-size:12px;font-weight:800;color:#6b4a35}
 .rw-bar{height:12px;margin:5px 0 4px;background:#f0e2c2;border:2px solid #3a1d0e;border-radius:7px;overflow:hidden}
 .rw-bar i{display:block;height:100%;width:0;background:linear-gradient(#7be37f,#3fb04a);border-radius:5px;transition:width .7s cubic-bezier(.3,.8,.4,1)}
-.rw-bar.stamp{animation:rwpop .4s}
+.rw-bar.rwp{animation:rwpop .4s}
 @keyframes rwpop{40%{transform:scale(1.06)}}
 .rw-next{font-size:12px;font-weight:700;color:#3a1d0e}
 .rw-new{font-size:13px;font-weight:800;color:#e8456b;margin-top:3px;opacity:0;transform:scale(.8);transition:all .3s cubic-bezier(.3,1.8,.5,1)}
-.rw.got .rw-new,.rw:not(:has(.rw-bar.stamp)) .rw-new{opacity:1;transform:none}
+.rw.got .rw-new,.rw:not(:has(.rw-bar.rwp)) .rw-new{opacity:1;transform:none}
 .setc{max-width:420px}
 .set-body{position:relative;padding:8px 16px 12px;display:flex;flex-direction:column;gap:6px;font-weight:800;color:#3a1d0e}
 .set-body label{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -452,7 +479,7 @@ body.vet #keys{opacity:.75}
   </div>
   <div class="m-side">
     <button id="bAlmari" class="m-ico"><span>👕</span>Wardrobe</button>
-    <button id="bPassB" class="m-ico"><span>🎫</span>Pass</button>
+    <button id="bPassB" class="m-ico"><span>📈</span>Career</button>
     <button id="bDaily" class="m-ico"><span>✅</span>Tasks<b id="kmBadge"></b></button>
     <button id="bTrain" class="m-ico"><span>🎓</span>Practice</button>
   </div>
@@ -484,7 +511,7 @@ body.vet #keys{opacity:.75}
   <div class="alm-panel">
     <div class="alm-head"><div><b id="almName"></b> <span id="almTitle"></span></div><button id="bAlmClose" aria-label="Close">✕</button></div>
     <div class="kmbar"><div class="kmtxt" id="kmTxt"></div><div class="kmtrack"><i id="kmFill"></i></div></div>
-    <div class="alm-tabs"><button data-t="wear" class="sel">Wardrobe</button><button data-t="pass">Monthly Pass</button><button data-t="daily">Daily tasks</button><button data-t="stats">Record</button></div>
+    <div class="alm-tabs"><button data-t="career">Career</button><button data-t="wear" class="sel">Wardrobe</button><button data-t="pass">Monthly Pass</button><button data-t="daily">Daily tasks</button><button data-t="stats">Record</button></div>
     <div id="almBody"></div>
   </div>
 </div>
@@ -568,6 +595,9 @@ if (DBG.includes('f')) { const mem = {}; store.get = (k, d) => k in mem ? JSON.p
 const SET = Object.assign({music: 0.5, sfx: 0.85, voice: 0.9, haptics: true, calm: false, lefty: false, btn: 'm', autoGrab: true}, store.get('dl_set', {}));
 const PROF = Object.assign({km: 0, matches: 0, mwins: 0, life: {}, look: {head: '', face: '', extra: 'strap', fx: 'dust', title: 'naya'}, daily: null, trained: false, uses: {}, recent: []}, store.get('dl_prof', {}));
 PROF.look = Object.assign({outfit: 'casual', hair: 'short', feet: 'sneakers'}, PROF.look);
+// career wallet and upgrades (players from before the career get half their km as a starting wallet)
+if (typeof PROF.cash !== 'number') PROF.cash = Math.round((PROF.km || 0) * 0.5);
+PROF.upg = Object.assign({power: 0, grip: 0, charge: 0}, PROF.upg);
 let profT = 0; function saveProf(now) { if (now) { store.set('dl_prof', PROF); return; } clearTimeout(profT); profT = setTimeout(() => store.set('dl_prof', PROF), 400); }
 const ITEMS = {
   outfit: [['casual', 'T-shirt'], ['office', 'Office shirt'], ['kurta', 'Kurta'], ['saree', 'Saree'], ['salwar', 'Salwar suit'], ['hoodie', 'Hoodie'], ['gym', 'Gym vest'], ['school', 'School uniform'], ['koli', 'Koli fisher saree'], ['dabbawala', 'Dabbawala whites'], ['sherwani', 'Wedding sherwani']],
@@ -595,6 +625,68 @@ function lockText(cat, id) { const pi = PASS.indexOf(cat + ':' + id); if (pi >= 
 const LOOK_CATS = ['outfit', 'hair', 'feet', 'head', 'face', 'extra', 'fx', 'title'];
 function cleanLook(l) { const o = {}; for (const c of LOOK_CATS) { const v = l && typeof l[c] === 'string' ? l[c] : ''; o[c] = ITEMS[c].some(x => x[0] === v) ? v : ITEMS[c][0][0]; } return o; }
 function titleName(id) { const r = ITEMS.title.find(x => x[0] === id); return r && id !== 'naya' ? r[1] : ''; }
+// ================= Commuter Career: 12 levels, each one gives you a new move or a perk =================
+// km you travel is your XP. You start with a small shove and grow into a coach-clearing Virar charge.
+// The rules only apply to solo matches vs bots: with friends online everyone plays the classic moves at equal strength.
+const LV_KM = [0, 30, 150, 270, 400, 560, 750, 970, 1220, 1500, 1820, 2200];
+const LV_MAX = LV_KM.length;
+const RANKS = ['New Commuter', 'Weekend Rider', 'Daily Passenger', 'Office Goer', 'Rush Hour Regular', 'Door Fighter', 'Platform Pro', 'Season Pass Holder', 'Dadar Survivor', 'Andheri Veteran', 'Virar Warrior', 'Local Legend'];
+// [level, key, icon, name, how to do it, what else opens up]
+const CAREER = [
+  [1, 'push', '👐', 'Shove', 'Tap PUSH to shove. Hold GRAB to hold a strap when the train lurches.', ''],
+  [2, 'jump', '🦘', 'Jump', 'JUMP over people and out of trouble.', ''],
+  [3, 'grab', '✊', 'Grab and throw', 'GRAB someone, then PUSH to throw them toward the door.', ''],
+  [4, 'super', '💥', 'Super shove', 'Hold PUSH to charge, let go to send them flying.', '🪑 Seat Wars mode'],
+  [5, 'bag', '👜', 'Bag swing', 'Charge PUSH all the way: your bag swings round and hits everyone near you.', ''],
+  [6, 'kick', '🦶', 'Flying dropkick', 'Hold JUMP for a flying dropkick.', '🚄 Virar Fast mode · rush hour trains with 4 riders'],
+  [7, 'hook', '☂️', 'Umbrella hook', 'Tap GRAB at someone just out of reach to hook them toward you.', ''],
+  [8, 'counter', '🔁', 'Counter-shove', 'Tap PUSH just as someone shoves you and it bounces back on them.', ''],
+  [9, 'tiffin', '🍱', 'Tiffin throw', 'JUMP, then tap PUSH in the air to throw your tiffin at someone far away.', '🌧️ Monsoon mode'],
+  [10, 'grip', '🤚', 'Iron grip', 'Your grip lasts much longer and big hits rarely break it.', '6 rider trains'],
+  [11, 'feet', '🧱', 'Rock steady', 'Every hit moves you 20% less.', ''],
+  [12, 'charge', '🚄', 'Virar charge', 'Run straight for a moment, then tap PUSH to ram through a whole line.', '']
+];
+const MOVE_LV = Object.fromEntries(CAREER.map(c => [c[1], c[0]]));
+const CLASSIC = new Set(['push', 'jump', 'grab', 'super', 'kick', 'counter']);
+const MODE_LV = {classic: 1, seat: 4, virar: 6, monsoon: 9};
+function lvOf(km) { let l = 1; while (l < LV_MAX && km >= LV_KM[l]) l++; return l; }
+function careerLv() { return lvOf(PROF.km); }
+function lvInfo(km) { const lv = lvOf(km); if (lv >= LV_MAX) return {lv, max: true, cur: 0, need: 0, left: 0, pct: 100}; const a = LV_KM[lv - 1], b = LV_KM[lv]; return {lv, max: false, cur: km - a, need: b - a, left: b - km, pct: (km - a) / (b - a) * 100}; }
+function lvRow(lv) { return CAREER[lv - 1]; }
+// solo career rules are on (bots and you play at your level)
+function careerOn() { return GAME.state === 'play' && !NET.role && !GAME.tutorial; }
+// does this rider know this move? You and the bots follow your level; online, the tutorial and the menu use the classic set
+function canMove(ch, k) {
+  if (!careerOn() || !ch || ch.isNpc) return CLASSIC.has(k);
+  const lv = GAME.ride ? 1 : ((ch.isMe ? GAME.myLv : GAME.botLv) || 1);
+  return lv >= MOVE_LV[k];
+}
+// shop upgrades bought with ₹ (you earn ₹1 per km). Only your own rider, only solo.
+const UPG = [['power', '💪', 'Push power', '+6% shove strength per level'], ['grip', '🤚', 'Grip', 'Hold on 12% longer per level'], ['charge', '⚡', 'Charge speed', 'Super shove charges 12% faster per level']];
+const UPG_COST = [60, 120, 200, 300, 450];
+const UPG_MAX = UPG_COST.length;
+function upg(ch, k) { return ch && ch.isMe && careerOn() && !GAME.ride ? ((PROF.upg || {})[k] || 0) : 0; }
+function buyUpg(k) {
+  const t = PROF.upg[k] || 0; if (t >= UPG_MAX) return false;
+  const cost = UPG_COST[t]; if (PROF.cash < cost) return false;
+  PROF.cash -= cost; PROF.upg[k] = t + 1; saveProf(true); return true;
+}
+// at the start of each solo match: lock in your level for this match and size the train to it
+function careerStart() {
+  GAME.myLv = GAME.botLv = careerLv();
+  GAME.tryIt = PROF.newMove || null; GAME.tryDone = false;
+  if (PROF.newMove) { PROF.newMove = null; saveProf(); }
+}
+function careerSeats() { return Math.min(GAME.botN, careerSeats.cap()); }
+careerSeats.cap = () => { const lv = careerLv(); return lv < 6 ? 3 : lv < 10 ? 4 : 6; };
+function modeOk(m) { return careerLv() >= (MODE_LV[m] || 1); }
+if (typeof PROF.lvSeen !== 'number') PROF.lvSeen = careerLv();
+// you did the move you just unlocked: a little cheer, once
+function triedIt(ch, k) {
+  if (!ch.isMe || GAME.tryIt !== k || GAME.tryDone) return;
+  GAME.tryDone = true; const p = ch.parts.head.position;
+  burst('save', p.x, p.y + 0.6, p.z, '#ffd23f'); sfx('save'); you({isMe: true}, 'ban', lvRow(MOVE_LV[k])[2] + ' Nailed it! ' + lvRow(MOVE_LV[k])[3] + ' is yours.', 2.4);
+}
 // daily challenges: 3 a day, the same for everyone on that date
 const DAILY_POOL = [['outs', 3, 'Push 3 people out'], ['outs', 6, 'Push 6 people out'], ['kicks', 1, 'Dropkick someone out'], ['throws', 2, 'Throw 2 people out'], ['saves', 2, 'Make 2 clutch saves'], ['wins', 1, 'Win a round'], ['wins', 2, 'Win 2 rounds'], ['props', 5, 'Knock 5 things off people'], ['props', 10, 'Knock 10 things off people'], ['seatwins', 1, 'Win a Seat Wars round'], ['matches', 2, 'Finish 2 matches']];
 const DAILY_KM = 60;
@@ -1348,7 +1440,7 @@ function tryGrab(ch) {
   for (const s of STRAPS) { const d = dist(s), ds = Math.hypot(s.x - sh.x, s.y - sh.y, s.z - sh.z); if (d < bd && ds < 0.95) { bd = d; best = {type: 'strap', p: s}; } }
   const tz = ch.parts.torso.position.z, atDoor = Math.abs(tz) > HW - 0.25;
   for (const p of POLES) { const pt = {x: p.x, y: clamp(h.y, 0.3, 2.2), z: p.z}; const d = dist(pt); if (d < bd + 0.1 || (atDoor && Math.sign(tz) === p.s && d < 1.45 && (!best || best.type !== 'pole'))) { bd = Math.min(bd, d); best = {type: 'pole', p: pt}; } }
-  if (!(ch.isMe && (OB.lock || ch.autoGrabbing))) for (const o of CHARS) {
+  if (canMove(ch, 'grab') && !(ch.isMe && ch.autoGrabbing)) for (const o of CHARS) {
     if (o === ch || o.out) continue;
     for (const b of [o.parts.torso, o.parts.head, o.parts.uaL, o.parts.uaR]) { const d = dist(b.position); if (d < bd - 0.15) { bd = d; best = {type: 'ch', body: b, ch: o}; } }
   }
@@ -1395,7 +1487,7 @@ function aimAssist(ch, reach, cone) {
 function hitChar(o, dir, power, by, cause, word) {
   // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
   const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
-  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : 1) * (brace ? 0.5 : 1) * meter, up = (1.6 + power * 0.28) * k;
+  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1), up = (1.6 + power * 0.28) * k;
   if (!o.isNpc) o.dz = Math.min(1, dz + power / 30 * (brace ? 0.5 : 1));
   const humanO = o.isMe || (rosterOf(o) || {}).isRemote, humanBy = by && (by.isMe || (rosterOf(by) || {}).isRemote);
   if (brace) { power *= 0.75; const hp0 = o.parts.torso.position; if (humanO) burst('BRACED!', hp0.x, hp0.y + 0.9, hp0.z, '#6bf178'); }
@@ -1410,25 +1502,27 @@ function hitChar(o, dir, power, by, cause, word) {
   for (const b of o.list) { b.velocity.x = b.velocity.x * 0.3 + dir.x * power * k; b.velocity.z = b.velocity.z * 0.3 + dir.z * power * k; b.velocity.y += up; }
   { const sp = 2 + power * 0.18; o.parts.torso.angularVelocity.set(dir.z * sp, 0, -dir.x * sp); } // tumble away from the hit, the same way every time
   o.stun = Math.max(o.stun, (0.45 + power * 0.1) * (o.heavy ? 0.5 : 1) * (brace ? 0.5 : 1));
-  if (o.grab && power * (1 + dz) > 8) releaseGrab(o); // hard hits, or hits on a wobbly rider, break your grip
+  if (o.grab && power * (1 + dz) > (canMove(o, 'grip') ? 12 : 8)) releaseGrab(o); // hard hits, or hits on a wobbly rider, break your grip
   o.lastHitBy = by ? by.name : null; o.lastHitCh = by || null; o.lastHitT = T_now; o.lastCause = cause || (word === 'kick' ? 'kick' : (by && by.isNpc ? 'npc' : 'player'));
   if (Math.random() < (strong ? .5 : .2)) say(o, pick(o.isNpc ? NPC_HIT : HIT_LINES));
 }
 
 function doShove(ch) {
   if (ch.isMe) HINT.push++;
-  const range = 1.15 + ch.charge * 0.4;
-  if (!ch.isNpc) aimAssist(ch, range + 0.45, 0.25);
+  // BAG SWING (Lv 5): a full charge swings your bag all the way round and hits everyone close by
+  const bag = ch.charge >= 0.97 && canMove(ch, 'bag');
+  const range = 1.15 + ch.charge * 0.4 + (bag ? 0.25 : 0);
+  if (!ch.isNpc && !bag) aimAssist(ch, range + 0.45, 0.25);
   const f = facing(ch), tp = ch.parts.torso.position;
-  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower;
+  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.06 * upg(ch, 'power')) * (bag ? 0.85 : 1);
   let hit = 0, countered = false;
   for (const o of CHARS) {
     if (o === ch || o.out) continue;
     if (o.grab && o.grab.ch === ch) releaseGrab(o);
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
-    if (d < range && Math.abs(op.y - tp.y) < 0.9 && (dx * f.x + dz * f.z) / d > 0.45) {
+    if (d < range && Math.abs(op.y - tp.y) < 0.9 && (bag || (dx * f.x + dz * f.z) / d > 0.45)) {
       if (canCounter(o, ch)) { counterShove(o, ch, p); hit++; countered = true; continue; }
-      hitChar(o, {x: dx / d * 0.5 + f.x * 0.5, z: dz / d * 0.5 + f.z * 0.5}, p, ch); hit++;
+      hitChar(o, bag ? {x: dx / d, z: dz / d} : {x: dx / d * 0.5 + f.x * 0.5, z: dz / d * 0.5 + f.z * 0.5}, p, ch, bag ? 'bag' : null); hit++;
     }
   }
   // a shove that hits recovers fast; a miss makes you stumble forward, so spamming is worse than timing
@@ -1436,7 +1530,9 @@ function doShove(ch) {
   ch.parts.torso.velocity.x += f.x * lurch; ch.parts.torso.velocity.z += f.z * lurch;
   ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? 1.1 : (hit ? 0.3 : 0.7));
   if (!hit && !ch.isNpc && ch.charge > 0.6 && !(ch.isMe && PROF.matches < 5 && !NET.role)) { ch.stun = Math.max(ch.stun, 0.45); say(ch, pick(['Whoa, missed!', 'Miss!', 'Where did he go?!']), 1); }
-  if (!ch.isNpc || hit) shockwave(tp.x + f.x * 0.55, tp.y - 0.05, tp.z + f.z * 0.55, 0.5 + ch.charge * 0.9, ch.charge > 0.6 ? 0xff5964 : 0xffffff);
+  if (bag) { MOVES_N.bag = (MOVES_N.bag || 0) + 1; ch.parts.torso.angularVelocity.y += 16; shockwave(tp.x, tp.y - 0.05, tp.z, 1.9, 0xffd23f); if (hit) say(ch, pick(['BAG SWING!', 'Out of my way!', 'Mind the bag!']), 1.2); if (hit >= 1) triedIt(ch, 'bag'); }
+  else if (!ch.isNpc || hit) shockwave(tp.x + f.x * 0.55, tp.y - 0.05, tp.z + f.z * 0.55, 0.5 + ch.charge * 0.9, ch.charge > 0.6 ? 0xff5964 : 0xffffff);
+  if (hit && ch.charge > 0.6 && !bag) triedIt(ch, 'super');
   if (hit) { shake(ch.charge > 0.6 ? 0.35 : 0.15); if (!ch.isNpc && Math.random() < .35) say(ch, pick(ch.charge > 0.6 ? ['SUPER PUSH!','Go to Virar!','Bye bye!'] : ['PUSH!','Keep moving!','Move!','Out!'])); }
   else sfx('whoosh');
   if (hit && GAME.tutorial && ch.isMe) tutEv(ch.charge > 0.6 ? 'super' : 'push');
@@ -1451,7 +1547,8 @@ function canCounter(o, by) {
   if (o.isNpc || o.stun > 0 || o.grab || o.out || o.tired) return false;
   const op = o.parts.torso.position, bp = by.parts.torso.position, f = facing(o), dx = bp.x - op.x, dz = bp.z - op.z, d = Math.hypot(dx, dz) || 1;
   if ((dx * f.x + dz * f.z) / d < -0.2) return false; // can't counter a shove from behind
-  if (T_now - (o.pushPressT ?? -9) < COUNTER_WIN) return true;
+  if (!canMove(o, 'counter')) return false;
+  if (T_now - (o.pushPressT ?? -9) < COUNTER_WIN) { triedIt(o, 'counter'); return true; }
   return !!(o.isBot && Math.random() < 0.12 * (GAME.skillEff ?? GAME.skill));
 }
 function counterShove(o, by, p) {
@@ -1469,7 +1566,7 @@ function doKick(ch) {
   const f = facing(ch);
   for (const b of ch.list) { b.velocity.x = f.x * 8.5; b.velocity.z = f.z * 8.5; b.velocity.y = Math.max(b.velocity.y, 2.5); }
   ch.parts.torso.angularVelocity.set(f.z * -6, 0, f.x * 6);
-  ch.kick = 0.5; ch.kickHit.clear(); ch.stun = 1.3; ch.charge = 0; ch.pushCd = 0.9;
+  ch.kick = 0.5; ch.kickHit.clear(); ch.stun = 1.3; ch.charge = 0; ch.pushCd = 0.9; triedIt(ch, 'kick');
   say(ch, pick(['HAAAIIYAA!','Dropkick!','Kung fu mode!','Flying kick!']), 1.2); sfx('whoosh');
 }
 
@@ -1485,9 +1582,97 @@ function doThrow(ch) {
   for (const b of o.list) { b.velocity.x = f.x * p; b.velocity.z = f.z * p; b.velocity.y = 4.5; }
   o.stun = Math.max(o.stun, 1.6); o.lastHitBy = ch.name; o.lastHitCh = ch; o.lastHitT = T_now; o.lastCause = 'throw';
   say(o, 'AAAAAA!', 1.2); say(ch, pick(['Yeeted!','Parcel delivered!','Fly away!']), 1.4);
-  sfx('bigthud'); shake(0.3); ch.pushCd = 0.6; ch.charge = 0;
+  sfx('bigthud'); shake(0.3); ch.pushCd = 0.6; ch.charge = 0; triedIt(ch, 'grab');
   const op = o.parts.torso.position; burst('throw', op.x, op.y + 0.5, op.z, '#ffe14d'); puff(op.x, op.y, op.z, 6, 0xfff3d6, 2.2); hitstop(0.07); camKick(f.x, f.z, 0.2); ch.smugT = T_now;
   if (Math.random() < 0.6 && loseSomething(o, f)) { const bp = rosterOf(ch); if (bp) bp.stats.props++; } vib(50, o); vib([30, 30, 60], ch);
+}
+
+
+// ---- career moves ----
+// UMBRELLA HOOK (Lv 7): tap GRAB at someone 1-2.8 m ahead and the handle yanks them toward you
+const HOOKS = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), new THREE.MeshBasicMaterial({color: 0x23202a})); m.visible = false; scene.add(m); return {m, t: 0, a: null, b: null}; });
+let hookI = 0;
+const _v3a = new THREE.Vector3(), _v3b = new THREE.Vector3(), _up3 = new THREE.Vector3(0, 1, 0);
+function hookTarget(ch) {
+  const tp = ch.parts.torso.position, f = facing(ch); let best = null, bs = -9;
+  for (const o of CHARS) {
+    if (o === ch || o.out) continue;
+    const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
+    if (d < 1.0 || d > 2.8 || Math.abs(op.y - tp.y) > 1) continue;
+    const dot = (dx * f.x + dz * f.z) / d; if (dot < 0.55) continue;
+    const sc = dot - d * 0.2 + (o.isNpc ? -0.4 : 0); if (sc > bs) { bs = sc; best = o; }
+  }
+  return best;
+}
+function doHook(ch, o) {
+  const tp = ch.parts.torso.position, op = o.parts.torso.position, dx = tp.x - op.x, dz = tp.z - op.z, d = Math.hypot(dx, dz) || 1;
+  MOVES_N.hook = (MOVES_N.hook || 0) + 1; ch.yaw = Math.atan2(-dx, -dz); ch.hookCd = 3.5; ch.pushAnim = 0.2;
+  for (const b of o.list) { b.velocity.x = dx / d * 5.6; b.velocity.z = dz / d * 5.6; b.velocity.y = Math.max(b.velocity.y, 1.6); }
+  o.stun = Math.max(o.stun, 0.7); o.lastHitBy = ch.name; o.lastHitCh = ch; o.lastHitT = T_now; o.lastCause = 'hook';
+  const h = HOOKS[hookI++ % HOOKS.length]; h.t = 0.28; h.a = ch.parts.faR; h.b = o.parts.torso; h.m.visible = true;
+  burst('grab', op.x, op.y + 0.4, op.z, '#ffd23f'); sfx('grab'); sfx('whoosh'); vib(25, ch, o);
+  if (Math.random() < 0.6) say(o, pick(['Arre, my collar!', 'Who hooked me?!', 'Umbrella attack!']), 1.2);
+  triedIt(ch, 'hook');
+}
+function updateHooks(dt) {
+  for (const h of HOOKS) {
+    if (h.t <= 0) continue; h.t -= dt;
+    if (h.t <= 0 || !h.a || !h.b) { h.m.visible = false; h.t = 0; continue; }
+    _v3a.set(h.a.position.x, h.a.position.y, h.a.position.z); _v3b.set(h.b.position.x, h.b.position.y + 0.15, h.b.position.z);
+    const len = _v3a.distanceTo(_v3b); h.m.position.copy(_v3a).add(_v3b).multiplyScalar(0.5);
+    h.m.scale.set(1, Math.max(0.05, len), 1); h.m.quaternion.setFromUnitVectors(_up3, _v3b.sub(_v3a).normalize());
+  }
+}
+// TIFFIN THROW (Lv 9): tap PUSH in the air and your steel tiffin flies at the nearest rider ahead (up to 8 m)
+const TIFFS = [], MOVES_N = {}; // MOVES_N: how often each career move fired (tests read it)
+function doTiffin(ch) {
+  const tp = ch.parts.torso.position; let f = facing(ch), tgt = null, bs = -9;
+  for (const o of CHARS) {
+    if (o === ch || o.out) continue;
+    const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
+    if (d < 1 || d > 8) continue; const dot = (dx * f.x + dz * f.z) / d; if (dot < 0.5) continue;
+    const sc = dot * 2 - d * 0.15 + (o.isNpc ? -0.5 : 0); if (sc > bs) { bs = sc; tgt = o; }
+  }
+  if (tgt) { const op = tgt.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1; f = {x: dx / d, z: dz / d}; ch.yaw = Math.atan2(f.x, f.z); }
+  const g = propMesh('tiffin'); g.position.set(tp.x + f.x * 0.4, Math.min(tp.y + 0.2, 1.5), tp.z + f.z * 0.4);
+  TIFFS.push({g, by: ch, x: g.position.x, y: g.position.y, z: g.position.z, vx: f.x * 12, vy: 0.6, vz: f.z * 12, t: 0, hit: false});
+  MOVES_N.tiffin = (MOVES_N.tiffin || 0) + 1; ch.tiffCd = 5; ch.pushCd = 0.5; ch.pushAnim = 0.25; ch.charge = 0;
+  sfx('whoosh'); if (Math.random() < 0.5) say(ch, pick(['Lunch is served!', 'Catch, bro!', 'Special delivery!']), 1.2);
+  triedIt(ch, 'tiffin');
+}
+function updateTiffins(dt) {
+  for (let i = TIFFS.length - 1; i >= 0; i--) {
+    const T = TIFFS[i]; T.t += dt;
+    if (!T.hit) {
+      T.vy -= 6 * dt; T.x += T.vx * dt; T.y += T.vy * dt; T.z += T.vz * dt;
+      for (const o of CHARS) {
+        if (o === T.by || o.out) continue; const op = o.parts.torso.position;
+        if (Math.hypot(op.x - T.x, op.z - T.z) < 0.5 && Math.abs(op.y - T.y) < 0.8) {
+          const m = Math.hypot(T.vx, T.vz) || 1; hitChar(o, {x: T.vx / m, z: T.vz / m}, 10, T.by, 'tiffin'); sfx('bigthud'); shake(0.25);
+          T.hit = true; T.vx *= -0.2; T.vz *= -0.2; T.vy = 3; if (Math.random() < 0.6) say(o, pick(['Who threw a tiffin?!', 'That was my lunch!', 'Ouch, steel!']), 1.3); break;
+        }
+      }
+    } else { T.vy -= 18 * dt; T.x += T.vx * dt; T.y += T.vy * dt; T.z += T.vz * dt; }
+    T.g.position.set(T.x, T.y, T.z); T.g.rotation.x += dt * 14;
+    if (T.t > 1.6 || T.y < -1.2) { scene.remove(T.g); TIFFS.splice(i, 1); }
+  }
+}
+function clearTiffins() { for (const T of TIFFS) scene.remove(T.g); TIFFS.length = 0; for (const h of HOOKS) { h.t = 0; h.m.visible = false; h.a = h.b = null; } }
+// VIRAR CHARGE (Lv 12): after running straight for 0.7 s, PUSH turns into a shoulder-first ram that bowls over a line
+function doRam(ch) {
+  MOVES_N.ram = (MOVES_N.ram || 0) + 1; ch.ram = 0.55; ch.ramHit = new Set(); ch.ramCd = 4; ch.runT = 0; ch.charge = 0; ch.charging = false; ch.pushCd = 0.7;
+  say(ch, pick(['VIRAR FAST COMING!', 'Side! SIDE!', 'Make way!']), 1.2); sfx('whoosh'); sfx('horn');
+  triedIt(ch, 'charge');
+}
+function ramTick(ch, dt) {
+  ch.ram -= dt; const f = facing(ch), t = ch.parts.torso;
+  for (const o of CHARS) {
+    if (o === ch || o.out || ch.ramHit.has(o)) continue; const op = o.parts.torso.position;
+    if (Math.hypot(op.x - t.position.x, op.z - t.position.z) < 0.85 && Math.abs(op.y - t.position.y) < 0.9) {
+      ch.ramHit.add(o); const sx = (op.x - t.position.x) * f.z - (op.z - t.position.z) * f.x > 0 ? 1 : -1;
+      hitChar(o, {x: f.x * 0.75 + f.z * sx * 0.35, z: f.z * 0.75 - f.x * sx * 0.35}, 12, ch, 'ram'); shake(0.35);
+    }
+  }
 }
 
 let T_now = 0;
@@ -1495,7 +1680,7 @@ const rayRes = new CANNON.RaycastResult(), rFrom = new CANNON.Vec3(), rTo = new 
 function controlChar(ch, dt) {
   if (ch.out) return;
   const c = ch.ctrl, P = ch.parts, t = P.torso;
-  ch.stun = Math.max(0, ch.stun - dt); ch.jumpT -= dt; ch.pushCd -= dt; ch.pushAnim -= dt; ch.gripLock -= dt; ch.kick -= dt;
+  ch.stun = Math.max(0, ch.stun - dt); ch.jumpT -= dt; ch.pushCd -= dt; ch.pushAnim -= dt; ch.gripLock -= dt; ch.kick -= dt; ch.hookCd = (ch.hookCd || 0) - dt; ch.tiffCd = (ch.tiffCd || 0) - dt; ch.ramCd = (ch.ramCd || 0) - dt;
   if (ch.power > 0) ch.power -= dt; if (ch.speedT > 0) ch.speedT -= dt;
   if (ch.bubble) { ch.bubble.t -= dt; if (ch.bubble.t <= 0) ch.bubble = null; }
   const stunned = ch.stun > 0;
@@ -1514,6 +1699,8 @@ function controlChar(ch, dt) {
     }
   }
 
+  if (ch.ram > 0) ramTick(ch, dt);
+
   // AUTO-GRAB (your own rider, on by default): stand still when the train lurches and you hold the nearest strap or pole.
   // GRAB still does everything by hand: people, throws, holding on while you move.
   let G = c.grab;
@@ -1527,7 +1714,7 @@ function controlChar(ch, dt) {
   const outside = Math.abs(t.position.z) > HW + 0.1;
   if (ch.grab) {
     ch.grab.t += dt;
-    ch.grip -= dt * (ch.grab.type === 'ch' ? 0.32 : (outside ? 0.22 : 0.1)) * (MONSOON.on ? 1.4 : 1);
+    ch.grip -= dt * (ch.grab.type === 'ch' ? 0.32 : (outside ? 0.22 : 0.1)) * (MONSOON.on ? 1.4 : 1) * (1 - 0.12 * upg(ch, 'grip')) * (canMove(ch, 'grip') ? 0.55 : 1);
     if (ch.grab.type === 'pole' && outside && !ch.isNpc && T_now - (ch.hangSay ?? -9) > 5) { ch.hangSay = T_now; say(ch, pick(['Just hanging!', 'Only one station!', 'Holding on!', 'Nice breeze!']), 1.5); }
     const lost = ch.grip <= 0;
     if (!G || lost || (ch.grab.type === 'ch' && (ch.grab.ch.out || ch.grab.ch.removed || ch.grab.t > 3.5))) {
@@ -1537,8 +1724,13 @@ function controlChar(ch, dt) {
   } else {
     ch.grip = Math.min(1, ch.grip + dt * 0.35);
     if (!G) ch.regrabWait = false;
-    if (G && !ch.regrabWait && !stunned && ch.gripLock <= 0 && ch.grip > 0.15) tryGrab(ch);
+    // UMBRELLA HOOK: a fresh GRAB press with someone just out of reach (and the train steady) hooks them instead
+    const gPress = c.grab && !ch.grabHeld, lurchNow = !!(TR.curve || TR.jerk || TR.phase === 'brake');
+    const hk = gPress && !stunned && ch.hookCd <= 0 && !lurchNow && canMove(ch, 'hook') && !(ch.isBot && !ch.wantHook) ? hookTarget(ch) : null;
+    if (hk) { doHook(ch, hk); ch.regrabWait = true; }
+    else if (G && !ch.regrabWait && !stunned && ch.gripLock <= 0 && ch.grip > 0.15) tryGrab(ch);
   }
+  ch.grabHeld = c.grab;
 
   ch.tired = Math.max(0, (ch.tired || 0) - dt);
   if (c.push && !ch.pushHeld) ch.pushPressT = T_now;
@@ -1552,17 +1744,19 @@ function controlChar(ch, dt) {
   ch.brace = !!(G && !ch.grab && ch.grounded && !stunned && !ch.charging);
   if (c.push && !ch.pushHeld && !stunned && ch.pushCd <= 0 && !ch.tired) {
     if (ch.grab && ch.grab.type === 'ch') { doThrow(ch); ch.regrabWait = true; }
-    else if (!ch.grounded && !ch.grab && (ch.isBot || ch.isNpc)) doKick(ch);
+    else if (!ch.grounded && !ch.grab && ch.tiffCd <= 0 && canMove(ch, 'tiffin') && (!(ch.isBot || ch.isNpc) || ch.wantTiff)) { ch.wantTiff = false; doTiffin(ch); }
+    else if (!ch.grounded && !ch.grab && (ch.isBot || ch.isNpc) && canMove(ch, 'kick')) doKick(ch);
+    else if (ch.grounded && !ch.grab && ch.runT > 0.7 && ch.ramCd <= 0 && canMove(ch, 'charge')) doRam(ch);
     else { ch.charging = true; ch.charge = 0; }
   }
   if (ch.charging) {
     if (stunned) { ch.charging = false; ch.charge = 0; }
-    else if (c.push) ch.charge = Math.min(1, ch.charge + dt * (ch.isNpc ? 1.3 : 1.65));
+    else if (c.push) ch.charge = Math.min(canMove(ch, 'super') ? 1 : 0.2, ch.charge + dt * (ch.isNpc ? 1.3 : 1.65) * (1 + 0.12 * upg(ch, 'charge')));
     else { ch.charging = false; doShove(ch); }
   }
   ch.pushHeld = c.push;
 
-  if (c.jump && !ch.jumpHeld && !stunned && !(ch.isMe && OB.nojump) && (ch.grounded || (ch.grab && ch.grab.type !== 'ch'))) {
+  if (c.jump && !ch.jumpHeld && !stunned && !(ch.isMe && !canMove(ch, 'jump')) && (ch.grounded || (ch.grab && ch.grab.type !== 'ch'))) {
     if (ch.grab) releaseGrab(ch);
     for (const b of ch.list) b.velocity.y = 6.8;
     ch.jumpT = 0.3; sfx('jump');
@@ -1571,7 +1765,7 @@ function controlChar(ch, dt) {
   // players: keep holding JUMP for a flying dropkick (bots still do jump-then-push)
   ch.jHold = c.jump ? (ch.jHold || 0) + dt : 0;
   if (ch.grounded && ch.jumpT <= 0) ch.kickUsed = false;
-  if (!ch.isBot && !ch.isNpc && ch.jHold > 0.2 && !ch.grounded && !ch.grab && !ch.kickUsed && !stunned && ch.pushCd <= 0 && !ch.tired && !(ch.isMe && OB.lock)) { ch.kickUsed = true; doKick(ch); }
+  if (!ch.isBot && !ch.isNpc && ch.jHold > 0.2 && !ch.grounded && !ch.grab && !ch.kickUsed && !stunned && ch.pushCd <= 0 && !ch.tired && canMove(ch, 'kick')) { ch.kickUsed = true; doKick(ch); }
 
   if (stunned) return;
 
@@ -1640,7 +1834,11 @@ function controlChar(ch, dt) {
   const acc = ch.grounded ? (MONSOON.on ? 3.5 : 15) : (holding ? 3 : 2.2);
   // steer the whole body, not only the torso, so the legs don't drag behind like a sack (limbs get half the pull)
   const steer = (tx, tz, k) => { for (const b of ch.list) { const w = b === t ? k : k * 0.5, bv = b.velocity; bv.x += (tx - bv.x) * w; bv.z += (tz - bv.z) * w; } };
-  if (mag > 0.15) {
+  // how long you've been running flat out in one direction (the Virar charge needs a short run-up)
+  const fwdV = t.velocity.x * Math.sin(ch.yaw) + t.velocity.z * Math.cos(ch.yaw);
+  ch.runT = ch.grounded && mag > 0.8 && fwdV > 2.4 && !holding && !ch.charging && Math.abs(ch.turnV) < 4 ? (ch.runT || 0) + dt : Math.max(0, (ch.runT || 0) - dt * 3);
+  if (ch.ram > 0) { const f = facing(ch); steer(f.x * 8.2, f.z * 8.2, Math.min(1, 20 * dt)); }
+  else if (mag > 0.15) {
     const tx = c.mx / Math.max(1, mag) * spd, tz = c.mz / Math.max(1, mag) * spd;
     steer(tx, tz, Math.min(1, acc * dt));
   } else if (ch.grounded) {
@@ -1813,7 +2011,7 @@ function clearWorld() {
   CHARS = [];
   for (const p of GAME.pickups) scene.remove(p.mesh);
   for (const p of FX.props) scene.remove(p.g);
-  GAME.pickups = []; FX.props = []; GAME.npcs = []; GAME.platBodies = []; FX.hitstop = 0; clearBursts(); clearRevenge();
+  GAME.pickups = []; FX.props = []; GAME.npcs = []; GAME.platBodies = []; FX.hitstop = 0; clearBursts(); clearRevenge(); clearTiffins();
   buildPhysics();
 }
 
@@ -1824,7 +2022,9 @@ for (const dx of DOORX) for (const s of [-1, 1]) for (const ox of [-0.5, 0.5]) S
 function startRound() {
   if (GAME.preview) leavePreview();
   clearWorld();
-  GAME.round++; GAME.result = null; GAME.feed = []; GAME.slow = 0; T_now = 0; GAME.phase = 'round'; GAME.seatWinner = null; GAME.rushOn = false; clearPodium();
+  GAME.round++; if (GAME.round === 1 && GAME.state === 'play' && !NET.role && !GAME.tutorial) careerStart();
+  if (careerOn()) GAME.skillEff = GAME.round === 1 && GAME.tryIt ? Math.min(botSkill(), 0.25) : botSkill();
+  GAME.result = null; GAME.feed = []; GAME.slow = 0; T_now = 0; GAME.phase = 'round'; GAME.seatWinner = null; GAME.rushOn = false; clearPodium();
   netEv('R', GAME.round, GAME.mode);
   for (const p of GAME.roster) { p.rs = []; p.seatT = 0; p.aim = null; p.revCd = 2; p.peelCd = 3; }
   GAME.seat = null; SEATMK.visible = false;
@@ -1843,7 +2043,7 @@ function startRound() {
     p.ch = makeChar(x, z, {id: p.id, name: p.name, isMe: p.isMe, isBot: p.isBot, look: p.look, power: p.isBot ? 0.88 : 1, color: COLORS[(p.idx ?? i) % COLORS.length], pants: pick(PANTS), acc: p.acc ?? (i % 8), ctrl: p.ctrl, yaw: rnd(-3, 3)});
   });
   const u = GAME.roster.length;
-  { const a = npcSpot(); spawnNpc('uncle', a[0], a[1], 'ride'); } if (u > 4) { const a = npcSpot(); spawnNpc('aunty', a[0], a[1], 'ride'); }
+  if (!careerOn() || GAME.myLv >= 6) { const a = npcSpot(); spawnNpc('uncle', a[0], a[1], 'ride'); } if (u > 4) { const a = npcSpot(); spawnNpc('aunty', a[0], a[1], 'ride'); }
   if (GAME.mode === 'monsoon') { MONSOON.on = true; MONSOON.t = 1e9; }
   if (GAME.state === 'play') meIntro(GAME.round === 1);
   obRound();
@@ -1938,7 +2138,8 @@ function botThink(p, dt) {
       for (const o of CHARS) { if (o === ch || o.out) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
       p.target = best;
     }
-    p.chargeTo = rnd(0.3, 0.3 + 0.6 * sk);
+    if (!ch.charging) p.chargeTo = canMove(ch, 'bag') && Math.random() < 0.12 + 0.12 * sk ? 1 : rnd(0.3, 0.3 + 0.6 * sk);
+    ch.wantHook = false;
   }
   c.grab = !!p.wantGrab; c.mx = c.mz = 0;
   if (c.grab && ch.grab && danger) { c.push = false; return; }
@@ -1966,7 +2167,7 @@ function botThink(p, dt) {
   let ex = dd - op.x, ez = sz * (HW + 0.6) - op.z; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
   const wx = op.x - ex * 0.85, wz = op.z - ez * 0.85;
   const dx = wx - tp.x, dz = wz - tp.z, d = Math.hypot(dx, dz) || 1;
-  if (ch.charging) { c.push = ch.charge < p.chargeTo; c.mx = ex * 0.3; c.mz = ez * 0.3; return; }
+  if (ch.charging) { c.push = ch.charge < Math.min(p.chargeTo, canMove(ch, 'super') ? 1 : 0.18); c.mx = ex * 0.3; c.mz = ez * 0.3; return; }
   if (d > 0.35) {
     c.mx = dx / d; c.mz = dz / d; c.push = false; if (ch.grab && !danger) c.grab = false;
     // personal space: step around bodies that are not the target instead of piling into them
@@ -1977,9 +2178,16 @@ function botThink(p, dt) {
     c.mx = ex * 0.25; c.mz = ez * 0.25;
     c.push = fresh && T_now > 4 && ch.pushCd <= 0 && Math.random() < 0.07 + 0.14 * sk;
     if (fresh && Math.random() < 0.03 * sk) c.grab = true;
-    if (fresh && Math.random() < 0.015 * sk && T_now > 5) { c.jump = true; p.kickNext = true; }
+    if (fresh && Math.random() < 0.015 * sk && T_now > 5 && canMove(ch, 'kick')) { c.jump = true; p.kickNext = true; }
   }
   if (p.kickNext && !ch.grounded && ch.jumpT < 0.15 && ch.pushCd <= 0) { c.push = true; p.kickNext = false; }
+  // career bots pick up your moves: a hook when you're just out of reach, a tiffin when you're far away
+  if (fresh && T_now > 4 && !ch.grab) {
+    const td = Math.hypot(op.x - tp.x, op.z - tp.z);
+    if (td > 1.1 && td < 2.6 && ch.hookCd <= 0 && canMove(ch, 'hook') && Math.random() < 0.2 * sk) { ch.wantHook = true; c.grab = true; ch.grabHeld = false; }
+    else if (td > 3 && td < 7 && ch.tiffCd <= 0 && canMove(ch, 'tiffin') && Math.random() < 0.08 * sk) { ch.yaw = Math.atan2(op.x - tp.x, op.z - tp.z); c.jump = true; ch.wantTiff = true; p.tiffNext = true; }
+  }
+  if (p.tiffNext && !ch.grounded && ch.jumpT < 0.15 && ch.pushCd <= 0) { c.push = true; p.tiffNext = false; }
   const v = ch.parts.torso.velocity;
   if (Math.hypot(c.mx, c.mz) > 0.5 && Math.hypot(v.x, v.z) < 0.25) { p.stuck = (p.stuck || 0) + dt; if (p.stuck > 0.7) { c.jump = true; p.stuck = 0; } } else p.stuck = 0;
 }
@@ -2130,6 +2338,7 @@ function windAndGround(dt) {
 }
 
 // ================= elimination & rounds =================
+const STYLE = {bag: 'Bag swing style', hook: 'Umbrella style', tiffin: 'Tiffin style', ram: 'Virar charge style'};
 function eliminate(p) {
   if (GAME.result && GAME.state === 'play') return;
   const o = p.ch, tp = o.parts.torso.position;
@@ -2141,7 +2350,7 @@ function eliminate(p) {
     if (left === GAME.roster.length - 1) p.stats.first++;
     if (GAME.mode !== 'seat') { if (left === 1) award(p, 3, '2nd place'); else if (left === 2) award(p, 1, '3rd place'); }
     const kp = recent ? (o.lastCause === 'revenge' ? o.revBy : (o.lastHitCh ? rosterOf(o.lastHitCh) : null)) : null;
-    if (kp && kp !== p) { kp.stats.outs++; award(kp, 2, 'Push out'); you(kp, 'buzz', [40, 40, 120]); if (o.lastCause === 'throw') { kp.stats.throws++; award(kp, 1, 'Throw style'); } else if (o.lastCause === 'kick') { kp.stats.kicks++; award(kp, 1, 'Dropkick style'); } else if (o.lastCause === 'revenge') award(kp, 1, 'Platform revenge'); }
+    if (kp && kp !== p) { kp.stats.outs++; award(kp, 2, 'Push out'); you(kp, 'buzz', [40, 40, 120]); if (o.lastCause === 'throw') { kp.stats.throws++; award(kp, 1, 'Throw style'); } else if (o.lastCause === 'kick') { kp.stats.kicks++; award(kp, 1, 'Dropkick style'); } else if (o.lastCause === 'revenge') award(kp, 1, 'Platform revenge'); else if (STYLE[o.lastCause]) award(kp, 1, STYLE[o.lastCause]); }
   }
   let sub;
   if (recent && o.lastCause === 'khamba') sub = 'Pole 1, ' + p.name + ' 0.';
@@ -2325,6 +2534,7 @@ function podiumUpdate(dt) {
 function newMatch() {
   for (const p of GAME.roster) Object.assign(p, newPlayer({}, p.idx), {id: p.id, tok: p.tok, name: p.name, isMe: p.isMe, isBot: p.isBot, isRemote: p.isRemote, netCtrl: p.netCtrl, look: p.look, idx: p.idx, acc: p.acc});
   if (NET.role === 'host') netSeatWaiting();
+  if (!NET.role && GAME.state === 'play') { const names = BOT_NAMES.filter(n => !GAME.roster.some(p => p.name === n)); while (GAME.roster.length < careerSeats()) GAME.roster.push(newPlayer({id: 'bot' + GAME.roster.length, name: names.shift() || 'Pappu', isBot: true}, GAME.roster.length)); }
   clearPodium(); $('podium').classList.add('hidden'); $('controls').classList.remove('hidden');
   GAME.round = 0; startRound();
 }
@@ -2437,6 +2647,7 @@ function sfx(name, arg) {
       tone('sine', 900, 180, 0.12, 0.3); duck(0.5, 1); break;
     case 'tired': noise(0.35, 900, 0.8, 0.16, 0, 'bandpass', {a: 0.06, f1: 500}); break;
     case 'ui': noise(0.03, 3000, 1, 0.2); tone('triangle', 880, 1200, 0.06, 0.16); break;
+    case 'levelup': [392, 523, 659, 784, 1046].forEach((f, i) => { tone('square', f, 0, 0.16, 0.12, i * 0.09, {lp: 3200}); tone('triangle', f * 2, 0, 0.3, 0.07, i * 0.09 + 0.02); }); noise(0.5, 7000, 0.6, 0.12, 0.45, 'highpass'); tone('sawtooth', 1046, 1568, 0.4, 0.1, 0.45, {lp: 3600, wet: 0.5}); duck(0.35, 1.2); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => { tone('sawtooth', f, 0, 0.32, 0.12, i * 0.13, {lp: 3200, wet: 0.4}); tone('triangle', f * 2, 0, 0.25, 0.06, i * 0.13); }); duck(0.3, 1.2); break;
     case 'say':
       if (!window.speechSynthesis || DBG.includes('v') || SET.voice <= 0.02 || performance.now() - lastSay < 1500) break;
@@ -2653,7 +2864,7 @@ addEventListener('mousemove', e => { if (MB.d0 && !(e.buttons & 1)) { MB.d0 = fa
 // ================= UI wiring =================
 function chips(attr, key) { const bs = document.querySelectorAll(`.chips button[data-${attr}]`); bs.forEach(b => b.onclick = () => { bs.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); GAME[key] = parseFloat(b.dataset[attr]); }); }
 chips('n', 'botN'); chips('d', 'skill');
-{ const bs = document.querySelectorAll('button[data-m]'); bs.forEach(b => b.onclick = () => { bs.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); GAME.mode = b.dataset.m; }); }
+{ const bs = document.querySelectorAll('button[data-m]'); bs.forEach(b => b.onclick = () => { if (!NET.role && !modeOk(b.dataset.m)) { sfx('ui'); return; } bs.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); GAME.mode = b.dataset.m; }); }
 // remember the last match setup
 { const m = store.get('dl_match', null); if (m) { if (MODE_INFO[m.mode]) GAME.mode = m.mode; if ([3, 4, 6].includes(m.n)) GAME.botN = m.n; if ([0.45, 0.7, 0.95].includes(m.d)) GAME.skill = m.d;
   document.querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('sel', b.dataset.m === GAME.mode)); document.querySelectorAll('.chips button[data-n]').forEach(b => b.classList.toggle('sel', +b.dataset.n === GAME.botN)); document.querySelectorAll('.chips button[data-d]').forEach(b => b.classList.toggle('sel', +b.dataset.d === GAME.skill)); } }
@@ -2664,7 +2875,8 @@ $('bPlay').onclick = () => {
   const nm = ($('name').value || '').trim().slice(0, 12) || RIDE.nm || pick(['Rahul','Priya','Aditya','Sneha','Vikram','Neha']);
   GAME.roster = [newPlayer({id: 'me', name: nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   const names = [...BOT_NAMES].filter(n => n.toLowerCase() !== nm.toLowerCase()).sort(() => Math.random() - 0.5);
-  for (let i = 1; i < GAME.botN; i++) GAME.roster.push(newPlayer({id: 'bot' + i, name: names[i - 1], isBot: true}, i));
+  if (!modeOk(GAME.mode)) GAME.mode = 'classic';
+  for (let i = 1; i < careerSeats(); i++) GAME.roster.push(newPlayer({id: 'bot' + i, name: names[i - 1], isBot: true}, i));
   GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0; GAME.skillEff = botSkill(); SHOT.blob = null;
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
   if (matchMedia('(pointer:coarse)').matches) goFull(true);
@@ -3238,7 +3450,7 @@ function addLife(k, d) {
   for (const it of D.list) {
     const [key, n, txt] = DAILY_POOL[it.i]; if (it.done || key !== k) continue;
     it.p = Math.min(n, it.p + d);
-    if (it.p >= n) { it.done = true; PROF.km += DAILY_KM; you({isMe: true}, 'ban', '✅ Daily task done: ' + txt + '  +' + DAILY_KM + ' km', 3); sfx('pickup'); }
+    if (it.p >= n) { it.done = true; PROF.km += DAILY_KM; PROF.cash += DAILY_KM; you({isMe: true}, 'ban', '✅ Daily task done: ' + txt + '  +' + DAILY_KM + ' km', 3); sfx('pickup'); }
   }
   saveProf();
 }
@@ -3254,32 +3466,50 @@ function progTick() {
     PROG.podiumDone = true;
     const ranked = [...GAME.roster].sort((a, b2) => b2.score - a.score), rank = ranked.indexOf(me) + 1;
     const before = stampsOf(PROF.km), gain = 30 + me.score * 8 + (rank === 1 ? 60 : 0);
-    PROF.km += gain; PROF.matches++; if (rank === 1) PROF.mwins++; PROF.recent = [...(PROF.recent || []), rank].slice(-5); addLife('matches', 1); vetCheck();
+    PROF.km += gain; PROF.cash += gain; PROF.matches++; if (rank === 1) PROF.mwins++; PROF.recent = [...(PROF.recent || []), rank].slice(-5); addLife('matches', 1); vetCheck();
     const after = stampsOf(PROF.km), news = PASS.slice(before, after).map(itemName);
     const titlesNow = Object.keys(TITLE_REQ).filter(t => isUnlocked('title', t) && !(PROF.seenTitles || []).includes(t));
     PROF.seenTitles = [...(PROF.seenTitles || []), ...titlesNow];
     saveProf(true);
-    const line = rewardCard(PROF.km - gain, gain, news, titlesNow.map(titleName));
-    const el = $('podium'), btns = el.querySelector('.btns'); if (btns) el.insertBefore(line, btns); else el.appendChild(line);
+    const lvNow = careerLv(), ups = []; for (let l = (PROF.lvSeen || 1) + 1; l <= lvNow; l++) ups.push(l);
+    if (ups.length) { PROF.lvSeen = lvNow; PROF.newMove = lvRow(lvNow)[1]; }
+    saveProf(true);
+    const line = rewardCard(PROF.km - gain, gain, news, titlesNow.map(titleName), ups, gain);
+    // a level-up goes to the top of the card, where you can't miss it
+    const el = $('podium'), btns = el.querySelector('.btns'); if (ups.length) el.insertBefore(line, el.firstChild); else if (btns) el.insertBefore(line, btns); else el.appendChild(line);
     // first win and still no name: ask now, when there's a podium to put it on
     if (rank === 1 && !NET.role && !($('name').value || '').trim()) { el.insertBefore(namePrompt(), line); }
     if (news.length || titlesNow.length) setTimeout(() => sfx('save'), 1900);
     kmBadge();
   }
 }
-// after every match: the pass bar fills with what you just earned, a stamp lands, and you see how close the next unlock is
-function rewardCard(km0, gain, news, titles) {
+// after every match: km fills your career bar. Crossing a level is a moment: fanfare, the new move, and "try it next match".
+function rewardCard(km0, gain, news, titles, ups, cash) {
   const km1 = km0 + gain, el = document.createElement('div'); el.className = 'rw';
-  const done = stampsOf(km1) >= PASS.length, nextKey = PASS[stampsOf(km1)], left = STAMP_KM - (km1 % STAMP_KM);
-  const pct = k => (k % STAMP_KM) / STAMP_KM * 100, crossed = stampsOf(km1) > stampsOf(km0);
   const add = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
-  const top = add('div', 'rw-top'); top.append(add('b', '', '+' + gain + ' km'), add('span', '', '🎫 Pass ' + stampsOf(km1) + '/' + PASS.length)); el.appendChild(top);
-  const bar = add('div', 'rw-bar'), fill = add('i'); fill.style.width = (crossed ? pct(km0) : pct(km0)) + '%'; bar.appendChild(fill); el.appendChild(bar);
-  const nx = add('div', 'rw-next', done ? 'Pass complete! Asli Mumbaikar.' : 'Next: ' + itemName(nextKey) + ' in ' + left + ' km' + (left <= gain ? ' · one more match!' : ' · about ' + Math.ceil(left / Math.max(60, gain)) + ' matches'));
-  el.appendChild(nx);
-  const got = [...news, ...titles]; if (got.length) { const n = add('div', 'rw-new', '🎉 Unlocked: ' + got.join(', ')); el.appendChild(n); }
-  // animate: fill to the end (stamp) then from 0 to where you are now
-  const go = () => { if (crossed) { fill.style.width = '100%'; setTimeout(() => { bar.classList.add('stamp'); fill.style.transition = 'none'; fill.style.width = '0%'; void fill.offsetWidth; fill.style.transition = ''; fill.style.width = pct(km1) + '%'; el.classList.add('got'); }, 750); } else fill.style.width = pct(km1) + '%'; };
+  const I0 = lvInfo(km0), I1 = lvInfo(km1), crossed = ups.length > 0;
+  const top = add('div', 'rw-top'); top.append(add('b', '', '+' + gain + ' km'), add('span', '', '+₹' + cash + ' · Lv ' + I1.lv + ' ' + RANKS[I1.lv - 1])); el.appendChild(top);
+  if (crossed) {
+    const L = lvRow(ups[ups.length - 1]), box = add('div', 'rw-lv');
+    box.append(add('div', 'rw-lvic', L[2]), (() => { const d = add('div', 'rw-lvtx'); d.append(add('b', '', 'LEVEL ' + L[0] + '! ' + ups.map(l => lvRow(l)[3]).join(' + ')), add('span', '', L[4] + (L[5] ? ' Also: ' + L[5] + '.' : '')), add('em', '', 'Try it next match!')); return d; })());
+    el.appendChild(box);
+  }
+  const bar = add('div', 'rw-bar'), fill = add('i'); fill.style.width = I0.pct + '%'; bar.appendChild(fill); el.appendChild(bar);
+  let nxTxt;
+  if (I1.max) nxTxt = 'Max level! You are a Local Legend. Spend your ₹ on upgrades.';
+  else {
+    const N = lvRow(I1.lv + 1), m = Math.ceil(I1.left / Math.max(60, gain));
+    nxTxt = (I1.left <= Math.max(gain, I1.need * 0.35) && !crossed ? 'So close! ' : 'Next: ') + 'Lv ' + (I1.lv + 1) + ' ' + N[2] + ' ' + N[3] + ' in ' + I1.left + ' km' + (m <= 1 ? ' · one more match!' : ' · about ' + m + ' matches');
+  }
+  el.appendChild(add('div', 'rw-next', nxTxt));
+  const got = [...news, ...titles]; if (got.length) el.appendChild(add('div', 'rw-new', '🎉 Unlocked: ' + got.join(', ')));
+  // animate: fill to the end, pop the level-up, then from 0 to where you are now
+  const go = () => {
+    if (crossed) {
+      fill.style.width = '100%';
+      setTimeout(() => { bar.classList.add('rwp'); fill.style.transition = 'none'; fill.style.width = '0%'; void fill.offsetWidth; fill.style.transition = ''; fill.style.width = I1.pct + '%'; el.classList.add('got', 'lvup'); sfx('levelup'); buzz([40, 40, 90]); }, 750);
+    } else fill.style.width = I1.pct + '%';
+  };
   setTimeout(go, 2200);
   return el;
 }
@@ -3305,10 +3535,13 @@ function leavePreview() { if (!GAME.preview) return; GAME.preview = false; camTa
 const MODE_UI = {classic: ['🚪', 'Classic'], seat: ['🪑', 'Seat Wars'], virar: ['🚄', 'Virar Fast'], monsoon: ['🌧️', 'Monsoon']};
 function renderMenu() {
   const st = stampsOf(PROF.km);
-  $('mName').textContent = myNameSoft(); $('mTitle').textContent = titleName(PROF.look.title) || 'New Commuter';
-  $('mKm').style.width = (st >= PASS.length ? 100 : (PROF.km % STAMP_KM) / STAMP_KM * 100).toFixed(0) + '%'; $('mStamp').textContent = st + '/' + PASS.length;
+  const I = lvInfo(PROF.km);
+  $('mName').textContent = myNameSoft(); $('mTitle').textContent = titleName(PROF.look.title) || RANKS[I.lv - 1];
+  $('mKm').style.width = I.pct.toFixed(0) + '%'; $('mStamp').textContent = 'Lv ' + I.lv;
   const U = MODE_UI[GAME.mode] || MODE_UI.classic; $('mModeIc').textContent = U[0]; $('mModeName').textContent = U[1];
-  $('mModeMeta').textContent = GAME.botN + ' players · ' + ({0.45: 'Easy', 0.7: 'Normal', 0.95: 'Hard'}[GAME.skill] || 'Normal') + ' bots';
+  if (!modeOk(GAME.mode)) GAME.mode = 'classic';
+  const U2 = MODE_UI[GAME.mode]; $('mModeIc').textContent = U2[0]; $('mModeName').textContent = U2[1];
+  $('mModeMeta').textContent = careerSeats() + ' players · ' + ({0.45: 'Easy', 0.7: 'Normal', 0.95: 'Hard'}[GAME.skill] || 'Normal') + ' bots';
   kmBadge();
 }
 function menuFit() {
@@ -3340,9 +3573,10 @@ function previewUpdate(dt) {
 }
 function renderAlmari() {
   const km = PROF.km, st = stampsOf(km), D = ensureDaily();
-  $('almName').textContent = myNameSoft(); $('almTitle').textContent = titleName(PROF.look.title) || 'New Commuter';
-  $('kmTxt').textContent = '🚃 ' + km + ' km travelled · Monthly Pass ' + st + '/' + PASS.length + (st < PASS.length ? ' · next stamp in ' + ((st + 1) * STAMP_KM - km) + ' km' : ' · complete!');
-  $('kmFill').style.width = (st >= PASS.length ? 100 : (km % STAMP_KM) / STAMP_KM * 100).toFixed(0) + '%';
+  $('almName').textContent = myNameSoft(); $('almTitle').textContent = titleName(PROF.look.title) || RANKS[careerLv() - 1];
+  const LI = lvInfo(km);
+  $('kmTxt').textContent = '🚃 Lv ' + LI.lv + ' ' + RANKS[LI.lv - 1] + (LI.max ? ' · max level' : ' · ' + LI.cur + '/' + LI.need + ' km to Lv ' + (LI.lv + 1)) + ' · ₹' + PROF.cash;
+  $('kmFill').style.width = LI.pct.toFixed(0) + '%';
   document.querySelectorAll('.alm-tabs button').forEach(b => b.classList.toggle('sel', b.dataset.t === PREV.tab));
   const B = $('almBody'); B.innerHTML = '';
   const add = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -3363,6 +3597,29 @@ function renderAlmari() {
       B.appendChild(row);
     }
     B.appendChild(add('div', 'kmtxt', 'Play matches to earn km. Every ' + STAMP_KM + ' km gets a new Monthly Pass stamp.'));
+  } else if (PREV.tab === 'career') {
+    const I = lvInfo(km);
+    if (!I.max) {
+      const N = lvRow(I.lv + 1), h = add('div', 'cr-next');
+      const tx = add('div', 'cr-tx'); tx.append(add('small', '', 'NEXT UNLOCK · LV ' + N[0] + ' · IN ' + I.left + ' KM'), add('b', '', N[3]), add('span', '', N[4] + (N[5] ? ' Also: ' + N[5] + '.' : '')));
+      h.append(add('div', 'cr-ic', N[2]), tx); B.appendChild(h);
+    }
+    B.appendChild(add('h4', '', 'Upgrades · Wallet ₹' + PROF.cash));
+    for (const [k, ic, nm, why] of UPG) {
+      const t = PROF.upg[k] || 0, r = add('div', 'up-row'), tx = add('div', 'up-tx');
+      tx.append(add('b', '', ic + ' ' + nm), add('span', '', why));
+      const pips = add('div', 'up-pips'); for (let i = 0; i < UPG_MAX; i++) pips.appendChild(add('i', i < t ? 'on' : ''));
+      const cost = UPG_COST[t], b = add('button', t >= UPG_MAX ? 'max' : (PROF.cash >= cost ? '' : 'poor'), t >= UPG_MAX ? 'MAX' : '₹' + cost);
+      b.onclick = () => { if (t >= UPG_MAX) return; if (buyUpg(k)) { sfx('levelup'); buzz(30); renderAlmari(); } else { b.textContent = 'Need ₹' + (cost - PROF.cash) + ' more'; sfx('ui'); } };
+      r.append(tx, pips, b); B.appendChild(r);
+    }
+    B.appendChild(add('h4', '', 'Your career · Lv ' + I.lv + ' ' + RANKS[I.lv - 1]));
+    for (const L of CAREER) {
+      const got = I.lv >= L[0], r = add('div', 'cr-row' + (got ? ' got' : '') + (L[0] === I.lv + 1 ? ' nxt' : ''));
+      const tx = add('div', 'cr-tx'); tx.append(add('b', '', L[3] + (got ? '' : ' 🔒')), add('span', '', L[4] + (L[5] ? ' Also: ' + L[5] + '.' : '')));
+      r.append(add('div', 'cr-l', 'Lv ' + L[0]), add('div', 'cr-ic', L[2]), tx); B.appendChild(r);
+    }
+    B.appendChild(add('div', 'kmtxt', 'Each match: 30 km + 8 km per point + 60 km for a win, and ₹1 for every km. With friends online everyone plays the classic moves at equal strength.'));
   } else if (PREV.tab === 'pass') {
     B.appendChild(add('div', 'kmtxt', 'Each match: 30 km + 8 km per point + 60 km for a win. Daily tasks: ' + DAILY_KM + ' km each.'));
     const g = add('div', 'stamps');
@@ -3378,9 +3635,10 @@ function renderAlmari() {
     for (const [id, [k, n, why]] of Object.entries(TITLE_REQ)) B.appendChild(add('div', 'strow', (isUnlocked('title', id) ? '✅ ' : '🔒 ') + titleName(id) + ': ' + n + ' ' + why + ' (' + Math.min(n, lifeOf(k)) + '/' + n + ')'));
   }
 }
-$('bAlmari').onclick = () => openAlmari('wear'); $('bPassB').onclick = () => openAlmari('pass'); $('bDaily').onclick = () => openAlmari('daily'); $('mProf').onclick = e => { if (e.target.id !== 'name') openAlmari('stats'); }; $('mProf').onkeydown = e => { if (e.target.id !== 'name' && (e.key === 'Enter' || e.key === ' ')) openAlmari('stats'); };
+$('bAlmari').onclick = () => openAlmari('wear'); $('bPassB').onclick = () => openAlmari('career'); $('bDaily').onclick = () => openAlmari('daily'); $('mProf').onclick = e => { if (e.target.id !== 'name') openAlmari('stats'); }; $('mProf').onkeydown = e => { if (e.target.id !== 'name' && (e.key === 'Enter' || e.key === ' ')) openAlmari('stats'); };
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('bMode').onclick = () => $('modes').classList.remove('hidden');
+function modeLocks() { document.querySelectorAll('button[data-m]').forEach(b => { const ok = modeOk(b.dataset.m), i = b.querySelector('i'); if (!b.dataset.txt) b.dataset.txt = i.textContent; b.classList.toggle('lock', !ok); i.textContent = ok ? b.dataset.txt : '🔒 Unlocks at Lv ' + MODE_LV[b.dataset.m]; b.classList.toggle('sel', b.dataset.m === GAME.mode); });  const cap = careerSeats.cap(); document.querySelectorAll('.chips button[data-n]').forEach(b => b.classList.toggle('lock', +b.dataset.n > cap)); }
+$('bMode').onclick = () => { modeLocks(); $('modes').classList.remove('hidden'); };
 $('bModeOk').onclick = () => { $('modes').classList.add('hidden'); store.set('dl_match', {mode: GAME.mode, n: GAME.botN, d: GAME.skill}); renderMenu(); };
 $('modes').onclick = e => { if (e.target.id === 'modes') $('bModeOk').onclick(); };
 $('name').addEventListener('input', () => { renderMenu(); if (PREV.ch && PREV.ch.el) { const nm = PREV.ch.el.querySelector('.nm'); if (nm) nm.textContent = myNameSoft(); } }); $('bAlmClose').onclick = closeAlmari;
@@ -3500,20 +3758,20 @@ if (!PROF.trained) $('bTrain').classList.add('new');
 // charge-push a rider out at a station. No instructions on screen: the button you need pulses, the door glows, a ring sits on the strap.
 // Then the buttons arrive one match at a time: match 1 PUSH + GRAB, match 2 adds JUMP, match 3 unlocks dropkick and throw.
 const OB = {lock: false, nojump: false, cg: -1, card: 0};
-function obLevel() { return (NET.role || GAME.tutorial) ? 9 : GAME.ride ? 0 : Math.min(9, PROF.matches + 1); }
 function obApply() {
-  const l = obLevel(); OB.lock = l < 3; OB.nojump = l < 2;
-  document.body.classList.toggle('ob-nojump', OB.nojump);
+  const play = GAME.state === 'play', me = {isMe: true}, B = document.body.classList;
+  B.toggle('ob-nojump', play && !canMove(me, 'jump')); B.toggle('lk-super', play && !canMove(me, 'super')); B.toggle('lk-kick', play && !canMove(me, 'kick'));
   document.body.classList.toggle('ob-nograb', !!GAME.ride && !RIDE.grabOn);
 }
 function popBtn(id) { const b = $(id); if (!b) return; b.classList.remove('pop', 'hint'); void b.offsetWidth; b.classList.add('pop'); setTimeout(() => { b.classList.remove('pop'); b.classList.add('hint'); }, 450); setTimeout(() => b.classList.remove('hint'), 3800); }
 function obRound() {
   obApply();
   if (GAME.state !== 'play' || GAME.round !== 1 || NET.role || GAME.tutorial || GAME.ride) return;
-  const l = obLevel();
-  if (l === 2) setTimeout(() => popBtn('bJump'), 2600);
-  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['NEW MOVES!', 'HOLD JUMP: flying dropkick. GRAB someone, then slide to THROW.']; }
-  else if (l >= 4 && !PROF.counterSeen) { PROF.counterSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['COUNTER!', 'Tap PUSH just as someone shoves you to bounce it back.']; }
+  // first round after a level-up: name the new move, pulse its button, and the bots go easy this round so it lands
+  if (GAME.tryIt) {
+    const L = lvRow(MOVE_LV[GAME.tryIt]), btn = {jump: 'bJump', kick: 'bJump', grab: 'bGrab', hook: 'bGrab', grip: 'bGrab'}[GAME.tryIt] || 'bPush';
+    OB.card = 2.9; OB.cardTxt = ['NEW MOVE: ' + L[3].toUpperCase() + ' ' + L[2], L[4]]; setTimeout(() => popBtn(btn), 3000);
+  }
 }
 // your very first round: you can't be the first one out. Someone on the platform shoves you back in.
 function obShield() { return GAME.state === 'play' && !NET.role && !GAME.tutorial && PROF.matches === 0 && GAME.round === 1 && GAME.roster.every(q => q.alive); }
@@ -3682,6 +3940,7 @@ function vetCheck() { document.body.classList.toggle('vet', PROF.matches >= 3); 
 // ---- bots go easier on new players and after a losing streak ----
 function botSkill() {
   let s = GAME.skill; const m = PROF.matches, r = (PROF.recent || []).slice(-3);
+  if (!NET.role) { const lv = careerLv(); s = Math.min(s + (lv >= 10 ? 0.08 : 0), 0.34 + lv * 0.055); }
   if (m < 4) s = Math.min(s, m === 0 ? 0.22 : 0.4 + m * 0.1);
   if (r.length === 3 && r.every(x => x > 2)) s -= 0.12;
   if (r.length === 3 && r.every(x => x === 1)) s += 0.08;
@@ -3918,7 +4177,7 @@ function step() {
   windAndGround(dt);
   world.step(dt);
   updatePickups(dt);
-  updateProps(dt);
+  updateProps(dt); updateTiffins(dt); updateHooks(dt);
   if (GAME.tutorial) { tutTick(dt); return; }
   if (GAME.ride) { rideTick(dt); return; }
   if (!pod) seatUpdate(dt);
@@ -3974,6 +4233,7 @@ if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); const wake
 else openMenu();
 requestAnimationFrame(frame);
 window.__sfx = sfx; window.__AU = AU; window.__T = () => T_now; window.__R = renderer; window.__W = () => world; window.__scene = scene; window.__GAME = GAME; window.__CHARS = () => CHARS; window.__TR = TR; window.__LOCAL = LOCAL; window.__NET = NET; window.__RIDE = RIDE; window.__OB = OB; window.__podium = () => startPodium(); window.__newMatch = () => newMatch();
+window.__PROF = PROF; window.__CAR = {canMove, lvInfo, careerLv, careerSeats, startPodium, newMatch, buyUpg, openAlmari, TIFFS, HOOKS, MOVES_N};
 window.__lamp = v => { LAMP_I = v; applyLight(Infinity); };
 window.__look = (tod, theme, rain) => { if (tod != null) LIGHT.tod = TODS[tod]; if (theme) setTheme(theme, true); if (rain != null) MONSOON.on = rain; applyLight(Infinity); };
 </script>
