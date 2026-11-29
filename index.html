@@ -2335,14 +2335,19 @@ function newMatch() {
 // Mixer: sfx / music / ambience buses -> compressor -> master. Music ducks under announcements and big moments.
 // lead: schedule a hair ahead of 'now'. Envelopes that start in the past get skipped on some phones and short hits vanish.
 const AU = {ctx: null, muted: false, noise: null, clackT: 0, unlocked: false, duckT: 0, lead: 0.03};
-const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+// iPhone/iPad only: a looping silent clip makes Safari treat the game as media, so it plays through the silent switch.
+// It must hold real samples: a looping EMPTY clip makes Chrome seek ~14,000 times a second and its main process balloons to gigabytes.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function silentWav() { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, n, true); v.setUint32(28, n, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  let str = ''; for (let i = 0; i < b.length; i++) str += String.fromCharCode(b[i]); return 'data:audio/wav;base64,' + btoa(str); }
 function audioInit() {
   if (DBG.includes('a')) return;
   if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume().catch(() => {}); return; }
   try {
     // iPhone: play through the silent switch like a game, not like a ringtone
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    try { const a = new Audio(SILENT_WAV); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01; a.play().catch(() => {}); AU.keep = a; } catch (e) {}
+    if (IOS) try { const a = new Audio(silentWav()); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01; a.play().catch(() => {}); AU.keep = a; } catch (e) {}
     const C = AU.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
     AU.lead = Math.min(0.08, Math.max(0.02, (C.baseLatency || 0) * 1.5 + 0.015));
     const len = C.sampleRate * 2, buf = C.createBuffer(1, len, C.sampleRate), d = buf.getChannelData(0);
