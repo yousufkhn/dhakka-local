@@ -50,3 +50,11 @@ Phase 3 (2026-11-27): online with friends
 - **First visit:** no menu; straight into a match vs gentle bots (sound starts on first touch/key). Not with `?room=`.
 - **After a match:** reward card (km earned, pass bar fills, stamp pops, "next unlock in N km") and Rematch (Enter or R on PC).
 - **CrazyGames build:** progress also saved with the CrazyGames data module (cloud save); `crazygames/build.py` now uses libraries in `crazygames/lib/`.
+
+## Commuter Career (2026-11-29)
+- **12 levels from your km.** Lv 1 is a small shove and straps; each level adds a move or perk: 2 jump, 3 grab and throw, 4 super shove (+ Seat Wars), 5 **bag swing** (full charge hits everyone around you), 6 dropkick (+ Virar Fast, 4-rider trains), 7 **umbrella hook** (tap GRAB at someone 1 to 2.8 m away), 8 counter-shove, 9 **tiffin throw** (JUMP, then PUSH in the air) (+ Monsoon), 10 iron grip (+ 6-rider trains), 11 rock steady (20% less knockback), 12 **Virar charge** (run straight, then PUSH to ram a line). Thresholds `LV_KM` (Lv 2 at 30 km so the first match always levels up, Lv 5 at 400, Lv 12 at 2200), table `CAREER`, check `canMove(ch, key)`.
+- **Bots learn with you:** they use the moves of your level (bag swings, hooks, tiffins), and get sharper (`botSkill`). Lv 1 to 5 trains have 3 riders and no uncle.
+- **Level-up moment:** the reward card puts LEVEL N at the top with a fanfare (`sfx('levelup')`); next match opens with NEW MOVE, pulses its button, bots go easy that round (`GAME.tryIt`), and a small cheer the first time you pull it off (`triedIt`).
+- **Upgrades:** you earn ₹1 per km (`PROF.cash`); spend it in Career on push power, grip and charge speed, 5 levels each (`UPG`, `UPG_COST`). Players from before the career start with half their km as ₹.
+- **Online and tutorial:** everyone plays the classic moves (push, jump, grab, super shove, dropkick, counter) at equal strength; upgrades and new moves are solo only.
+- Menu: profile chip shows your level, "Career" button opens the Career tab (next unlock, upgrades, the 12-level ladder). Locked modes show "Unlocks at Lv N". Debug: `__PROF`, `__CAR`.
