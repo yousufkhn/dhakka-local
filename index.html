@@ -125,6 +125,8 @@ button.shotb{width:auto;margin:0;padding:4px 12px;font-size:16px}
 #stickKnob{position:absolute;width:56px;height:56px;border-radius:50%;background:#ffcc00cc;border:3px solid #000;left:29px;top:29px}
 .cbtn{position:absolute;pointer-events:auto;border-radius:50%;flex-direction:column;border:3px solid #000c;color:#2a1300;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.05;touch-action:none;box-shadow:0 4px 0 #0008}
 .cbtn.on{filter:brightness(1.4);transform:translateY(2px)}
+/* small screens: each button catches touches a little outside its circle */
+@media (max-height:460px),(max-width:460px){.cbtn::before{content:'';position:absolute;inset:-16px;border-radius:50%}}
 #bPush.throw{background:rgba(255,159,28,.95);box-shadow:0 0 0 4px #ffd23f,0 4px 0 #0008}
 #bGrab.carry{opacity:.35}
 #slide{position:fixed;left:0;top:0;height:0;pointer-events:none;transform-origin:0 0;opacity:0;transition:opacity .12s;z-index:2}
@@ -415,11 +417,11 @@ body.vet #keys{opacity:.75}
   <div class="kg" id="kMove"><span class="wasd"><kbd class="kw">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>Move</b></div>
   <div class="kg" id="kPush"><span><kbd>J</kbd><i>or</i><kbd class="ms">🖱 Left</kbd></span><b id="kPushL">Push</b><small id="kPushS">hold = power</small></div>
   <div class="kg" id="kGrab"><span><kbd>K</kbd><i>or</i><kbd class="ms">🖱 Right</kbd></span><b>Grab</b><small>hold</small></div>
-  <div class="kg" id="kJump"><span><kbd class="wide">Space</kbd></span><b>Jump</b></div>
+  <div class="kg" id="kJump"><span><kbd class="wide">Space</kbd></span><b>Jump</b><small>hold = kick</small></div>
 </div>
 <div id="controls" class="hidden">
   <div id="stick"><div id="stickBase"><div id="stickKnob"></div></div></div>
-  <div class="cbtn" id="bJump" data-k="jump">JUMP</div>
+  <div class="cbtn" id="bJump" data-k="jump">JUMP<br><small>hold = kick</small></div>
   <div class="cbtn" id="bGrab" data-k="grab">GRAB<br><small>hold</small></div>
   <div class="cbtn" id="bPush" data-k="push">PUSH!<br><small>hold = power</small></div>
   <div id="slide" aria-hidden="true"><div class="sl-track"><i></i><i></i><i></i></div><div class="sl-knob"><span>✊</span></div></div>
@@ -492,7 +494,7 @@ body.vet #keys{opacity:.75}
       <label>🎵 Music <input type="range" id="sMusic" min="0" max="1" step="0.05"></label>
       <label>💥 Effects <input type="range" id="sSfx" min="0" max="1" step="0.05"></label>
       <label>🗣️ Voice (announcements) <input type="range" id="sVoice" min="0" max="1" step="0.05"></label>
-      <div class="togs"><button id="tHaptic"></button><button id="tCalm"></button><button id="tLefty"></button></div>
+      <div class="togs"><button id="tHaptic"></button><button id="tCalm"></button><button id="tLefty"></button><button id="tAuto"></button></div>
       <div class="chips">Buttons: <button data-bs="s">Small</button><button data-bs="m">Normal</button><button data-bs="l">Large</button></div>
       <button id="bSetClose">Done ✓</button>
     </div>
@@ -547,7 +549,7 @@ const r2 = v => Math.round(v * 100) / 100;
 const NET = {role: null, peer: null, peers: new Map(), host: null, code: '', myId: null, ev: [], evTo: {}, mute: 0, sendT: 0, snaps: [], offset: null, spawn: new Map(), byCid: new Map(), lastR: '', lastSp: '', lastLed: '', n: 0, inT: 0, lastIn: '', latch: {push: false, jump: false, grab: false}, lastSnapAt: 0, station: -1};
 // ---- saved settings and player profile (this phone only) ----
 const store = {get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
-const SET = Object.assign({music: 0.5, sfx: 0.85, voice: 0.9, haptics: true, calm: false, lefty: false, btn: 'm'}, store.get('dl_set', {}));
+const SET = Object.assign({music: 0.5, sfx: 0.85, voice: 0.9, haptics: true, calm: false, lefty: false, btn: 'm', autoGrab: true}, store.get('dl_set', {}));
 const PROF = Object.assign({km: 0, matches: 0, mwins: 0, life: {}, look: {head: '', face: '', extra: 'strap', fx: 'dust', title: 'naya'}, daily: null, trained: false, uses: {}, recent: []}, store.get('dl_prof', {}));
 let profT = 0; function saveProf(now) { if (now) { store.set('dl_prof', PROF); return; } clearTimeout(profT); profT = setTimeout(() => store.set('dl_prof', PROF), 400); }
 const ITEMS = {
@@ -1198,7 +1200,7 @@ function tryGrab(ch) {
   for (const s of STRAPS) { const d = dist(s), ds = Math.hypot(s.x - sh.x, s.y - sh.y, s.z - sh.z); if (d < bd && ds < 0.95) { bd = d; best = {type: 'strap', p: s}; } }
   const tz = ch.parts.torso.position.z, atDoor = Math.abs(tz) > HW - 0.25;
   for (const p of POLES) { const pt = {x: p.x, y: clamp(h.y, 0.3, 2.2), z: p.z}; const d = dist(pt); if (d < bd + 0.1 || (atDoor && Math.sign(tz) === p.s && d < 1.45 && (!best || best.type !== 'pole'))) { bd = Math.min(bd, d); best = {type: 'pole', p: pt}; } }
-  if (!(ch.isMe && OB.lock)) for (const o of CHARS) {
+  if (!(ch.isMe && (OB.lock || ch.autoGrabbing))) for (const o of CHARS) {
     if (o === ch || o.out) continue;
     for (const b of [o.parts.torso, o.parts.head, o.parts.uaL, o.parts.uaR]) { const d = dist(b.position); if (d < bd - 0.15) { bd = d; best = {type: 'ch', body: b, ch: o}; } }
   }
@@ -1285,7 +1287,7 @@ function doShove(ch) {
   const lurch = hit ? 2 : 3.4;
   ch.parts.torso.velocity.x += f.x * lurch; ch.parts.torso.velocity.z += f.z * lurch;
   ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? 1.1 : (hit ? 0.3 : 0.7));
-  if (!hit && !ch.isNpc && ch.charge > 0.6) { ch.stun = Math.max(ch.stun, 0.45); say(ch, pick(['Whoa, missed!', 'Miss!', 'Where did he go?!']), 1); }
+  if (!hit && !ch.isNpc && ch.charge > 0.6 && !(ch.isMe && PROF.matches < 5 && !NET.role)) { ch.stun = Math.max(ch.stun, 0.45); say(ch, pick(['Whoa, missed!', 'Miss!', 'Where did he go?!']), 1); }
   if (!ch.isNpc || hit) shockwave(tp.x + f.x * 0.55, tp.y - 0.05, tp.z + f.z * 0.55, 0.5 + ch.charge * 0.9, ch.charge > 0.6 ? 0xff5964 : 0xffffff);
   if (hit) { shake(ch.charge > 0.6 ? 0.35 : 0.15); if (!ch.isNpc && Math.random() < .35) say(ch, pick(ch.charge > 0.6 ? ['SUPER PUSH!','Go to Virar!','Bye bye!'] : ['PUSH!','Keep moving!','Move!','Out!'])); }
   else sfx('whoosh');
@@ -1364,20 +1366,30 @@ function controlChar(ch, dt) {
     }
   }
 
+  // AUTO-GRAB (your own rider, on by default): stand still when the train lurches and you hold the nearest strap or pole.
+  // GRAB still does everything by hand: people, throws, holding on while you move.
+  let G = c.grab;
+  if (ch.isMe && SET.autoGrab !== false && !GAME.tutorial) {
+    const lurch = !!(TR.curve || TR.jerk || TR.phase === 'brake' || TR.phase === 'accel');
+    const still = Math.hypot(c.mx, c.mz) < 0.15 && !c.push && !ch.charging && !c.jump;
+    if (lurch && still && (!ch.grab || ch.grab.type !== 'ch')) { ch.autoT = 0.4; }
+    else if (ch.autoT > 0 && (!still || !lurch)) ch.autoT -= still ? dt : 1;
+    if (!G && ch.autoT > 0) { G = true; ch.autoGrabbing = true; } else ch.autoGrabbing = false;
+  } else ch.autoGrabbing = false;
   const outside = Math.abs(t.position.z) > HW + 0.1;
   if (ch.grab) {
     ch.grab.t += dt;
     ch.grip -= dt * (ch.grab.type === 'ch' ? 0.32 : (outside ? 0.22 : 0.1)) * (MONSOON.on ? 1.4 : 1);
     if (ch.grab.type === 'pole' && outside && !ch.isNpc && T_now - (ch.hangSay ?? -9) > 5) { ch.hangSay = T_now; say(ch, pick(['Just hanging!', 'Only one station!', 'Holding on!', 'Nice breeze!']), 1.5); }
     const lost = ch.grip <= 0;
-    if (!c.grab || lost || (ch.grab.type === 'ch' && (ch.grab.ch.out || ch.grab.ch.removed || ch.grab.t > 3.5))) {
+    if (!G || lost || (ch.grab.type === 'ch' && (ch.grab.ch.out || ch.grab.ch.removed || ch.grab.t > 3.5))) {
       if (lost) { say(ch, pick(['My hand slipped!','Lost my grip!','Can\'t hold on!'])); ch.gripLock = 1.2; }
       releaseGrab(ch);
     }
   } else {
     ch.grip = Math.min(1, ch.grip + dt * 0.35);
-    if (!c.grab) ch.regrabWait = false;
-    if (c.grab && !ch.regrabWait && !stunned && ch.gripLock <= 0 && ch.grip > 0.15) tryGrab(ch);
+    if (!G) ch.regrabWait = false;
+    if (G && !ch.regrabWait && !stunned && ch.gripLock <= 0 && ch.grip > 0.15) tryGrab(ch);
   }
 
   ch.tired = Math.max(0, (ch.tired || 0) - dt);
@@ -1389,10 +1401,10 @@ function controlChar(ch, dt) {
     ch.presses = (ch.presses || []).filter(t => T_now - t < 1.6); ch.presses.push(T_now);
     if (ch.presses.length >= 5 && !ch.tired) { ch.tired = 1.3; ch.presses = []; if (!ch.isNpc) sfx('tired'); say(ch, pick(['Let me breathe! 😮‍💨', 'So tired…', 'My arms hurt!']), 1.2); if (ch.charging) { ch.charging = false; ch.charge = 0; } }
   }
-  ch.brace = !!(c.grab && !ch.grab && ch.grounded && !stunned && !ch.charging);
+  ch.brace = !!(G && !ch.grab && ch.grounded && !stunned && !ch.charging);
   if (c.push && !ch.pushHeld && !stunned && ch.pushCd <= 0 && !ch.tired) {
     if (ch.grab && ch.grab.type === 'ch') { doThrow(ch); ch.regrabWait = true; }
-    else if (!ch.grounded && !ch.grab) { if (!(ch.isMe && OB.lock)) doKick(ch); }
+    else if (!ch.grounded && !ch.grab && (ch.isBot || ch.isNpc)) doKick(ch);
     else { ch.charging = true; ch.charge = 0; }
   }
   if (ch.charging) {
@@ -1408,6 +1420,10 @@ function controlChar(ch, dt) {
     ch.jumpT = 0.3; sfx('jump');
   }
   ch.jumpHeld = c.jump;
+  // players: keep holding JUMP for a flying dropkick (bots still do jump-then-push)
+  ch.jHold = c.jump ? (ch.jHold || 0) + dt : 0;
+  if (ch.grounded && ch.jumpT <= 0) ch.kickUsed = false;
+  if (!ch.isBot && !ch.isNpc && ch.jHold > 0.2 && !ch.grounded && !ch.grab && !ch.kickUsed && !stunned && ch.pushCd <= 0 && !ch.tired && !(ch.isMe && OB.lock)) { ch.kickUsed = true; doKick(ch); }
 
   if (stunned) return;
 
@@ -1448,11 +1464,11 @@ function controlChar(ch, dt) {
   }
 
   const holding = !!ch.grab;
-  const idleArms = !(ch.pushAnim > 0 || ch.charging || (c.grab && !holding));
+  const idleArms = !(ch.pushAnim > 0 || ch.charging || (G && !holding));
   let aU = -0.15, aF = -0.45, kA = 0.12;
   if (ch.pushAnim > 0) { aU = -1.6; aF = -1.6; kA = 0.7; }
   else if (ch.charging) { aU = 0.9 + ch.charge * 0.4; aF = 0.3; kA = 0.35; }
-  else if (c.grab && !holding) { aU = -2.6; aF = -2.7; kA = 0.45; }
+  else if (G && !holding) { aU = -2.6; aF = -2.7; kA = 0.45; }
   const sw = mag > 0.15 ? Math.sin(ch.phase) * 0.5 : Math.sin(T_now * 2 + ch.phase) * 0.08;
   for (const [s, sx] of [['L', 1], ['R', -1]]) {
     if (holding && s === 'R') continue;
@@ -2419,7 +2435,8 @@ function tbMove(id, x, y) {
 }
 tbEls.forEach(el => el.addEventListener('pointerdown', e => {
   e.preventDefault(); audioInit(); try { el.releasePointerCapture(e.pointerId); } catch (er) {}
-  TB.ptr.set(e.pointerId, el); TB.pos.set(e.pointerId, [e.clientX, e.clientY]); tbSet(el.dataset.k); if (el.dataset.k === 'push') buzz(10);
+  const b = tbAt(e.clientX, e.clientY) || el; // touch areas overlap a little on phones: take the closest button
+  TB.ptr.set(e.pointerId, b); TB.pos.set(e.pointerId, [e.clientX, e.clientY]); tbSet(b.dataset.k); if (b.dataset.k === 'push') buzz(10);
 }));
 TB.pos = new Map();
 addEventListener('pointermove', e => { if (TB.ptr.has(e.pointerId)) { TB.pos.set(e.pointerId, [e.clientX, e.clientY]); tbMove(e.pointerId, e.clientX, e.clientY); } }, {passive: true});
@@ -3217,7 +3234,7 @@ function applySettings() {
   document.body.classList.toggle('btn-s', SET.btn === 's'); document.body.classList.toggle('btn-l', SET.btn === 'l');
   $('sMusic').value = SET.music; $('sSfx').value = SET.sfx; $('sVoice').value = SET.voice;
   const T = (id, on, a, b) => { const e = $(id); e.classList.toggle('on', on); e.textContent = on ? a : b; };
-  T('tHaptic', SET.haptics, '📳 Vibration: ON', '📴 Vibration: OFF'); T('tCalm', SET.calm, '🧘 Reduced shake: ON', '🎥 Camera shake: Full'); T('tLefty', SET.lefty, '🫲 Left-handed: ON', '🫱 Left-handed: OFF');
+  T('tHaptic', SET.haptics, '📳 Vibration: ON', '📴 Vibration: OFF'); T('tCalm', SET.calm, '🧘 Reduced shake: ON', '🎥 Camera shake: Full'); T('tLefty', SET.lefty, '🫲 Left-handed: ON', '🫱 Left-handed: OFF'); T('tAuto', SET.autoGrab !== false, '🤚 Auto-grab straps: ON', '✋ Auto-grab straps: OFF');
   document.querySelectorAll('[data-bs]').forEach(b => b.classList.toggle('sel', b.dataset.bs === SET.btn));
   audioLevels(); store.set('dl_set', SET);
 }
@@ -3229,6 +3246,7 @@ $('sVoice').oninput = e => { SET.voice = +e.target.value; applySettings(); };
 $('tHaptic').onclick = () => { SET.haptics = !SET.haptics; applySettings(); if (SET.haptics) buzz(30); };
 $('tCalm').onclick = () => { SET.calm = !SET.calm; applySettings(); };
 $('tLefty').onclick = () => { SET.lefty = !SET.lefty; applySettings(); };
+$('tAuto').onclick = () => { SET.autoGrab = SET.autoGrab === false; applySettings(); };
 document.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => { SET.btn = b.dataset.bs; applySettings(); });
 
 
@@ -3239,7 +3257,7 @@ const TUT_STEPS = [
   {k: 'push', b: 'bPush', txt: 'Walk up to the dummy and tap PUSH to shove it.'},
   {k: 'super', b: 'bPush', txt: 'Now HOLD PUSH until the bar fills, then let go. Super push!'},
   {k: 'grab', b: 'bGrab', txt: 'Hold GRAB near a strap or the door pole. Holding on saves you on curves.'},
-  {k: 'kick', b: 'bJump', txt: 'Tap JUMP, then PUSH in the air. Flying dropkick the dummy!'},
+  {k: 'kick', b: 'bJump', txt: 'HOLD JUMP near the dummy. Flying dropkick!'},
   {k: 'throw', b: 'bGrab', txt: 'Hold GRAB on the dummy to pick it up, then slide your thumb onto THROW. Out the door!'}
 ];
 function tutEv(k) { TUT.ev[k] = true; }
@@ -3336,7 +3354,7 @@ function obRound() {
   if (GAME.state !== 'play' || GAME.round !== 1 || NET.role || GAME.tutorial || GAME.ride) return;
   const l = obLevel();
   if (l === 2) setTimeout(() => popBtn('bJump'), 2600);
-  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['NEW MOVES!', 'JUMP, then PUSH in the air: dropkick. GRAB someone, then slide to THROW.']; }
+  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['NEW MOVES!', 'HOLD JUMP: flying dropkick. GRAB someone, then slide to THROW.']; }
   else if (l >= 4 && !PROF.counterSeen) { PROF.counterSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['COUNTER!', 'Tap PUSH just as someone shoves you to bounce it back.']; }
 }
 // your very first round: you can't be the first one out. Someone on the platform shoves you back in.
@@ -3478,7 +3496,7 @@ function namePrompt() {
 }
 
 // ---- fading tips for the first few matches ----
-const TIPS = ['Tap PUSH when someone is close. Missing makes you stumble.', 'Hold PUSH, then let go: a charged push sends people flying.', 'Hold GRAB on a strap when the train curves or brakes.', 'Holding GRAB also braces you: pushes hit you half as hard.', 'JUMP, then PUSH in the air = flying dropkick.', 'GRAB someone, then slide your thumb to THROW. They fly toward the door.', 'Spamming PUSH tires you out. Time your shoves.'];
+const TIPS = ['Tap PUSH when someone is close. Missing makes you stumble.', 'Hold PUSH, then let go: a charged push sends people flying.', 'Stand still when the train curves and you hold a strap on your own.', 'Holding GRAB also braces you: pushes hit you half as hard.', 'HOLD JUMP = flying dropkick.', 'GRAB someone, then slide your thumb to THROW. They fly toward the door.', 'Spamming PUSH tires you out. Time your shoves.'];
 const TIP = {t: 0, i: 0};
 // First few matches: no tip text. The button you need right now pulses instead:
 // PUSH when someone is in reach, GRAB when the train is about to throw you around. Once you've used a move a few times, its hint stops.
