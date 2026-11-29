@@ -546,6 +546,10 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
+// test switches for tracking down slowdowns: ?dbg=a (no sound), v (no voice), h (no on-screen labels/HUD), r (no 3D drawing), s (show fps)
+const DBG = (() => { try { return new URLSearchParams(location.search).get('dbg') || ''; } catch (e) { return ''; } })();
+if (DBG.includes('h')) document.head.insertAdjacentHTML('beforeend', '<style>#labels,#bursts,#hud{display:none!important}</style>');
+if (DBG.includes('r')) window.__noRender = true;
 // per-frame HUD writes go through these: touching the page only when something really changed keeps Chrome's own process (and screen-reader / accessibility helpers) from being flooded 60+ times a second
 function setT(e, v) { if (e.textContent !== v) e.textContent = v; }
 function setC(e, c, on) { on = !!on; if (e.classList.contains(c) !== on) e.classList.toggle(c, on); }
@@ -2331,6 +2335,7 @@ function newMatch() {
 const AU = {ctx: null, muted: false, noise: null, clackT: 0, unlocked: false, duckT: 0, lead: 0.03};
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function audioInit() {
+  if (DBG.includes('a')) return;
   if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume().catch(() => {}); return; }
   try {
     // iPhone: play through the silent switch like a game, not like a ringtone
@@ -2427,7 +2432,7 @@ function sfx(name, arg) {
     case 'ui': noise(0.03, 3000, 1, 0.2); tone('triangle', 880, 1200, 0.06, 0.16); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => { tone('sawtooth', f, 0, 0.32, 0.12, i * 0.13, {lp: 3200, wet: 0.4}); tone('triangle', f * 2, 0, 0.25, 0.06, i * 0.13); }); duck(0.3, 1.2); break;
     case 'say':
-      if (!window.speechSynthesis || SET.voice <= 0.02 || performance.now() - lastSay < 1500) break;
+      if (!window.speechSynthesis || DBG.includes('v') || SET.voice <= 0.02 || performance.now() - lastSay < 1500) break;
       lastSay = performance.now(); duck(0.4, 3.5);
       try { const u = new SpeechSynthesisUtterance(arg); u.lang = 'en-IN'; u.rate = 1.02; u.volume = SET.voice; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
       break;
@@ -3944,11 +3949,13 @@ function frame(now) {
   let drew = false; if (!window.__noRender && gpuReady()) { renderer.render(scene, camera); gpuFence(); drew = true; if (SHOT.at && performance.now() >= SHOT.at) takeShot(); }
   perf(dt, drew || !!window.__noRender);
 }
+function dbgStat(fps) { let e = $('dbgS'); if (!e) { e = document.createElement('div'); e.id = 'dbgS'; e.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;font:12px monospace;color:#fff;background:#000a;padding:2px 6px;pointer-events:none'; document.body.appendChild(e); }
+  const m = performance.memory; e.textContent = 'fps ' + fps.toFixed(0) + (m ? ' · js ' + (m.usedJSHeapSize / 1e6).toFixed(0) + 'MB' : '') + ' · dbg ' + DBG; }
 var pf = {t: 0, n: 0, low: GFX0 >= 1, lower: GFX0 >= 2, sf: 0};
 function gfxSave() { store.set('dl_gfx', {lvl: pf.lower ? 2 : pf.low ? 1 : 0, t: Date.now()}); }
 function gfxLow() { renderer.setPixelRatio(pixelCap()); sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
 // a slow device steps down in place; switching shadows off would recompile every shader and freeze weak GPUs for seconds
-function perf(dt, drew) { pf.t += dt; if (drew) pf.n++; if (pf.t > 3) { const fps = pf.n / pf.t; if ((GAME.state === 'play' || GAME.preview) && document.visibilityState === 'visible') { if (fps < 38 && !pf.low) { pf.low = true; gfxLow(); gfxSave(); } else if (fps < 30 && !pf.lower) { pf.lower = true; renderer.shadowMap.autoUpdate = false; resize(); gfxSave(); } } pf.t = 0; pf.n = 0; } }
+function perf(dt, drew) { pf.t += dt; if (drew) pf.n++; if (pf.t > 3) { const fps = pf.n / pf.t; if (DBG.includes('s')) dbgStat(fps); if ((GAME.state === 'play' || GAME.preview) && document.visibilityState === 'visible') { if (fps < 38 && !pf.low) { pf.low = true; gfxLow(); gfxSave(); } else if (fps < 30 && !pf.lower) { pf.lower = true; renderer.shadowMap.autoUpdate = false; resize(); gfxSave(); } } pf.t = 0; pf.n = 0; } }
 
 buildPhysics(); buildCoach(); buildOutside(); drawBoard(STATIONS[0]);
 resize(); if (pf.low) gfxLow(); if (pf.lower) renderer.shadowMap.autoUpdate = false;
