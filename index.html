@@ -551,17 +551,21 @@ const NET = {role: null, peer: null, peers: new Map(), host: null, code: '', myI
 const store = {get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const SET = Object.assign({music: 0.5, sfx: 0.85, voice: 0.9, haptics: true, calm: false, lefty: false, btn: 'm', autoGrab: true}, store.get('dl_set', {}));
 const PROF = Object.assign({km: 0, matches: 0, mwins: 0, life: {}, look: {head: '', face: '', extra: 'strap', fx: 'dust', title: 'naya'}, daily: null, trained: false, uses: {}, recent: []}, store.get('dl_prof', {}));
+PROF.look = Object.assign({outfit: 'casual', hair: 'short', feet: 'sneakers'}, PROF.look);
 let profT = 0; function saveProf(now) { if (now) { store.set('dl_prof', PROF); return; } clearTimeout(profT); profT = setTimeout(() => store.set('dl_prof', PROF), 400); }
 const ITEMS = {
+  outfit: [['casual', 'T-shirt'], ['office', 'Office shirt'], ['kurta', 'Kurta'], ['saree', 'Saree'], ['salwar', 'Salwar suit'], ['hoodie', 'Hoodie'], ['gym', 'Gym vest'], ['school', 'School uniform'], ['koli', 'Koli fisher saree'], ['dabbawala', 'Dabbawala whites'], ['sherwani', 'Wedding sherwani']],
+  hair: [['short', 'Short'], ['side', 'Side parting'], ['spiky', 'Spiky'], ['curly', 'Curly'], ['bun', 'Bun'], ['pony', 'Ponytail'], ['braid', 'Long braid'], ['bald', 'Bald']],
+  feet: [['sneakers', 'Sneakers'], ['chappal', 'Hawai chappal'], ['formal', 'Office shoes'], ['kolhapuri', 'Kolhapuri']],
   head: [['', 'Nothing'], ['cap', 'Red cap'], ['capb', 'Backwards blue cap'], ['phones', 'Headphones'], ['hardhat', 'Yellow hard hat'], ['umbrella', 'Umbrella hat'], ['crown', 'Paper crown']],
   face: [['', 'Nothing'], ['glasses', 'Glasses'], ['must', 'Moustache'], ['shades', 'Sunglasses'], ['bigmust', 'Huge moustache']],
   extra: [['strap', 'Sling bag'], ['backpack', 'College bag'], ['tie', 'Office tie'], ['dupatta', 'Scarf'], ['lanyard', 'College ID'], ['garland', 'Flower garland'], ['tiffin', 'Tiffin bag']],
   fx: [['dust', 'Dust cloud'], ['petals', 'Marigold petals'], ['chai', 'Chai splash'], ['paper', 'Newspaper']],
   title: [['naya', 'New Commuter'], ['don', 'Door Don'], ['clutch', 'Clutch King'], ['khamba', 'Pole Magnet'], ['chor', 'Chappal Thief'], ['badla', 'Parcel Express'], ['raja', 'King of Virar'], ['asli', 'True Mumbaikar']]
 };
-const CAT_NAME = {head: 'Head', face: 'Face', extra: 'Carry', fx: 'Fall style', title: 'Title'};
-const FREE = new Set(['head:', 'head:cap', 'face:', 'face:glasses', 'face:must', 'extra:strap', 'extra:backpack', 'fx:dust', 'title:naya']);
-const PASS = ['head:capb', 'extra:tie', 'fx:petals', 'face:shades', 'head:phones', 'extra:dupatta', 'extra:lanyard', 'fx:chai', 'head:hardhat', 'face:bigmust', 'extra:garland', 'fx:paper', 'head:umbrella', 'extra:tiffin', 'head:crown', 'title:asli'];
+const CAT_NAME = {outfit: 'Outfit', hair: 'Hair', feet: 'Feet', head: 'Head', face: 'Face', extra: 'Carry', fx: 'Fall style', title: 'Title'};
+const FREE = new Set(['outfit:casual', 'outfit:office', 'outfit:kurta', 'outfit:saree', 'outfit:salwar', 'outfit:hoodie', ...ITEMS.hair.map(h => 'hair:' + h[0]), 'feet:sneakers', 'feet:chappal', 'head:', 'head:cap', 'face:', 'face:glasses', 'face:must', 'extra:strap', 'extra:backpack', 'fx:dust', 'title:naya']);
+const PASS = ['head:capb', 'extra:tie', 'fx:petals', 'face:shades', 'head:phones', 'extra:dupatta', 'extra:lanyard', 'fx:chai', 'head:hardhat', 'face:bigmust', 'extra:garland', 'fx:paper', 'head:umbrella', 'extra:tiffin', 'head:crown', 'title:asli', 'outfit:gym', 'feet:kolhapuri', 'outfit:school', 'outfit:koli', 'feet:formal', 'outfit:dabbawala', 'outfit:sherwani'];
 const STAMP_KM = 100;
 const TITLE_REQ = {don: ['outs', 10, 'people pushed out'], clutch: ['saves', 8, 'clutch saves'], khamba: ['khamba', 5, 'pole hits taken'], chor: ['props', 20, 'things knocked loose'], badla: ['throws', 10, 'people thrown out'], raja: ['mwins', 3, 'matches won']};
 function itemName(key) { const [c, id] = key.split(':'); const r = (ITEMS[c] || []).find(x => x[0] === id); return r ? r[1] : id; }
@@ -572,7 +576,8 @@ function isUnlocked(cat, id) {
   const tr = cat === 'title' && TITLE_REQ[id]; return !!(tr && lifeOf(tr[0]) >= tr[1]);
 }
 function lockText(cat, id) { const pi = PASS.indexOf(cat + ':' + id); if (pi >= 0) return 'Stamp ' + (pi + 1) + ' (' + (pi + 1) * STAMP_KM + ' km)'; const tr = TITLE_REQ[id]; return tr ? tr[1] + ' ' + tr[2] + ' (' + Math.min(tr[1], lifeOf(tr[0])) + '/' + tr[1] + ')' : ''; }
-function cleanLook(l) { const o = {}; for (const c of ['head', 'face', 'extra', 'fx', 'title']) { const v = l && typeof l[c] === 'string' ? l[c] : ''; o[c] = ITEMS[c].some(x => x[0] === v) ? v : ITEMS[c][0][0]; } return o; }
+const LOOK_CATS = ['outfit', 'hair', 'feet', 'head', 'face', 'extra', 'fx', 'title'];
+function cleanLook(l) { const o = {}; for (const c of LOOK_CATS) { const v = l && typeof l[c] === 'string' ? l[c] : ''; o[c] = ITEMS[c].some(x => x[0] === v) ? v : ITEMS[c][0][0]; } return o; }
 function titleName(id) { const r = ITEMS.title.find(x => x[0] === id); return r && id !== 'naya' ? r[1] : ''; }
 // daily challenges: 3 a day, the same for everyone on that date
 const DAILY_POOL = [['outs', 3, 'Push 3 people out'], ['outs', 6, 'Push 6 people out'], ['kicks', 1, 'Dropkick someone out'], ['throws', 2, 'Throw 2 people out'], ['saves', 2, 'Make 2 clutch saves'], ['wins', 1, 'Win a round'], ['wins', 2, 'Win 2 rounds'], ['props', 5, 'Knock 5 things off people'], ['props', 10, 'Knock 10 things off people'], ['seatwins', 1, 'Win a Seat Wars round'], ['matches', 2, 'Finish 2 matches']];
@@ -685,8 +690,8 @@ const WHEELS = [], FANS = [], LED = {tex: null, text: '', x: 512};
 const TUBE_MAT = new THREE.MeshBasicMaterial({color: 0xcfd3cf});
 const NEAR_WALL = new THREE.MeshToonMaterial({color: 0xa9d6b5, gradientMap: grad, transparent: true, opacity: 0.45, depthWrite: false});
 const NEAR_STRIPE = new THREE.MeshToonMaterial({color: 0x7a1f3d, gradientMap: grad, transparent: true, opacity: 0.55, depthWrite: false});
-const POSTERS = [['ONE PHONE CALL','Solves every problem!','#ffd1dc'],['SPEAK ENGLISH','In just 30 days','#fff4b0'],['LOVE GURU','Love, money, job','#d1f0ff'],['WORK FROM HOME','Earn lakhs!','#e6ffd1']];
-const POSTER_TEX = POSTERS.map(([a, b, bg]) => canvasTex(256, 208, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#b00020'; c.font = '900 30px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(a, w / 2, 56); c.fillStyle = '#222'; c.font = '700 24px system-ui,sans-serif'; c.fillText(b, w / 2, 110); c.fillStyle = '#b00020'; c.font = '800 26px system-ui,sans-serif'; c.fillText('☎ 98XXX XXXXX', w / 2, 170); }));
+const POSTERS = [['ONE PHONE CALL','Solves every problem!','#ffd1dc'],['SPEAK ENGLISH','In just 30 days','#fff4b0'],['LOVE GURU','Love, money, job','#d1f0ff'],['WORK FROM HOME','Earn lakhs!','#e6ffd1'],['DR. BENGALI','All problems solved in 24 hrs','#ffffff'],['HAIR OIL','Bald to Bollywood','#ffe0b8'],['LOST LOVE BACK','100% guarantee','#ffd1dc'],['GOVT JOB','Guaranteed coaching','#fff4b0']];
+const POSTER_TEX = POSTERS.map(([a, b, bg]) => canvasTex(256, 208, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#b00020'; c.font = '900 30px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(a, w / 2, 56, w - 16); c.fillStyle = '#222'; c.font = '700 24px system-ui,sans-serif'; c.fillText(b, w / 2, 110, w - 16); c.fillStyle = '#b00020'; c.font = '800 26px system-ui,sans-serif'; c.fillText('☎ 98XXX XXXXX', w / 2, 170); }));
 
 function buildCoach() {
   const g = new THREE.Group(); scene.add(g);
@@ -728,9 +733,10 @@ function buildCoach() {
   led.position.set(HL - 0.005, 2.05, 0); led.rotation.y = -Math.PI / 2; g.add(led);
   const led2 = led.clone(); led2.position.set(-HL + 0.005, 2.05, 0); led2.rotation.y = Math.PI / 2; g.add(led2);
   for (const b of BENCHES) {
-    const seat = mesh(new THREE.BoxGeometry(b.hx * 2, 0.12, b.hz * 2), 0x3b6fb6, {recv: true}); seat.position.set(b.x, 0.42, b.z); g.add(seat);
+    const seat = mesh(new THREE.BoxGeometry(b.hx * 2, 0.12, b.hz * 2), 0xb3bec5, {recv: true}); seat.position.set(b.x, 0.42, b.z); g.add(seat);
     const leg = mesh(new THREE.BoxGeometry(b.hx * 1.6, 0.36, 0.08), 0x7a8a90); leg.position.set(b.x, 0.18, b.z); g.add(leg);
-    const back = mesh(new THREE.BoxGeometry(0.1, 0.55, b.hz * 2), 0x2d568f); back.position.set(b.x + b.bx, 0.75, b.z); g.add(back);
+    const back = mesh(new THREE.BoxGeometry(0.1, 0.55, b.hz * 2), 0x97a3ab);
+    const lip = mesh(new THREE.BoxGeometry(b.hx * 2 + 0.02, 0.04, 0.05), 0x7d878e, {cast: false}); lip.position.set(b.x, 0.47, b.z + (b.z < 0 ? b.hz : -b.hz)); g.add(lip); back.position.set(b.x + b.bx, 0.75, b.z); g.add(back);
   }
   const railGeo = new THREE.CylinderGeometry(0.025, 0.025, HL * 2 - 0.6, 8); railGeo.rotateZ(Math.PI / 2);
   for (const z of [-0.55, 0.55]) { const r = mesh(railGeo, 0xc8c8c8, {cast: false}); r.position.set(0, 2.42, z); g.add(r); }
@@ -749,6 +755,28 @@ function buildCoach() {
     for (let k = 0; k < 3; k++) { const bl = mesh(new THREE.BoxGeometry(0.55, 0.015, 0.1), 0xd6d6d6, {cast: false}); bl.position.x = 0.3; const arm = new THREE.Group(); arm.rotation.y = k * 2.094; arm.add(bl); fan.add(arm); }
     fan.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), 0x444444, {cast: false})); fan.position.set(x, 2.3, -HW + 0.25); fan.scale.setScalar(0.6); g.add(fan); FANS.push(fan);
   }
+  // fan cages (static, so they merge into one draw)
+  const cageGeo = new THREE.TorusGeometry(0.38, 0.012, 5, 28), cbarGeo = new THREE.BoxGeometry(0.76, 0.012, 0.012);
+  for (const x of [-2.2, 0, 2.2]) {
+    const r = mesh(cageGeo, 0x6f777c, {cast: false}); r.rotation.x = Math.PI / 2; r.position.set(x, 2.27, -HW + 0.25); g.add(r);
+    for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const b = mesh(cbarGeo, 0x6f777c, {cast: false}); b.rotation.y = a; b.position.set(x, 2.25, -HW + 0.25); g.add(b); }
+    const arm = mesh(new THREE.BoxGeometry(0.05, 0.05, 0.25), 0x6f777c, {cast: false}); arm.position.set(x, 2.33, -HW + 0.12); g.add(arm);
+  }
+  // luggage racks over the far windows, with everyone's bags and tiffins on them
+  for (const [a, b] of segs) {
+    const len = b - a - 0.2, cx = (a + b) / 2, z = -HW + 0.24;
+    const shelf = mesh(new THREE.BoxGeometry(len, 0.025, 0.34), 0x9aa4aa, {cast: false}); shelf.position.set(cx, 1.93, z); g.add(shelf);
+    const rail = mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 6), 0xc8c8c8, {cast: false}); rail.rotation.z = Math.PI / 2; rail.position.set(cx, 1.98, z + 0.16); g.add(rail);
+    for (let i = 0; i <= Math.round(len / 1.3); i++) { const br = mesh(new THREE.BoxGeometry(0.03, 0.12, 0.3), 0x7d878e, {cast: false}); br.position.set(a + 0.1 + len * i / Math.max(1, Math.round(len / 1.3)), 1.87, z - 0.02); g.add(br); }
+    for (let x = a + 0.4; x < b - 0.4; x += rnd(0.55, 0.95)) {
+      const k = Math.random();
+      if (k < 0.35) { const sc = mesh(new THREE.BoxGeometry(rnd(0.32, 0.45), rnd(0.13, 0.2), 0.24), pick([0x2b3a67, 0x7a1f3d, 0x3d6b4a, 0x5a3a20, 0x1d1d1d]), {cast: false}); sc.position.set(x, 1.93 + sc.geometry.parameters.height / 2 + 0.012, z); sc.rotation.y = rnd(-0.15, 0.15); g.add(sc); }
+      else if (k < 0.6) { for (let j = 0; j < 3; j++) { const t = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10), 0xc5ccd0, {cast: false}); t.position.set(x, 1.975 + j * 0.065, z); g.add(t); } }
+      else if (k < 0.85) { const bag = mesh(new THREE.SphereGeometry(0.15, 10, 8), pick([0xd64545, 0xe8b04a, 0x4a7fd6, 0x8a5aa8, 0xe0d4b8]), {cast: false}); bag.scale.set(1.3, 0.62, 0.9); bag.position.set(x, 2.03, z); g.add(bag); }
+    }
+  }
+  // paan stains in the corners near the doors (every Mumbai commuter knows them)
+  for (const dx of DOORX) for (const e of [-1, 1]) { if (Math.random() < 0.35) continue; const st = new THREE.Mesh(new THREE.CircleGeometry(rnd(0.05, 0.09), 9), toon(0x8b2a1a)); st.position.set(dx + e * (DOOR_HALF + rnd(0.15, 0.4)), rnd(0.15, 0.4), -HW + 0.005); st.scale.y = rnd(0.7, 1.4); g.add(st); }
   // tube lights along the back wall and the roof rails; they glow at dusk and night
   const tubeGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8); tubeGeo.rotateZ(Math.PI / 2);
   for (const x of [-5.6, -2.9, -0.3, 2.3, 5.4]) { const t = new THREE.Mesh(tubeGeo, TUBE_MAT); t.position.set(x, 2.5, -HW + 0.12); g.add(t); }
@@ -873,6 +901,9 @@ function buildOutside() {
     const arm = mesh(new THREE.BoxGeometry(0.12, 0.12, 2.8), 0x555555); arm.position.set(0, 6.2, 1.4); p.add(arm);
     p.position.set(-36 + i * 14, GROUND_Y, -HW - 1.9); ext.add(p); OUT.poles.push(p);
   }
+  // overhead wires: a messenger wire and the contact wire, running the whole way
+  const wm = new THREE.LineBasicMaterial({color: 0x2e3236});
+  for (const y of [6.08, 5.62]) { const wg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-70, GROUND_Y + y, -0.95), new THREE.Vector3(70, GROUND_Y + y, -0.95)]); ext.add(new THREE.Line(wg, wm)); }
   // passing train on the near track
   const pt = new THREE.Group();
   const ptWin = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#efe2c0'; c.fillRect(0, 0, w, h); for (let x = 6; x < w; x += 32) { c.fillStyle = '#2a3540'; c.fillRect(x, 10, 22, 30); c.fillStyle = pick(['#c68642', '#8d5524', '#e0ac69']); c.beginPath(); c.arc(x + 11, 28, 6, 0, 7); c.fill(); } c.fillStyle = '#7a1f3d'; c.fillRect(0, 48, w, 16); });
@@ -1009,19 +1040,110 @@ function buildLookExtras(ch, L, torso, head, face) {
   if (L.extra === 'lanyard') { for (const sx of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(0.02, 0.3, 0.012), 0xd62828, {cast: false}); st.position.set(sx * 0.06, 0.15, 0.17); st.rotation.z = sx * 0.35; torso.add(st); } const card = mesh(new THREE.BoxGeometry(0.1, 0.13, 0.012), 0xffffff, {cast: false}); card.position.set(0, -0.02, 0.18); torso.add(card); const ph = mesh(new THREE.BoxGeometry(0.04, 0.05, 0.006), 0x35a7ff, {cast: false}); ph.position.set(-0.02, 0, 0.188); torso.add(ph); }
   if (L.extra === 'tiffin') { const strap = mesh(new THREE.BoxGeometry(0.05, 0.62, 0.36), 0x2f5d3a); strap.rotation.z = 0.55; torso.add(strap); const tf = mesh(GEO.tiffinBig || (GEO.tiffinBig = new THREE.CylinderGeometry(0.1, 0.1, 0.26, 10)), 0xbfc5c9, {outline: true, cast: false}); tf.position.set(-0.3, -0.25, 0.05); torso.add(tf); }
 }
-function lookFromAcc(a) { return {head: a === 3 ? 'capb' : (a === 7 ? 'phones' : ''), face: a === 4 ? 'glasses' : (a === 1 ? 'must' : ''), extra: a === 2 ? 'backpack' : (a === 5 ? 'tie' : (a === 6 ? 'dupatta' : 'strap')), fx: 'dust', title: ''}; }
+// bots: each seat gets its own recognisable commuter
+const BOT_LOOKS = [['casual', 'short', 'sneakers', '', '', 'strap'], ['kurta', 'side', 'chappal', '', 'must', 'strap'], ['hoodie', 'curly', 'sneakers', '', '', 'backpack'], ['saree', 'bun', 'chappal', '', '', 'strap'],
+  ['office', 'side', 'formal', '', 'glasses', 'tie'], ['gym', 'spiky', 'sneakers', '', '', 'strap'], ['salwar', 'braid', 'chappal', '', '', 'strap'], ['school', 'short', 'sneakers', 'phones', '', 'backpack']];
+function lookFromAcc(a) { const b = BOT_LOOKS[(a | 0) % BOT_LOOKS.length]; return {outfit: b[0], hair: b[1], feet: b[2], head: b[3], face: b[4], extra: b[5], fx: 'dust', title: ''}; }
+// ---- wardrobe: outfits change the body shape, not just the colour. The rider's own colour stays the main fabric so everyone is still easy to tell apart. ----
+const WGEO = new Map();
+function sg(k, f) { let g = WGEO.get(k); if (!g) { g = f(); g.userData.shared = true; WGEO.set(k, g); } return g; }
+const shade = (c, k) => (clamp(((c >> 16) & 255) * k | 0, 0, 255) << 16) | (clamp(((c >> 8) & 255) * k | 0, 0, 255) << 8) | clamp((c & 255) * k | 0, 0, 255);
+const trimOf = c => (c === 0xffd23f || c === 0xff9f1c) ? 0xb00020 : 0xffd23f;
+const CREAM = 0xf3ead6, WHITE = 0xf7f5ec;
+function hang(torso, col, h, r0, r1, y, ol = true) {
+  const m = mesh(sg('hang' + h + '_' + r0 + '_' + r1, () => new THREE.CylinderGeometry(r0, r1, h, 16)), col, {outline: ol, ol: 1.05});
+  m.position.y = y - h / 2; m.scale.z = 0.68; torso.add(m); return m;
+}
+function hem(torso, col, y, r) { const m = mesh(sg('hem' + r, () => new THREE.CylinderGeometry(r, r, 0.05, 16, 1, true)), col, {cast: false}); m.position.y = y; m.scale.z = 0.68; torso.add(m); return m; }
+function bx(par, w, h, d, col, x, y, z, rz = 0, o) { const m = mesh(sg('b' + w + '_' + h + '_' + d, () => new THREE.BoxGeometry(w, h, d)), col, o || {cast: false}); m.position.set(x, y, z); m.rotation.z = rz; par.add(m); return m; }
+function sph(par, r, col, x, y, z, o) { const m = mesh(sg('s' + r, () => new THREE.SphereGeometry(r, 10, 8)), col, o || {cast: false}); m.position.set(x, y, z); par.add(m); return m; }
+function sash(torso, col, dir) { return bx(torso, 0.1, 0.76, 0.36, col, 0, 0.02, 0, dir * 0.62); }
+function tailFlap(ch, torso, col, x) { if (ch.flap) return; const piv = new THREE.Group(); piv.position.set(x, 0.28, -0.17); torso.add(piv); const t = bx(piv, 0.16, 0.55, 0.02, col, 0, -0.27, 0); ch.flap = piv; return t; }
+const OUTFITS = {
+  casual: {cols: () => ({}), add(t, ch, s) { bx(t, 0.2, 0.04, 0.05, shade(s, 0.78), 0, 0.3, 0.12); }},
+  office: {cols: () => ({thigh: 0x2b2d38, shin: 0x2b2d38}), add(t, ch, s, L) {
+    if (L.extra !== 'tie') bx(t, 0.24, 0.05, 0.06, 0xffffff, 0, 0.29, 0.13);
+    bx(t, 0.08, 0.08, 0.012, shade(s, 0.8), -0.1, 0.12, 0.165);
+    hem(t, 0x1a1a1a, -0.27, 0.262); bx(t, 0.06, 0.045, 0.02, 0xd9b44a, 0, -0.27, 0.18);
+  }},
+  kurta: {cols: () => ({thigh: CREAM, shin: CREAM}), add(t, ch, s) {
+    hang(t, s, 0.42, 0.252, 0.29, -0.2); bx(t, 0.045, 0.24, 0.012, shade(s, 0.72), 0, 0.17, 0.165); bx(t, 0.2, 0.045, 0.05, shade(s, 0.72), 0, 0.31, 0.11);
+  }},
+  salwar: {cols: () => ({thigh: CREAM, shin: CREAM}), add(t, ch, s, L) {
+    const tr = trimOf(s); hang(t, s, 0.55, 0.252, 0.31, -0.2); hem(t, tr, -0.73, 0.312);
+    if (L.extra !== 'dupatta') { bx(t, 0.5, 0.06, 0.38, tr, 0, 0.28, 0); tailFlap(ch, t, tr, 0.12); }
+  }},
+  saree: {cols: s => ({thigh: s, shin: s}), add(t, ch, s) {
+    const tr = trimOf(s); hang(t, s, 0.76, 0.25, 0.37, -0.2); hem(t, tr, -0.93, 0.372);
+    sash(t, tr, 1); tailFlap(ch, t, tr, -0.12);
+  }},
+  koli: {cols: (s, sk) => ({thigh: s, shin: sk}), add(t, ch, s) {
+    const tr = s === 0x6bf178 || s === 0x2ec4b6 ? 0xffd23f : 0x1f9e5a; hang(t, s, 0.44, 0.25, 0.31, -0.2); hem(t, tr, -0.62, 0.312);
+    sash(t, tr, -1); const nk = mesh(sg('nk', () => new THREE.TorusGeometry(0.12, 0.018, 6, 16)), 0xffc83d, {cast: false}); nk.rotation.x = Math.PI / 2 + 0.35; nk.position.set(0, 0.27, 0.05); t.add(nk);
+  }},
+  hoodie: {cols: () => ({thigh: 0x3b5b8c, shin: 0x3b5b8c}), add(t, ch, s) {
+    const hd = mesh(sg('hood', () => new THREE.TorusGeometry(0.16, 0.065, 8, 16)), shade(s, 0.82), {cast: false, outline: true, ol: 1.06}); hd.rotation.x = Math.PI / 2 - 0.35; hd.position.set(0, 0.31, -0.05); t.add(hd);
+    bx(t, 0.3, 0.12, 0.02, shade(s, 0.8), 0, -0.13, 0.162); for (const sx of [-1, 1]) bx(t, 0.014, 0.13, 0.014, 0xffffff, sx * 0.05, 0.2, 0.17);
+  }},
+  gym: {cols: (s, sk) => ({sleeve: sk, thigh: 0x1d1d1d, shin: 0x1d1d1d}), stripe: 0xffffff, add(t, ch, s) {
+    bx(t, 0.14, 0.04, 0.34, 0xffffff, 0.13, 0.33, 0); bx(t, 0.12, 0.3, 0.02, 0xffffff, 0.13, 0.17, 0.17);
+  }},
+  school: {cols: (s, sk) => ({thigh: 0x1f2a5a, shin: 0xf2f2f2}), add(t, ch, s, L) {
+    bx(t, 0.24, 0.05, 0.06, 0xffffff, 0, 0.29, 0.13);
+    if (L.extra !== 'tie') { const tie = bx(t, 0.07, 0.34, 0.02, 0x1f2a5a, 0, 0.03, 0.2); tie.rotation.x = -0.1; bx(tie, 0.072, 0.03, 0.022, trimOf(s), 0, 0.06, 0); bx(tie, 0.072, 0.03, 0.022, trimOf(s), 0, -0.06, 0); }
+  }},
+  dabbawala: {cols: () => ({torso: WHITE, sleeve: WHITE, thigh: WHITE, shin: WHITE}), add(t, ch, s) {
+    hang(t, WHITE, 0.36, 0.252, 0.28, -0.2); sash(t, s, 1); hem(t, s, -0.25, 0.262);
+  }, hat(h) { const g = new THREE.Group(); const c = mesh(sg('gcap', () => new THREE.CylinderGeometry(0.16, 0.2, 0.12, 4)), 0xffffff, {cast: false, outline: true, ol: 1.06}); c.scale.set(0.85, 1, 1.35); c.position.y = 0.2; g.add(c); h.add(g); return g; }},
+  sherwani: {cols: () => ({thigh: CREAM, shin: CREAM}), add(t, ch, s) {
+    hang(t, s, 0.56, 0.252, 0.3, -0.2); hem(t, 0xd9b44a, -0.74, 0.302); bx(t, 0.2, 0.05, 0.05, 0xd9b44a, 0, 0.31, 0.11);
+    for (const y of [0.22, 0.1, -0.02, -0.14]) sph(t, 0.018, 0xffd23f, 0, y, 0.165);
+  }, hat(h, s) { const g = new THREE.Group(), col = s === 0xff9f1c ? 0xd62828 : 0xff8c1a;
+    const b = mesh(sg('safa', () => new THREE.CylinderGeometry(0.235, 0.255, 0.17, 14)), col, {cast: false, outline: true, ol: 1.05}); b.position.y = 0.13; g.add(b);
+    const top = mesh(sg('safat', () => new THREE.SphereGeometry(0.235, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)), col, {cast: false}); top.position.y = 0.21; top.scale.y = 0.5; g.add(top);
+    const pl = mesh(sg('plume', () => new THREE.ConeGeometry(0.035, 0.16, 6)), 0xffd23f, {cast: false}); pl.position.set(0, 0.3, 0.17); pl.rotation.x = 0.3; g.add(pl);
+    const tl = bx(g, 0.1, 0.3, 0.02, col, 0.05, 0.02, -0.25); tl.rotation.x = 0.25; h.add(g); return g; }}
+};
+// one geometry from many (same attributes), so a hairdo is a single draw
+function mergeGeos(list) {
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let vo = 0, io = 0;
+  for (const g of list) { P.set(g.attributes.position.array, vo * 3); N.set(g.attributes.normal.array, vo * 3); U.set(g.attributes.uv.array, vo * 2); for (let i = 0; i < g.index.count; i++) I[io + i] = g.index.getX(i) + vo; vo += g.attributes.position.count; io += g.index.count; g.dispose(); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(U, 2)); out.setIndex(new THREE.BufferAttribute(I, 1)); out.computeBoundingSphere(); return out;
+}
+// hair: replaces the default cap of hair on players
+function buildHair(ch, L, head) {
+  const H = 0x1a1a1a, st = L.hair || 'short';
+  if (st === 'bald') return;
+  if (st === 'curly') { head.add(mesh(sg('curly', () => { const pts = []; for (const d of [60, 105, 150, 180, 210, 255, 300]) { const a = d * Math.PI / 180; pts.push([Math.sin(a) * 0.17, 0.08, Math.cos(a) * 0.17]); } for (const [x, z] of [[0, -0.04], [0.1, 0.04], [-0.1, 0.04], [0, 0.1], [0.08, -0.1], [-0.08, -0.1]]) pts.push([x, 0.18, z]); return mergeGeos(pts.map(p => new THREE.SphereGeometry(0.085, 9, 7).translate(p[0], p[1], p[2]))); }), H, {cast: false})); return; }
+  const hair = mesh(GEO.hair, H, {cast: false}); hair.rotation.x = -0.25; head.add(hair);
+  if (st === 'side') { const sw = sph(head, 0.1, H, 0.07, 0.19, 0.12); sw.scale.set(1.5, 0.55, 0.9); sw.rotation.z = -0.3; }
+  else if (st === 'spiky' && !L.head) { for (let i = 0; i < 6; i++) { const sp = mesh(sg('spike', () => new THREE.ConeGeometry(0.055, 0.14, 5)), H, {cast: false}); const a = i / 6 * Math.PI * 2; sp.position.set(Math.sin(a) * 0.09, 0.23, Math.cos(a) * 0.09 - 0.02); sp.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); head.add(sp); } }
+  else if (st === 'bun') { sph(head, 0.11, H, 0, 0.1, -0.21); if (L.outfit === 'koli' || L.outfit === 'saree') { const fl = mesh(sg('gajra', () => new THREE.TorusGeometry(0.1, 0.022, 5, 14)), 0xffffff, {cast: false}); fl.position.set(0, 0.1, -0.21); fl.rotation.x = 0.4; head.add(fl); } }
+  else if (st === 'pony') { const pn = mesh(GEO.pony, H, {cast: false}); pn.position.set(0, -0.02, -0.25); pn.rotation.x = 0.5; head.add(pn); }
+  else if (st === 'braid') { for (let i = 0; i < 5; i++) sph(head, 0.062 - i * 0.006, H, 0, 0.02 - i * 0.085, -0.22 - i * 0.012); sph(head, 0.03, 0xd62828, 0, -0.42, -0.27); }
+}
+// footwear: each one is the thing that flies off when you get hit
+const FEET = {
+  sneakers: (sh, skin) => { const m = mesh(GEO.shoe, 0x2f7de1, {outline: true}); m.position.set(0, -0.2, 0.05); bx(m, 0.156, 0.026, 0.27, 0xffffff, 0, -0.035, 0); sh.add(m); return m; },
+  formal: (sh) => { const m = mesh(GEO.shoe, 0x18130f, {outline: true}); m.position.set(0, -0.21, 0.05); m.scale.set(0.92, 0.85, 1.06); sh.add(m); return m; },
+  chappal: (sh, skin) => { const m = bx(sh, 0.14, 0.025, 0.27, 0xf2f2f2, 0, -0.245, 0.06, 0, {outline: true, ol: 1.1}); bx(m, 0.1, 0.05, 0.2, skin, 0, 0.035, 0.005); const v = bx(m, 0.11, 0.03, 0.035, 0x2f7de1, 0, 0.06, 0.05); v.rotation.y = 0.5; const v2 = bx(m, 0.11, 0.03, 0.035, 0x2f7de1, 0, 0.06, 0.05); v2.rotation.y = -0.5; return m; },
+  kolhapuri: (sh, skin) => { const m = bx(sh, 0.14, 0.03, 0.27, 0xb5773a, 0, -0.245, 0.06, 0, {outline: true, ol: 1.1}); bx(m, 0.1, 0.05, 0.2, skin, 0, 0.035, 0.005); bx(m, 0.13, 0.035, 0.05, 0x7a3b12, 0, 0.065, 0.05); bx(m, 0.13, 0.035, 0.04, 0x7a3b12, 0, 0.065, -0.05); sph(m, 0.022, 0xd62828, 0, 0.09, 0.09); return m; }
+};
 function buildCharMesh(ch) {
   const g = new THREE.Group(); scene.add(g); ch.group = g; ch.meshes = {};
   const L = ch.kind === 'player' ? (ch.look || lookFromAcc(ch.acc)) : null;
   const shirt = ch.color, pants = ch.pants, skin = ch.skin;
-  const sleeve = ch.kind === 'aunty' ? skin : shirt;
+  const OF = L ? (OUTFITS[L.outfit] || OUTFITS.casual) : null, OC = OF ? OF.cols(shirt, skin, pants) : {};
+  const sleeve = OC.sleeve ?? (ch.kind === 'aunty' ? skin : shirt);
   const add = (name, geo, col) => { const m = mesh(geo, col, {outline: true, ol: 1.14}); g.add(m); ch.meshes[name] = m; return m; };
-  const torso = add('torso', GEO.torso, shirt);
+  const torso = add('torso', GEO.torso, OC.torso ?? shirt);
   if (ch.kind === 'aunty') { const sash = mesh(new THREE.BoxGeometry(0.06, 0.7, 0.42), 0xffd400); sash.rotation.z = 0.6; torso.add(sash); }
   if (ch.kind === 'student' || (L && L.extra === 'backpack')) { const bp = mesh(new THREE.BoxGeometry(0.34, 0.42, 0.16), ch.kind === 'student' ? 0xd64545 : 0x3a3a3a, {outline: true}); bp.position.set(0, 0, -0.24); torso.add(bp); }
   if (ch.kind === 'tc') { const sf = mesh(new THREE.BoxGeometry(0.16, 0.5, 0.02), 0xffffff); sf.position.set(0, 0.02, 0.17); torso.add(sf); const badge = mesh(new THREE.BoxGeometry(0.08, 0.05, 0.02), 0xffd400); badge.position.set(0.14, 0.12, 0.17); torso.add(badge); }
   if (L && L.extra === 'strap') { const strap = mesh(new THREE.BoxGeometry(0.05, 0.62, 0.36), 0x4a2f1a); strap.rotation.z = -0.55; torso.add(strap); }
   ch.wear = {}; ch.shoes = []; ch.lost = 0;
+  if (OF) OF.add(torso, ch, shirt, L);
   if (L && L.extra === 'tie') { const tie = mesh(GEO.tie, 0xb00020, {cast: false}); tie.position.set(0, 0.02, 0.2); tie.rotation.x = -0.1; torso.add(tie); const col = mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), 0xffffff, {cast: false}); col.position.set(0, 0.29, 0.14); torso.add(col); }
   if (L && L.extra === 'dupatta') {
     const dup = mesh(new THREE.BoxGeometry(0.5, 0.06, 0.38), 0xffd23f, {cast: false}); dup.position.set(0, 0.28, 0); torso.add(dup);
@@ -1041,13 +1163,15 @@ function buildCharMesh(ch) {
   applyFace(ch, 'normal');
   const mouth = mesh(GEO.mouth, 0x5a1010, {cast: false}); mouth.position.set(0, -0.09, 0.19); mouth.scale.set(1, 0.4, 0.5); face.add(mouth); ch.mouth = mouth;
   if (ch.kind === 'uncle' || ch.kind === 'vendor' || ch.kind === 'tc' || (L && L.face === 'must')) { const mu = mesh(GEO.must, 0x1a1a1a, {cast: false}); mu.position.set(0, -0.04, 0.205); face.add(mu); }
-  if (ch.kind !== 'uncle') { const hair = mesh(GEO.hair, 0x1a1a1a, {cast: false}); hair.rotation.x = -0.25; head.add(hair); }
+  if (L) buildHair(ch, L, head);
+  else if (ch.kind !== 'uncle') { const hair = mesh(GEO.hair, 0x1a1a1a, {cast: false}); hair.rotation.x = -0.25; head.add(hair); }
   else { for (const sx of [-1, 1]) { const tuft = mesh(new THREE.SphereGeometry(0.08, 8, 6), 0xdddddd, {cast: false}); tuft.position.set(sx * 0.2, 0.02, -0.04); head.add(tuft); } }
   if (ch.kind === 'aunty') { const bun = mesh(new THREE.SphereGeometry(0.11, 10, 8), 0x1a1a1a, {cast: false}); bun.position.set(0, 0.06, -0.22); head.add(bun); const bindi = mesh(new THREE.SphereGeometry(0.018, 6, 4), 0xd00000, {cast: false}); bindi.position.set(0, 0.13, 0.21); face.add(bindi); }
   if (L && (L.head === 'cap' || L.head === 'capb')) { const cc = L.head === 'cap' ? 0xe63946 : 0x2f7de1, cg = new THREE.Group(); const cap = mesh(new THREE.SphereGeometry(0.24, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), cc, {cast: false}); cap.position.y = 0.085; cg.add(cap); const brim = mesh(new THREE.BoxGeometry(0.26, 0.03, 0.18), cc, {cast: false}); brim.position.set(0, 0.095, L.head === 'cap' ? 0.25 : -0.25); brim.rotation.x = L.head === 'cap' ? -0.18 : 0.18; cg.add(brim); head.add(cg); ch.wear.cap = cg; }
   if ((L && (L.face === 'glasses' || L.face === 'shades')) || ch.kind === 'uncle') { const gl = new THREE.Group(); for (const ex of [-0.08, 0.08]) { const r = mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14), 0x111111, {cast: false}); r.position.set(ex, 0.04, 0.215); gl.add(r); if (L && L.face === 'shades') { const ln = mesh(new THREE.CircleGeometry(0.058, 14), 0x0d0d14, {cast: false}); ln.position.set(ex, 0.04, 0.222); gl.add(ln); } } if (L && L.face === 'shades') { const br = mesh(new THREE.BoxGeometry(0.06, 0.014, 0.014), 0x111111, {cast: false}); br.position.set(0, 0.05, 0.222); gl.add(br); } face.add(gl); ch.wear.glasses = gl; }
   if (L) buildLookExtras(ch, L, torso, head, face);
-  if (L && L.extra === 'dupatta') { const pn = mesh(GEO.pony, 0x1a1a1a, {cast: false}); pn.position.set(0, -0.02, -0.25); pn.rotation.x = 0.5; head.add(pn); }
+  if (OF && OF.hat && !L.head) ch.wear.cap = OF.hat(head, shirt);
+  if (L && L.extra === 'dupatta' && (L.hair || 'short') === 'short') { const pn = mesh(GEO.pony, 0x1a1a1a, {cast: false}); pn.position.set(0, -0.02, -0.25); pn.rotation.x = 0.5; head.add(pn); }
   if (L && L.head === 'phones') { const hp = new THREE.Group(); const band = mesh(GEO.band, 0x222222, {cast: false}); band.position.y = 0.02; hp.add(band); for (const sx of [-1, 1]) { const cup = mesh(GEO.phone, 0x35a7ff, {cast: false, outline: true}); cup.rotation.z = Math.PI / 2; cup.position.set(sx * 0.23, 0.0, 0); hp.add(cup); } head.add(hp); ch.wear.phones = hp; }
   if (ch.kind === 'dabba') { const cap = mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.12, 12), 0xfafafa, {cast: false}); cap.position.y = 0.19; head.add(cap); const crate = mesh(new THREE.BoxGeometry(0.6, 0.18, 0.4), 0xc0392b, {outline: true}); crate.position.y = 0.36; head.add(crate); for (let i = 0; i < 3; i++) { const d = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8), 0xbfc5c9, {cast: false}); d.position.set(-0.18 + i * 0.18, 0.12, 0); crate.add(d); } }
   if (ch.kind === 'vendor') { const tray = mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.1, 14), 0xa0522d, {outline: true}); tray.position.y = 0.3; head.add(tray); for (let i = 0; i < 6; i++) { const c = mesh(new THREE.SphereGeometry(0.08, 6, 5), 0xe9b44c, {cast: false}); c.position.set(rnd(-0.2, 0.2), 0.1, rnd(-0.2, 0.2)); tray.add(c); } }
@@ -1055,8 +1179,11 @@ function buildCharMesh(ch) {
   for (const s of ['L', 'R']) {
     add('ua' + s, GEO.uarm, sleeve);
     const fa = add('fa' + s, GEO.farm, skin); const hand = mesh(GEO.hand, skin, {outline: true}); hand.position.y = -0.17; fa.add(hand);
-    add('th' + s, GEO.thigh, ch.kind === 'aunty' ? shirt : pants);
-    const sh = add('sh' + s, GEO.shin, ch.kind === 'aunty' ? shirt : pants); const shoe = mesh(GEO.shoe, ch.kind === 'player' ? 0x2f7de1 : 0x3a2a1a, {outline: true}); shoe.position.set(0, -0.2, 0.05); sh.add(shoe); ch.shoes.push(shoe);
+    const th = add('th' + s, GEO.thigh, OC.thigh ?? (ch.kind === 'aunty' ? shirt : pants));
+    const sh = add('sh' + s, GEO.shin, OC.shin ?? (ch.kind === 'aunty' ? shirt : pants));
+    if (OF && OF.stripe) { const sx = s === 'L' ? 1 : -1; bx(th, 0.012, 0.3, 0.03, OF.stripe, sx * 0.088, 0, 0); bx(sh, 0.012, 0.3, 0.03, OF.stripe, sx * 0.078, 0, 0); }
+    let shoe; if (L) shoe = (FEET[L.feet] || FEET.sneakers)(sh, skin); else { shoe = mesh(GEO.shoe, 0x3a2a1a, {outline: true}); shoe.position.set(0, -0.2, 0.05); sh.add(shoe); }
+    ch.shoes.push(shoe);
   }
   const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = mesh(GEO.star, 0xffe14d, {cast: false}); s.position.set(Math.cos(i * 2.09) * 0.32, 0, Math.sin(i * 2.09) * 0.32); stars.add(s); } stars.visible = false; scene.add(stars); ch.stars = stars;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({color: 0xffaa00, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false}));
@@ -1131,7 +1258,7 @@ function updMe(ch, dt) {
 function freeGpu(root) {
   if (!SHARED_GEO) { SHARED_GEO = new Set([...Object.values(GEO), PRING_GEO, ARROW_GEO, ...Object.values(PROP_GEO)]); }
   root.traverse(o => {
-    if (o.geometry && !SHARED_GEO.has(o.geometry)) o.geometry.dispose();
+    if (o.geometry && !SHARED_GEO.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) if (!m.userData.shared) { if (m.map && m.map.userData && m.map.userData.own) m.map.dispose(); m.dispose(); }
   });
@@ -3189,7 +3316,7 @@ function renderAlmari() {
   const B = $('almBody'); B.innerHTML = '';
   const add = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   if (PREV.tab === 'wear') {
-    for (const cat of ['head', 'face', 'extra', 'fx', 'title']) {
+    for (const cat of LOOK_CATS) {
       B.appendChild(add('h4', '', CAT_NAME[cat]));
       const row = add('div', 'itm');
       for (const [id, nm] of ITEMS[cat]) {
