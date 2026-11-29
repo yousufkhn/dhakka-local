@@ -86,6 +86,8 @@ button.shotb{width:auto;margin:0;padding:4px 12px;font-size:16px}
 .lab .bar{width:46px;height:7px;background:#0008;border-radius:3px;overflow:hidden;border:1px solid #000}
 .lab .bar i{display:block;height:100%;background:#6bf178}
 .lab .bar.ch i{background:#ff4d6d}
+.lab .bar.dz{height:4px;width:40px;margin:0 auto;border-width:0;background:#0006}
+.lab .bar.dz i{background:linear-gradient(90deg,#ffd23f,#ff7a2f 55%,#ff3355)}
 .lab .tt{font-size:10px;font-weight:800;color:#ffd23f;text-shadow:0 0 3px #000,1px 1px 0 #000;margin-top:-2px}
 .lab .tt:empty{display:none}
 .lab .pw{font-size:13px;line-height:1}
@@ -971,7 +973,7 @@ function makeChar(x, z, o) {
     cid: o.cid || ++cidSeq, id: o.id || ('n' + (++charSeq)), name: o.name, kind: o.kind || 'player', color: o.color, pants: o.pants, skin: o.skin ?? pick(SKINS), acc: o.acc || 0,
     heavy: !!o.heavy, isNpc: !!o.isNpc, isBot: !!o.isBot, isMe: !!o.isMe, look: o.look || null, parts, list: Object.values(parts), cons,
     yaw, ctrl: o.ctrl || makeCtrl(), stun: 0, jumpT: 0, grounded: false, phase: Math.random() * 6,
-    grab: null, grip: 1, gripLock: 0, charge: 0, charging: false, pushHeld: false, jumpHeld: false, pushCd: 0, pushAnim: 0, kick: 0, kickHit: new Set(),
+    grab: null, grip: 1, gripLock: 0, dz: 0, pushPressT: -9, charge: 0, charging: false, pushHeld: false, jumpHeld: false, pushCd: 0, pushAnim: 0, kick: 0, kickHit: new Set(),
     outT: 0, out: false, outAt: 0, removed: false, bubble: null, lastHitBy: null, lastHitT: -99, lastCause: null,
     power: 0, speedT: 0, ticket: false, basePower: o.power || 1, mass: 0
   };
@@ -1061,11 +1063,11 @@ function buildCharMesh(ch) {
   if (!ch.isNpc) { const ar = new THREE.Mesh(ARROW_GEO, new THREE.MeshBasicMaterial({color: 0xff3355, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false})); ar.visible = false; scene.add(ar); ch.arrow = ar; }
   if (ch.isMe) meMarker(ch);
   const el = document.createElement('div'); el.className = 'lab' + (ch.isMe ? ' me' : '');
-  el.innerHTML = '<div class="you">YOU</div><div class="bub hidden"></div><div class="pw"></div><div class="nm"></div><div class="tt"></div><div class="bars"><div class="bar gr hidden"><i></i></div><div class="bar ch hidden"><i></i></div></div>';
+  el.innerHTML = '<div class="you">YOU</div><div class="bub hidden"></div><div class="pw"></div><div class="nm"></div><div class="tt"></div><div class="bars"><div class="bar dz hidden"><i></i></div><div class="bar gr hidden"><i></i></div><div class="bar ch hidden"><i></i></div></div>';
   el.querySelector('.nm').textContent = (ch.kind === 'player' || ch.kind === 'vendor' || ch.kind === 'tc') ? ch.name : '';
   el.querySelector('.tt').textContent = ch.look ? titleName(ch.look.title) : '';
   if (ch.isMe) el.style.setProperty('--mc', '#' + ch.color.toString(16).padStart(6, '0'));
-  $('labels').appendChild(el); ch.el = el; ch.elB = el.querySelector('.bub'); ch.elPw = el.querySelector('.pw'); ch.elGr = el.querySelector('.bar.gr'); ch.elCh = el.querySelector('.bar.ch');
+  $('labels').appendChild(el); ch.el = el; ch.elB = el.querySelector('.bub'); ch.elPw = el.querySelector('.pw'); ch.elGr = el.querySelector('.bar.gr'); ch.elCh = el.querySelector('.bar.ch'); ch.elDz = el.querySelector('.bar.dz');
   if (ch.isNpc) ch.elB.classList.add('npc');
 }
 
@@ -1232,11 +1234,19 @@ function aimAssist(ch, reach, cone) {
     const dot = (dx * f.x + dz * f.z) / d; if (dot < cone) continue;
     const sc = dot * 1.4 - d / reach + (o.isNpc ? -0.35 : 0); if (sc > bs) { bs = sc; best = o; }
   }
-  if (best) { const op = best.parts.torso.position; ch.yaw = Math.atan2(op.x - tp.x, op.z - tp.z); }
+  if (best) {
+    const op = best.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
+    // someone standing at a door gets only a small nudge of help against them: you have to actually aim
+    const atDoor = Math.abs(op.z) > HW - 0.8 && Math.abs(op.x - nearestDoor(op.x)) < 0.9;
+    if (!atDoor || (dx * f.x + dz * f.z) / d > 0.8) ch.yaw = Math.atan2(dx, dz);
+  }
   return best;
 }
 function hitChar(o, dir, power, by, cause, word) {
-  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : 1) * (brace ? 0.5 : 1), up = (1.6 + power * 0.28) * k;
+  // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
+  const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
+  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : 1) * (brace ? 0.5 : 1) * meter, up = (1.6 + power * 0.28) * k;
+  if (!o.isNpc) o.dz = Math.min(1, dz + power / 30 * (brace ? 0.5 : 1));
   const humanO = o.isMe || (rosterOf(o) || {}).isRemote, humanBy = by && (by.isMe || (rosterOf(by) || {}).isRemote);
   if (brace) { power *= 0.75; const hp0 = o.parts.torso.position; if (humanO) burst('BRACED!', hp0.x, hp0.y + 0.9, hp0.z, '#6bf178'); }
   const strong = power >= 9, hp = o.parts.torso.position;
@@ -1248,9 +1258,9 @@ function hitChar(o, dir, power, by, cause, word) {
   vib(strong ? 60 : 22, o); vib(strong ? [35, 25, 70] : 30, by); if (!o.isNpc && strong) you(o, 'hurt', 1);
   if (by) by.smugT = T_now;
   for (const b of o.list) { b.velocity.x = b.velocity.x * 0.3 + dir.x * power * k; b.velocity.z = b.velocity.z * 0.3 + dir.z * power * k; b.velocity.y += up; }
-  o.parts.torso.angularVelocity.set(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4));
+  { const sp = 2 + power * 0.18; o.parts.torso.angularVelocity.set(dir.z * sp, 0, -dir.x * sp); } // tumble away from the hit, the same way every time
   o.stun = Math.max(o.stun, (0.45 + power * 0.1) * (o.heavy ? 0.5 : 1) * (brace ? 0.5 : 1));
-  if (o.grab && (power > 9 || Math.random() < 0.55)) releaseGrab(o);
+  if (o.grab && power * (1 + dz) > 8) releaseGrab(o); // hard hits, or hits on a wobbly rider, break your grip
   o.lastHitBy = by ? by.name : null; o.lastHitCh = by || null; o.lastHitT = T_now; o.lastCause = cause || (word === 'kick' ? 'kick' : (by && by.isNpc ? 'npc' : 'player'));
   if (Math.random() < (strong ? .5 : .2)) say(o, pick(o.isNpc ? NPC_HIT : HIT_LINES));
 }
@@ -1261,12 +1271,13 @@ function doShove(ch) {
   if (!ch.isNpc) aimAssist(ch, range + 0.45, 0.25);
   const f = facing(ch), tp = ch.parts.torso.position;
   const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower;
-  let hit = 0;
+  let hit = 0, countered = false;
   for (const o of CHARS) {
     if (o === ch || o.out) continue;
     if (o.grab && o.grab.ch === ch) releaseGrab(o);
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
     if (d < range && Math.abs(op.y - tp.y) < 0.9 && (dx * f.x + dz * f.z) / d > 0.45) {
+      if (canCounter(o, ch)) { counterShove(o, ch, p); hit++; countered = true; continue; }
       hitChar(o, {x: dx / d * 0.5 + f.x * 0.5, z: dz / d * 0.5 + f.z * 0.5}, p, ch); hit++;
     }
   }
@@ -1279,7 +1290,28 @@ function doShove(ch) {
   if (hit) { shake(ch.charge > 0.6 ? 0.35 : 0.15); if (!ch.isNpc && Math.random() < .35) say(ch, pick(ch.charge > 0.6 ? ['SUPER PUSH!','Go to Virar!','Bye bye!'] : ['PUSH!','Keep moving!','Move!','Out!'])); }
   else sfx('whoosh');
   if (hit && GAME.tutorial && ch.isMe) tutEv(ch.charge > 0.6 ? 'super' : 'push');
+  if (countered) ch.pushCd = Math.max(ch.pushCd, 0.6);
   ch.charge = 0;
+}
+
+// COUNTER-SHOVE: tap PUSH just as a shove lands (within 0.2 s) and it bounces back onto the shover.
+// Bots manage it now and then, more often the better they are.
+const COUNTER_WIN = 0.2;
+function canCounter(o, by) {
+  if (o.isNpc || o.stun > 0 || o.grab || o.out || o.tired) return false;
+  const op = o.parts.torso.position, bp = by.parts.torso.position, f = facing(o), dx = bp.x - op.x, dz = bp.z - op.z, d = Math.hypot(dx, dz) || 1;
+  if ((dx * f.x + dz * f.z) / d < -0.2) return false; // can't counter a shove from behind
+  if (T_now - (o.pushPressT ?? -9) < COUNTER_WIN) return true;
+  return !!(o.isBot && Math.random() < 0.12 * (GAME.skillEff ?? GAME.skill));
+}
+function counterShove(o, by, p) {
+  const op = o.parts.torso.position, bp = by.parts.torso.position, dx = bp.x - op.x, dz = bp.z - op.z, d = Math.hypot(dx, dz) || 1;
+  o.charging = false; o.charge = 0; o.pushCd = 0.25; o.pushAnim = 0.25; o.yaw = Math.atan2(dx, dz); o.presses = [];
+  o.dz = Math.max(0, (o.dz || 0) - 0.2);
+  hitChar(by, {x: dx / d, z: dz / d}, Math.max(6, p * 0.85), o); GAME.counters = (GAME.counters || 0) + 1;
+  burst('COUNTER!', op.x, op.y + 0.9, op.z, '#4dd2ff'); sfx('bigthud'); shake(0.3); hitstop(0.08);
+  vib([20, 20, 60], o);
+  if (!o.isNpc && Math.random() < 0.5) say(o, pick(['Not today!', 'Nice try!', 'Back to you!']), 1.2);
 }
 
 function doKick(ch) {
@@ -1349,6 +1381,9 @@ function controlChar(ch, dt) {
   }
 
   ch.tired = Math.max(0, (ch.tired || 0) - dt);
+  if (c.push && !ch.pushHeld) ch.pushPressT = T_now;
+  // the meter drains once nobody has touched you for 2.5 s (empty again after about 8 s)
+  if (ch.dz > 0 && T_now - (ch.lastHitT ?? -9) > 2.5) ch.dz = Math.max(0, ch.dz - dt * 0.12);
   if (c.push && !ch.pushHeld && !ch.isNpc) {
     // mashing DHAKKA tires you out for a moment
     ch.presses = (ch.presses || []).filter(t => T_now - t < 1.6); ch.presses.push(T_now);
@@ -1388,12 +1423,12 @@ function controlChar(ch, dt) {
   if (ch.grounded && ch.jumpT <= 0) {
     const hv = ch.heavy ? 1.5 : 1;
     const bob = mag > 0.15 ? Math.abs(Math.sin(ch.phase)) * 0.04 * Math.min(1, ch.sf) : 0;
-    const F = clamp(ch.mass * 18 * 0.92 + (1.12 + bob - hgt) * 5200 * hv - t.velocity.y * 420 * hv, 0, 3200 * hv);
+    const F = clamp(ch.mass * 18 * 0.92 + ((ch.brace ? 1.0 : 1.12) + bob - hgt) * 5200 * hv - t.velocity.y * 420 * hv, 0, 3200 * hv);
     t.applyForce(new CANNON.Vec3(0, F, 0));
   }
   // lean forward with speed, a bit more while speeding up, back a touch when braking, and into turns
   ch.accL = (ch.accL || 0) + (((mag > 0.15 ? Math.min(1, mag) : 0) - Math.min(1, ch.sf)) - (ch.accL || 0)) * Math.min(1, 8 * dt);
-  const lean = (ch.grounded ? 0.06 + 0.12 * Math.min(1, ch.sf) + clamp(ch.accL, -0.6, 1) * 0.14 : 0) + (ch.charging ? -0.25 : 0) + (ch.pushAnim > 0 ? 0.3 : 0);
+  const lean = (ch.grounded ? 0.06 + 0.12 * Math.min(1, ch.sf) + clamp(ch.accL, -0.6, 1) * 0.14 : 0) + (ch.charging ? -0.25 : 0) + (ch.pushAnim > 0 ? 0.3 : 0) + (ch.brace ? -0.18 : 0);
   const roll = ch.grounded ? clamp(-ch.turnV * 0.025 * Math.min(1, ch.sf), -0.16, 0.16) : 0;
   driveQ(t, yq.mult(qAx(X_AX, lean)).mult(qAx(Z_AX, roll)), ch.grounded ? 9 : 5, ch.grounded ? 0.35 : 0.15);
   driveQ(P.head, yq, 6, 0.2);
@@ -1407,8 +1442,9 @@ function controlChar(ch, dt) {
     driveQ(P.shL, yq.mult(qAx(X_AX, -s + 0.4 * Math.max(0, Math.cos(ch.phase)))), 10, kL);
     driveQ(P.shR, yq.mult(qAx(X_AX, s + 0.4 * Math.max(0, -Math.cos(ch.phase)))), 10, kL);
   } else {
-    driveQ(P.thL, yq.mult(qAx(Z_AX, -0.06)), 8, kL); driveQ(P.thR, yq.mult(qAx(Z_AX, 0.06)), 8, kL);
-    driveQ(P.shL, yq, 8, kL); driveQ(P.shR, yq, 8, kL);
+    const wide = ch.brace ? 0.32 : 0.06; // braced: feet planted wide
+    driveQ(P.thL, yq.mult(qAx(Z_AX, -wide)), 8, kL); driveQ(P.thR, yq.mult(qAx(Z_AX, wide)), 8, kL);
+    driveQ(P.shL, yq.mult(qAx(Z_AX, ch.brace ? 0.12 : 0)), 8, kL); driveQ(P.shR, yq.mult(qAx(Z_AX, ch.brace ? -0.12 : 0)), 8, kL);
   }
 
   const holding = !!ch.grab;
@@ -1509,7 +1545,7 @@ const BIGWORDS = new Set(['big', 'kick', 'khamba', 'save', 'throw']);
 // and a small gold coin when you score. Callers still pass the old kind names.
 const STAR_KIND = {light: [26, '#fff3c4'], big: [54, '#ffd23f'], kick: [60, '#ff9f1c'], throw: [56, '#ffe14d'], khamba: [62, '#ffcc00'], fine: [46, '#ff8a8f'], land: [30, '#efe3cc'], out: [64, '#ff8a8f']};
 const HARD_KIND = new Set(['big', 'kick', 'throw', 'khamba', 'out']);
-const RING_KIND = {grab: [36, 'rgba(255,255,255,.8)'], save: [70, '#6bf178'], 'BRACED!': [48, '#6bf178']};
+const RING_KIND = {grab: [36, 'rgba(255,255,255,.8)'], save: [70, '#6bf178'], 'BRACED!': [48, '#6bf178'], 'COUNTER!': [60, '#4dd2ff']};
 function burst(kind, x, y, z, color, text) {
   if (GAME.state !== 'play') return;
   netEv('b', kind, r2(x), r2(y), r2(z), color || '', text || '');
@@ -2746,7 +2782,7 @@ function hostSnapshot() {
   const st = list.map(ch => {
     const w = ch.wear || {}, sh = ch.shoes || [];
     const fl = (ch.out ? 1 : 0) | (ch.power > 0 ? 2 : 0) | (ch.speedT > 0 ? 4 : 0) | (ch.ticket ? 8 : 0) | (w.glasses && !w.glasses.visible ? 16 : 0) | (w.cap && !w.cap.visible ? 32 : 0) | (sh[0] && !sh[0].visible ? 64 : 0) | (sh[1] && !sh[1].visible ? 128 : 0) | (ch.grounded ? 256 : 0) | (ch.tired ? 512 : 0) | (ch.grab && ch.grab.type === 'ch' ? 1024 : 0);
-    return [ch.cid, fl, r2(ch.stun), ch.charging ? r2(ch.charge) : -1, r2(ch.grip), r2(ch.yaw), FACES.indexOf(ch.face), ch.bubble ? ch.bubble.text : 0];
+    return [ch.cid, fl, r2(ch.stun), ch.charging ? r2(ch.charge) : -1, r2(ch.grip), r2(ch.yaw), FACES.indexOf(ch.face), ch.bubble ? ch.bubble.text : 0, r2(ch.dz || 0)];
   });
   const m = {ht: Math.round(performance.now()), st};
   const spKey = list.map(c => c.cid + (c.name || '')).join(',');
@@ -2910,7 +2946,7 @@ function clientSnap(m, b) {
     ch.out = !!(fl & 1); ch.power = fl & 2 ? 1 : 0; ch.speedT = fl & 4 ? 1 : 0; ch.ticket = !!(fl & 8); ch.grounded = !!(fl & 256); ch.tired = fl & 512 ? 1 : 0; ch.carryF = !!(fl & 1024);
     if (ch.wear.glasses) ch.wear.glasses.visible = !(fl & 16); if (ch.wear.cap) ch.wear.cap.visible = !(fl & 32);
     if (ch.shoes[0]) ch.shoes[0].visible = !(fl & 64); if (ch.shoes[1]) ch.shoes[1].visible = !(fl & 128);
-    ch.stun = s[2]; ch.charging = s[3] >= 0; ch.charge = Math.max(0, s[3]); ch.grip = s[4]; ch.yaw = s[5]; ch.netFace = FACES[s[6]] || 'normal';
+    ch.stun = s[2]; ch.charging = s[3] >= 0; ch.charge = Math.max(0, s[3]); ch.grip = s[4]; ch.dz = s[8] || 0; ch.yaw = s[5]; ch.netFace = FACES[s[6]] || 'normal';
     ch.bubble = s[7] ? {text: s[7], t: 1} : null;
   });
   for (const ch of [...CHARS]) if (!seen.has(ch.cid)) { removeChar(ch); NET.byCid.delete(ch.cid); }
@@ -3300,7 +3336,8 @@ function obRound() {
   if (GAME.state !== 'play' || GAME.round !== 1 || NET.role || GAME.tutorial || GAME.ride) return;
   const l = obLevel();
   if (l === 2) setTimeout(() => popBtn('bJump'), 2600);
-  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; }
+  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['NEW MOVES!', 'JUMP, then PUSH in the air: dropkick. GRAB someone, then slide to THROW.']; }
+  else if (l >= 4 && !PROF.counterSeen) { PROF.counterSeen = 1; saveProf(); OB.card = 2.9; OB.cardTxt = ['COUNTER!', 'Tap PUSH just as someone shoves you to bounce it back.']; }
 }
 // your very first round: you can't be the first one out. Someone on the platform shoves you back in.
 function obShield() { return GAME.state === 'play' && !NET.role && !GAME.tutorial && PROF.matches === 0 && GAME.round === 1 && GAME.roster.every(q => q.alive); }
@@ -3325,7 +3362,7 @@ function obTick(dt) {
   // PUSH fills like a clock while you charge (for everyone, always)
   const cg = me && me.charging ? Math.round(me.charge * 20) / 20 : 0;
   if (cg !== OB.cg) { OB.cg = cg; $('bPush').style.setProperty('--c', cg); }
-  if (OB.card > 0 && play) { OB.card -= dt; if (OB.card <= 0) { bigText('NEW MOVES!', kt('JUMP, then PUSH in the air: dropkick. GRAB someone, then slide to THROW.'), 3.8); sfx('pickup'); } }
+  if (OB.card > 0 && play) { OB.card -= dt; if (OB.card <= 0) { bigText(OB.cardTxt[0], kt(OB.cardTxt[1]), 3.8); sfx('pickup'); } }
   const learning = play && me && !NET.role && !GAME.tutorial && (GAME.ride || PROF.matches < 3) && GAME.phase === 'round' && !GAME.result;
   let strap = null, door = null;
   if (learning && !me.grab) {
@@ -3549,6 +3586,8 @@ function updateHUD(dt) {
     const showGrip = !ch.isNpc && ch.grip < 0.99 && !ch.out;
     ch.elGr.classList.toggle('hidden', !showGrip);
     if (showGrip) { ch.elGr.firstChild.style.width = (ch.grip * 100).toFixed(0) + '%'; ch.elGr.firstChild.style.background = ch.grip < 0.3 ? '#ff4d4d' : '#6bf178'; }
+    const showDz = !ch.isNpc && !ch.out && (ch.dz || 0) > 0.05;
+    ch.elDz.classList.toggle('hidden', !showDz); if (showDz) ch.elDz.firstChild.style.width = (ch.dz * 100).toFixed(0) + '%';
     const showCh = ch.charging && ch.charge > 0.05;
     ch.elCh.classList.toggle('hidden', !showCh); if (showCh) ch.elCh.firstChild.style.width = (ch.charge * 100).toFixed(0) + '%';
   }
