@@ -54,6 +54,14 @@ details li{margin:3px 0}
 #tut button{width:auto;margin:6px 4px 0;padding:3px 12px;font-size:13px}
 .cbtn.hint{animation:hintp .9s ease-in-out infinite;box-shadow:0 0 0 5px #ffd23f,0 0 22px #ffd23f}
 @keyframes hintp{50%{transform:scale(1.12)}}
+/* onboarding: buttons arrive one at a time, PUSH fills like a gauge while you charge */
+@keyframes popin{0%{transform:scale(0)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cbtn.pop{animation:popin .45s ease-out}
+body.ob-nojump #bJump,body.ob-nojump #kJump,body.ob-nograb #bGrab,body.ob-nograb #kGrab{display:none}
+#bPush::after{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none;background:conic-gradient(#ffffffb0 calc(var(--c,0) * 360deg),transparent 0);opacity:min(1,calc(var(--c,0) * 6))}
+.nmask{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:6px 0;font-weight:800;color:#3a1d0e}
+.nmask input{font:inherit;font-size:16px;padding:5px 9px;border:2px solid #3a1d0e;border-radius:10px;width:140px}
+#podium .nmask button{font-size:17px;padding:4px 12px;width:auto}
 #bTrain.new{position:relative;background:#ffd23f}
 #bTrain.new::after{content:'NEW';position:absolute;top:-8px;right:-6px;background:#e8456b;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px}
 body.vet .cbtn small{display:none}
@@ -441,7 +449,7 @@ body.vet #keys{opacity:.75}
     <button id="bAlmari" class="m-ico"><span>👕</span>Wardrobe</button>
     <button id="bPassB" class="m-ico"><span>🎫</span>Pass</button>
     <button id="bDaily" class="m-ico"><span>✅</span>Tasks<b id="kmBadge"></b></button>
-    <button id="bTrain" class="m-ico"><span>🎓</span>Tutorial</button>
+    <button id="bTrain" class="m-ico"><span>🎓</span>Practice</button>
   </div>
   <div class="m-right">
     <button id="bMode" class="m-mode"><span class="m-mi" id="mModeIc">🚪</span><span class="m-mt"><small>MODE · <i id="mModeMeta">4 players · Normal bots</i></small><b id="mModeName">Classic</b></span><span class="m-chev">›</span></button>
@@ -1188,7 +1196,7 @@ function tryGrab(ch) {
   for (const s of STRAPS) { const d = dist(s), ds = Math.hypot(s.x - sh.x, s.y - sh.y, s.z - sh.z); if (d < bd && ds < 0.95) { bd = d; best = {type: 'strap', p: s}; } }
   const tz = ch.parts.torso.position.z, atDoor = Math.abs(tz) > HW - 0.25;
   for (const p of POLES) { const pt = {x: p.x, y: clamp(h.y, 0.3, 2.2), z: p.z}; const d = dist(pt); if (d < bd + 0.1 || (atDoor && Math.sign(tz) === p.s && d < 1.45 && (!best || best.type !== 'pole'))) { bd = Math.min(bd, d); best = {type: 'pole', p: pt}; } }
-  for (const o of CHARS) {
+  if (!(ch.isMe && OB.lock)) for (const o of CHARS) {
     if (o === ch || o.out) continue;
     for (const b of [o.parts.torso, o.parts.head, o.parts.uaL, o.parts.uaR]) { const d = dist(b.position); if (d < bd - 0.15) { bd = d; best = {type: 'ch', body: b, ch: o}; } }
   }
@@ -1349,7 +1357,7 @@ function controlChar(ch, dt) {
   ch.brace = !!(c.grab && !ch.grab && ch.grounded && !stunned && !ch.charging);
   if (c.push && !ch.pushHeld && !stunned && ch.pushCd <= 0 && !ch.tired) {
     if (ch.grab && ch.grab.type === 'ch') { doThrow(ch); ch.regrabWait = true; }
-    else if (!ch.grounded && !ch.grab) doKick(ch);
+    else if (!ch.grounded && !ch.grab) { if (!(ch.isMe && OB.lock)) doKick(ch); }
     else { ch.charging = true; ch.charge = 0; }
   }
   if (ch.charging) {
@@ -1359,7 +1367,7 @@ function controlChar(ch, dt) {
   }
   ch.pushHeld = c.push;
 
-  if (c.jump && !ch.jumpHeld && !stunned && (ch.grounded || (ch.grab && ch.grab.type !== 'ch'))) {
+  if (c.jump && !ch.jumpHeld && !stunned && !(ch.isMe && OB.nojump) && (ch.grounded || (ch.grab && ch.grab.type !== 'ch'))) {
     if (ch.grab) releaseGrab(ch);
     for (const b of ch.list) b.velocity.y = 6.8;
     ch.jumpT = 0.3; sfx('jump');
@@ -1638,6 +1646,7 @@ function startRound() {
   { const a = npcSpot(); spawnNpc('uncle', a[0], a[1], 'ride'); } if (u > 4) { const a = npcSpot(); spawnNpc('aunty', a[0], a[1], 'ride'); }
   if (GAME.mode === 'monsoon') { MONSOON.on = true; MONSOON.t = 1e9; }
   if (GAME.state === 'play') meIntro(GAME.round === 1);
+  obRound();
   if (GAME.state === 'play') { bigText('ROUND ' + GAME.round + '/' + MATCH_N + ': ' + MODE_INFO[GAME.mode][0], LIGHT.tod.label + ' local. ' + MODE_INFO[GAME.mode][1], 2.6); sfx('horn'); sfx('whistle'); }
 }
 
@@ -1726,7 +1735,7 @@ function botThink(p, dt) {
     for (const pk of GAME.pickups) { const d = Math.hypot(pk.x - tp.x, pk.z - tp.z); if ((pk.type === 'ticket' && wantTicket && d < 9) || (pk.type !== 'ticket' && d < 3.2 && Math.random() < sk)) { p.goal = pk; break; } }
     if (!p.target || p.target.out || p.target.removed || Math.random() < 0.12) {
       let best = null, bd = 1e9;
-      for (const o of CHARS) { if (o === ch || o.out) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? 1.15 : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
+      for (const o of CHARS) { if (o === ch || o.out) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
       p.target = best;
     }
     p.chargeTo = rnd(0.3, 0.3 + 0.6 * sk);
@@ -1852,7 +1861,7 @@ function trainUpdate(dt) {
     if (!T.announced && T.t > T.dur - 3.8) { T.announced = true; if (fast) { banner('Next: ' + STATIONS[(T.station + 1) % STATIONS.length] + ' · Fast train, no stop! 🚄', 2.4); sfx('chime'); } else announce(); }
     if (fast) { T.uncleT = (T.uncleT ?? 5) - dt; if (T.uncleT <= 0) { T.uncleT = rnd(6, 9); const e = pick([-1, 1]), ip = npcSpot(); if (spawnNpc(pick(['uncle', 'uncle', 'dabba']), e * 6.5, rnd(-0.3, 0.3), 'board', {wps: [[ip[0], ip[1], 0.5]]})) banner(pick(['An uncle from the next coach!', 'Another uncle! Make room!']), 1.8); } }
     T.nextEvt -= dt;
-    if (T.nextEvt <= 0 && (fast || T.t < T.dur - 2) && T_now > 4) { T.nextEvt = rnd(8, 10) * Math.max(0.75, 1 - T.station * 0.02) * (fast ? 0.8 : 1); randomEvent(); }
+    if (T.nextEvt <= 0 && (fast || T.t < T.dur - 2) && T_now > 4) { T.nextEvt = rnd(8, 10) * Math.max(0.75, 1 - T.station * 0.02) * (fast ? 0.8 : 1) * (PROF.matches === 0 && !NET.role ? 1.3 : 1); randomEvent(); }
     if (T.t >= T.dur && fast) { T.t = 0; T.station++; T.announced = false; T.dur = rnd(7, 9); const ns = STATIONS[T.station % STATIONS.length]; setTheme(THEME_OF[ns] || 'city'); banner(STATIONS[(T.station - 1) % STATIONS.length] + ' skipped! No stopping! 🚄', 1.8); sfx('horn'); }
     else if (T.t >= T.dur) { T.phase = 'brake'; T.t = 0; T.dur = 2; T.v0 = T.speed; sfx('brake'); }
   } else if (T.phase === 'brake') {
@@ -1886,7 +1895,7 @@ function trainUpdate(dt) {
   if (T.curve) { const cv = T.curve; cv.t += dt; gz += cv.dir * cv.mag * Math.sin(Math.PI * Math.min(1, cv.t / cv.dur)); if (cv.t > cv.dur) T.curve = null; }
   if (T.jerk) { const j = T.jerk; j.t += dt; if (j.ax === 'x') gx += j.dir * j.mag; else gz += j.dir * j.mag; if (j.t > j.dur) T.jerk = null; }
   // RUSH HOUR: after a minute the train starts swaying hard, side to side, so careful players can't stall a round
-  if (!GAME.rushOn && GAME.state === 'play' && !GAME.tutorial && GAME.mode !== 'seat' && GAME.phase === 'round' && !GAME.result && T_now > RUSH_AT) {
+  if (!GAME.rushOn && GAME.state === 'play' && !GAME.tutorial && !GAME.ride && GAME.mode !== 'seat' && GAME.phase === 'round' && !GAME.result && T_now > RUSH_AT) {
     GAME.rushOn = true; banner('RUSH HOUR! The train is swaying. Hold on!', 2.6); sfx('horn');
   }
   if (GAME.rushOn && !GAME.result) { const k = Math.min(1, (T_now - RUSH_AT) / 25); gz += Math.sin(T_now * 1.5) * (1.4 + 3.2 * k); gx += Math.sin(T_now * 0.7) * k; }
@@ -1972,6 +1981,7 @@ function checkOut(dt) {
       if (Math.random() < 0.5) say(o, pick(['AAAAAA!', 'Noooo!', 'Mummyyy!']), 1.2);
     }
     if (o.trail > 0) { o.trail -= dt; if (Math.random() < 0.5) particle(tp.x, tp.y, tp.z, 0, 0.2, 0, 0.22, 0.8, 0.35, 0xffffff, 0); }
+    if ((tp.y < -0.5 || o.outT > 0.9) && p.isMe && obShield()) { rescueMe(o); continue; }
     if (tp.y < -0.5) { eliminate(p); continue; }
     const outside = Math.abs(tp.z) > HW + 0.4 || Math.abs(tp.x) > HL + 0.5;
     if (outside && !(o.grab && o.grab.type === 'pole')) o.outT += dt; else o.outT = Math.max(0, o.outT - dt * 2);
@@ -2441,7 +2451,7 @@ try { $('name').value = localStorage.getItem('dl_name') || ''; } catch (e) {}
 $('name').addEventListener('change', () => { try { localStorage.setItem('dl_name', $('name').value); } catch (e) {} });
 $('bPlay').onclick = () => {
   audioInit();
-  const nm = ($('name').value || '').trim().slice(0, 12) || pick(['Rahul','Priya','Aditya','Sneha','Vikram','Neha']);
+  const nm = ($('name').value || '').trim().slice(0, 12) || RIDE.nm || pick(['Rahul','Priya','Aditya','Sneha','Vikram','Neha']);
   GAME.roster = [newPlayer({id: 'me', name: nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   const names = [...BOT_NAMES].filter(n => n.toLowerCase() !== nm.toLowerCase()).sort(() => Math.random() - 0.5);
   for (let i = 1; i < GAME.botN; i++) GAME.roster.push(newPlayer({id: 'bot' + i, name: names[i - 1], isBot: true}, i));
@@ -2450,7 +2460,7 @@ $('bPlay').onclick = () => {
   if (matchMedia('(pointer:coarse)').matches) goFull(true);
   startRound(); checkRotate();
 };
-$('bQuit').onclick = () => { GAME.paused = false; tutCleanup(); netLeave(); document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); document.body.classList.remove('roundover'); GAME.state = 'menu'; clearPodium(); $('podium').classList.add('hidden'); GAME.big = GAME.banner = null; clearBursts(); document.body.classList.remove('slowmo'); $('hud').classList.add('hidden'); $('controls').classList.add('hidden'); $('topbtns').classList.add('hidden'); $('score').classList.add('hidden'); if (window.speechSynthesis) speechSynthesis.cancel(); openMenu(); };
+$('bQuit').onclick = () => { GAME.paused = false; tutCleanup(); rideCleanup(); netLeave(); document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); document.body.classList.remove('roundover'); GAME.state = 'menu'; clearPodium(); $('podium').classList.add('hidden'); GAME.big = GAME.banner = null; clearBursts(); document.body.classList.remove('slowmo'); $('hud').classList.add('hidden'); $('controls').classList.add('hidden'); $('topbtns').classList.add('hidden'); $('score').classList.add('hidden'); if (window.speechSynthesis) speechSynthesis.cancel(); openMenu(); };
 $('bMute').onclick = () => { AU.muted = !AU.muted; $('bMute').textContent = AU.muted ? '🔇 Sound off' : '🔊 Sound on'; audioLevels(); if (AU.muted && window.speechSynthesis) speechSynthesis.cancel(); };
 let rotDismissed = false;
 // fullscreen: a button on every screen, plus automatic on phones when a match starts
@@ -3024,7 +3034,7 @@ function addLife(k, d) {
 function stampsOf(km) { return Math.min(PASS.length, Math.floor(km / STAMP_KM)); }
 // watch my own roster stats (works for solo, host and online guests alike) and turn changes into lifetime progress
 function progTick() {
-  if (GAME.state !== 'play' || GAME.tutorial) return;
+  if (GAME.state !== 'play' || GAME.tutorial || GAME.ride) return;
   const me = GAME.roster.find(p => p.isMe); if (!me || !me.stats) return;
   const st = me.stats, b = PROG.base;
   if (!b || STAT_KEYS.some(k => (st[k] || 0) < (b[k] || 0))) { PROG.base = Object.fromEntries(STAT_KEYS.map(k => [k, st[k] || 0])); PROG.podiumDone = false; return; }
@@ -3040,6 +3050,8 @@ function progTick() {
     saveProf(true);
     const line = rewardCard(PROF.km - gain, gain, news, titlesNow.map(titleName));
     const el = $('podium'), btns = el.querySelector('.btns'); if (btns) el.insertBefore(line, btns); else el.appendChild(line);
+    // first win and still no name: ask now, when there's a podium to put it on
+    if (rank === 1 && !NET.role && !($('name').value || '').trim()) { el.insertBefore(namePrompt(), line); }
     if (news.length || titlesNow.length) setTimeout(() => sfx('save'), 1900);
     kmBadge();
   }
@@ -3271,6 +3283,163 @@ $('bTutPlay').onclick = () => { tutCleanup(); $('bPlay').onclick(); };
 $('bTutMenu').onclick = () => $('bQuit').onclick();
 if (!PROF.trained) $('bTrain').classList.add('new');
 
+// ================= onboarding =================
+// First visit: the First Ride, one scripted round you can't lose. Push a sleepy uncle out, hold a strap through a curve,
+// charge-push a rider out at a station. No instructions on screen: the button you need pulses, the door glows, a ring sits on the strap.
+// Then the buttons arrive one match at a time: match 1 PUSH + GRAB, match 2 adds JUMP, match 3 unlocks dropkick and throw.
+const OB = {lock: false, nojump: false, cg: -1, card: 0};
+function obLevel() { return (NET.role || GAME.tutorial) ? 9 : GAME.ride ? 0 : Math.min(9, PROF.matches + 1); }
+function obApply() {
+  const l = obLevel(); OB.lock = l < 3; OB.nojump = l < 2;
+  document.body.classList.toggle('ob-nojump', OB.nojump);
+  document.body.classList.toggle('ob-nograb', !!GAME.ride && !RIDE.grabOn);
+}
+function popBtn(id) { const b = $(id); if (!b) return; b.classList.remove('pop', 'hint'); void b.offsetWidth; b.classList.add('pop'); setTimeout(() => { b.classList.remove('pop'); b.classList.add('hint'); }, 450); setTimeout(() => b.classList.remove('hint'), 3800); }
+function obRound() {
+  obApply();
+  if (GAME.state !== 'play' || GAME.round !== 1 || NET.role || GAME.tutorial || GAME.ride) return;
+  const l = obLevel();
+  if (l === 2) setTimeout(() => popBtn('bJump'), 2600);
+  if (l === 3 && !PROF.movesSeen) { PROF.movesSeen = 1; saveProf(); OB.card = 2.9; }
+}
+// your very first round: you can't be the first one out. Someone on the platform shoves you back in.
+function obShield() { return GAME.state === 'play' && !NET.role && !GAME.tutorial && PROF.matches === 0 && GAME.round === 1 && GAME.roster.every(q => q.alive); }
+function rescueMe(ch) {
+  const tp = ch.parts.torso.position, tx = clamp(tp.x, -5.5, 5.5), tz = 0;
+  releaseGrab(ch); for (const x of CHARS) if (x.grab && x.grab.ch === ch) releaseGrab(x);
+  const dx = tx - tp.x, dz = tz - tp.z, dy = 1.05 - tp.y;
+  for (const b of ch.list) { b.position.x += dx; b.position.y += dy; b.position.z += dz; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
+  ch.outT = 0; ch.stun = Math.max(ch.stun, 0.5); ch.flying = false; ch.trail = 0; ch.lastHitCh = null; ch.lastHitBy = null;
+  puff(tx, 0.6, tz, 8, 0xfff3d6, 2); sfx('grab'); buzz(30);
+  say(ch, pick(['Arre, careful!', 'Pushed back in! 😅', 'Saved by an uncle!']), 2);
+}
+
+// in-coach hints: a ring on the strap to grab, a glow on the door behind someone you can shove out
+const STRAPHINT = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 24), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false}));
+STRAPHINT.renderOrder = 12; STRAPHINT.visible = false; scene.add(STRAPHINT);
+const DOORHINT = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.4, depthWrite: false}));
+DOORHINT.rotation.x = -Math.PI / 2; DOORHINT.renderOrder = 10; DOORHINT.visible = false; scene.add(DOORHINT);
+function obTick(dt) {
+  const play = GAME.state === 'play' && !GAME.paused;
+  const me = play ? CHARS.find(c => c.isMe && !c.out) : null;
+  // PUSH fills like a clock while you charge (for everyone, always)
+  const cg = me && me.charging ? Math.round(me.charge * 20) / 20 : 0;
+  if (cg !== OB.cg) { OB.cg = cg; $('bPush').style.setProperty('--c', cg); }
+  if (OB.card > 0 && play) { OB.card -= dt; if (OB.card <= 0) { bigText('NEW MOVES!', kt('JUMP, then PUSH in the air: dropkick. GRAB someone, then slide to THROW.'), 3.8); sfx('pickup'); } }
+  const learning = play && me && !NET.role && !GAME.tutorial && (GAME.ride || PROF.matches < 3) && GAME.phase === 'round' && !GAME.result;
+  let strap = null, door = null;
+  if (learning && !me.grab) {
+    const tp = me.parts.torso.position;
+    const danger = TR.curve || TR.jerk || TR.phase === 'brake' || (GAME.ride && RIDE.pre > 0);
+    if (danger && !(GAME.ride && !RIDE.grabOn)) {
+      let bd = 1.9; for (const s of STRAPS) { const d = Math.hypot(s.x - tp.x, s.z - tp.z); if (d < bd) { bd = d; strap = s; } }
+    } else {
+      for (const o of CHARS) {
+        if (o === me || o.out || o.removed) continue;
+        const op = o.parts.torso.position, dd = nearestDoor(op.x);
+        if (Math.hypot(op.x - tp.x, op.z - tp.z) < 1.7 && Math.abs(op.z) > HW - 0.95 && Math.abs(op.x - dd) < 0.95) { door = {x: dd, s: Math.sign(op.z) || 1}; break; }
+      }
+    }
+  }
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 160);
+  STRAPHINT.visible = !!strap; if (strap) { STRAPHINT.position.set(strap.x, strap.y - 0.12, strap.z); STRAPHINT.scale.setScalar(1 + pulse * 0.35); }
+  DOORHINT.visible = !!door; if (door) { DOORHINT.position.set(door.x, 0.03, door.s * (HW - 0.2)); DOORHINT.material.opacity = 0.22 + pulse * 0.3; }
+}
+
+// ---- First Ride ----
+const RIDE = {beat: '', t: 0, tries: 0, uncle: null, pal: null, grabOn: false, pre: 0, held: 0, curved: false, nm: '', zzz: 0};
+function rideChar(x, z, name, kind, color, yaw) { return makeChar(x, z, {name, kind, color, pants: 0x4a4a4a, isNpc: true, ctrl: makeCtrl(), power: 0.6, yaw}); }
+function startFirstRide() {
+  audioInit(); netLeave(); tutCleanup();
+  RIDE.prevMode = GAME.mode; GAME.mode = 'classic'; GAME.ride = true;
+  RIDE.nm = ($('name').value || '').trim().slice(0, 12) || pick(['Rahul', 'Priya', 'Aditya', 'Sneha', 'Vikram', 'Neha']);
+  GAME.roster = [newPlayer({id: 'me', name: RIDE.nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
+  GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0;
+  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
+  if (matchMedia('(pointer:coarse)').matches) goFull(true);
+  Object.assign(RIDE, {beat: 'push', t: 0, tries: 0, grabOn: false, pre: 0, held: 0, curved: false, zzz: 1, uncle: null, pal: null});
+  startRound();
+  for (const n of GAME.npcs) removeChar(n.ch); GAME.npcs = [];
+  const me = GAME.roster[0]; removeChar(me.ch);
+  me.ch = makeChar(4.0, -0.9, {id: 'me', name: me.name, isMe: true, look: me.look, color: COLORS[0], pants: PANTS[0], ctrl: LOCAL, yaw: 0});
+  RIDE.uncle = rideChar(4.3, 1.05, 'Sleepy Uncle', 'uncle', 0xe8e2d0, Math.PI);
+  Object.assign(TR, {phase: 'run', t: 0, dur: 1e9, nextEvt: 1e9, announced: true, curve: null, jerk: null, khamba: null});
+  LED.text = 'FIRST RIDE  ›  CHURCHGATE TO VIRAR  ›  MIND THE DOOR  ›  ';
+  GAME.big = GAME.banner = null; $('big').classList.add('hidden'); $('banner').classList.add('hidden');
+  obApply(); meIntro(true);
+}
+function rideNice() {
+  const me = GAME.roster[0], ch = me && me.ch; if (!ch) return;
+  const h = ch.parts.head.position; burst(pick(['NICE!', 'PERFECT!', 'GREAT!']), h.x, h.y + 0.9, h.z, '#6bf178'); confetti(h.x, h.y + 0.5, h.z, 18); sfx('pickup'); buzz(25);
+}
+function rideGone(c) { if (!c || c.removed) return true; const p = c.parts.torso.position; return Math.abs(p.z) > HW + 0.8 || p.y < -0.6; }
+function rideTick(dt) {
+  RIDE.t += dt; TR.nextEvt = 1e9;
+  const me = GAME.roster[0], ch = me && me.ch; if (!ch) return;
+  const tp = ch.parts.torso.position;
+  if (Math.abs(tp.z) > HW + 0.9 || tp.y < -0.6 || Math.abs(tp.x) > HL + 0.4) rescueMe(ch);
+  const near = c => c && !c.removed && Math.hypot(c.parts.torso.position.x - tp.x, c.parts.torso.position.z - tp.z) < 1.6;
+  const pushHint = on => $('bPush').classList.toggle('hint', on);
+  if (RIDE.beat === 'push') {
+    RIDE.zzz -= dt; if (RIDE.zzz <= 0 && !rideGone(RIDE.uncle)) { RIDE.zzz = 4; say(RIDE.uncle, '😴 Zzz…', 2.2); }
+    pushHint(near(RIDE.uncle) && (ch.pushCd ?? 0) <= 0);
+    if (rideGone(RIDE.uncle)) { pushHint(false); rideNice(); RIDE.beat = 'gap1'; RIDE.t = 0; }
+  } else if (RIDE.beat === 'gap1') {
+    if (RIDE.t > 1.2 && RIDE.uncle && !RIDE.uncle.removed) { removeChar(RIDE.uncle); RIDE.uncle = null; }
+    if (RIDE.t > 1.5) { RIDE.grabOn = true; obApply(); popBtn('bGrab'); RIDE.beat = 'curve'; RIDE.t = 0; RIDE.pre = 1.8; RIDE.curved = false; RIDE.held = 0; }
+  } else if (RIDE.beat === 'curve') {
+    if (RIDE.pre > 0) {
+      RIDE.pre -= dt; $('bGrab').classList.toggle('hint', !ch.grab);
+      if (RIDE.pre <= 0) { TR.curve = {t: 0, dur: 3.2, dir: tp.z >= 0 ? 1 : -1, mag: 5}; sfx('screech'); RIDE.curved = true; RIDE.held = 0; }
+    } else if (TR.curve) {
+      $('bGrab').classList.toggle('hint', !ch.grab);
+      if (ch.grab && ch.grab.type !== 'ch') RIDE.held += dt;
+    } else if (RIDE.curved) {
+      $('bGrab').classList.remove('hint');
+      if (RIDE.held > 0.8 || ++RIDE.tries >= 3) { rideNice(); RIDE.beat = 'gap2'; RIDE.t = 0; }
+      else { RIDE.pre = 1.8; RIDE.curved = false; }
+    }
+  } else if (RIDE.beat === 'gap2') {
+    if (RIDE.t > 1.2) { TR.station = 1; announce(); TR.phase = 'brake'; TR.t = 0; TR.dur = 2; TR.v0 = TR.speed; sfx('brake'); RIDE.beat = 'station'; RIDE.t = 0; }
+  } else if (RIDE.beat === 'station') {
+    if (TR.phase === 'stop' && !RIDE.pal) {
+      const dd = nearestDoor(tp.x), sd = TR.platSide || 1;
+      RIDE.pal = rideChar(dd, sd * (HW - 0.45), 'Pinky', 'student', 0xff8fb1, sd > 0 ? 0 : Math.PI);
+      say(RIDE.pal, 'Is this Prabhadevi?', 2.2);
+      RIDE.beat = 'super'; RIDE.t = 0;
+    }
+  } else if (RIDE.beat === 'super') {
+    if (TR.phase === 'stop') TR.t = Math.min(TR.t, 1.5); // hold the train at the platform until it's done
+    pushHint(near(RIDE.pal) && !ch.charging && (ch.pushCd ?? 0) <= 0);
+    if (rideGone(RIDE.pal) || RIDE.t > 40) { pushHint(false); rideNice(); RIDE.beat = 'done'; RIDE.t = 0; TR.t = 99; }
+  } else if (RIDE.beat === 'done') {
+    if (RIDE.t > 0.5 && !RIDE.said) { RIDE.said = true; bigText('READY FOR THE REAL LOCAL!', 'Last one inside wins.', 2.6); sfx('win'); }
+    if (RIDE.t > 3.2) { RIDE.said = false; rideCleanup(); $('bPlay').onclick(); }
+  }
+}
+function rideCleanup() {
+  if (!GAME.ride) return;
+  GAME.ride = false; if (RIDE.prevMode) { GAME.mode = RIDE.prevMode; RIDE.prevMode = null; }
+  for (const c of [RIDE.uncle, RIDE.pal]) if (c && !c.removed) removeChar(c);
+  RIDE.uncle = RIDE.pal = null; RIDE.beat = '';
+  document.querySelectorAll('.cbtn').forEach(b => b.classList.remove('hint', 'pop'));
+  obApply();
+}
+// after your first match win, if we still don't know your name: a small box on the podium
+function namePrompt() {
+  const w = document.createElement('div'); w.className = 'nmask';
+  w.innerHTML = '<span>Winner! Your name:</span><input maxlength="12" placeholder="Your name" autocomplete="off"><button>OK</button>';
+  const inp = w.querySelector('input'), ok = w.querySelector('button');
+  const save = () => {
+    const v = inp.value.trim().slice(0, 12); if (!v) { inp.focus(); return; }
+    $('name').value = v; try { localStorage.setItem('dl_name', v); } catch (e) {}
+    const me = GAME.roster.find(p => p.isMe); if (me) me.name = v;
+    w.textContent = '👍 See you on the next train, ' + v + '!'; sfx('pickup'); try { renderMenu(); } catch (e) {}
+  };
+  ok.onclick = save; inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') save(); });
+  return w;
+}
+
 // ---- fading tips for the first few matches ----
 const TIPS = ['Tap PUSH when someone is close. Missing makes you stumble.', 'Hold PUSH, then let go: a charged push sends people flying.', 'Hold GRAB on a strap when the train curves or brakes.', 'Holding GRAB also braces you: pushes hit you half as hard.', 'JUMP, then PUSH in the air = flying dropkick.', 'GRAB someone, then slide your thumb to THROW. They fly toward the door.', 'Spamming PUSH tires you out. Time your shoves.'];
 const TIP = {t: 0, i: 0};
@@ -3300,10 +3469,10 @@ function vetCheck() { document.body.classList.toggle('vet', PROF.matches >= 3); 
 // ---- bots go easier on new players and after a losing streak ----
 function botSkill() {
   let s = GAME.skill; const m = PROF.matches, r = (PROF.recent || []).slice(-3);
-  if (m < 4) s = Math.min(s, 0.4 + m * 0.1);
+  if (m < 4) s = Math.min(s, m === 0 ? 0.22 : 0.4 + m * 0.1);
   if (r.length === 3 && r.every(x => x > 2)) s -= 0.12;
   if (r.length === 3 && r.every(x => x === 1)) s += 0.08;
-  return clamp(s, 0.3, 1);
+  return clamp(s, m === 0 ? 0.2 : 0.3, 1);
 }
 
 // ---- share a moment: grab the frame when you send someone flying (or get sent flying) ----
@@ -3526,6 +3695,7 @@ function step() {
   updatePickups(dt);
   updateProps(dt);
   if (GAME.tutorial) { tutTick(dt); return; }
+  if (GAME.ride) { rideTick(dt); return; }
   if (!pod) seatUpdate(dt);
   if (!pod) checkOut(dt);
   if (GAME.state === 'play' && !pod) checkRound(dt);
@@ -3551,6 +3721,7 @@ function frame(now) {
   for (const ch of CHARS) syncChar(ch, dt);
   syncWorld(dt);
   updateCamera(dt);
+  obTick(dt);
   if (GAME.state === 'play' && !GAME.paused) { updateHUD(dt); updateBursts(vdt); ambient(dt); progTick(); tipTick(dt); }
   if (AU.ctx) { musicTick(); ambLevels(dt); }
   if (pf.lower && ++pf.sf % 3 === 0) renderer.shadowMap.needsUpdate = true;
@@ -3567,12 +3738,12 @@ buildPhysics(); buildCoach(); buildOutside(); drawBoard(STATIONS[0]);
 resize(); if (pf.low) gfxLow(); if (pf.lower) renderer.shadowMap.autoUpdate = false;
 applySettings(); vetCheck();
 $('loading').remove();
-// first ever visit: no menu, no form. Straight into a match against gentle bots; the menu comes after (sound starts on the first touch or key)
+// first ever visit: no menu, no form. Straight into the First Ride, then a match against gentle bots; the menu comes after (sound starts on the first touch or key)
 const FIRST_VISIT = PROF.matches === 0 && !PROF.trained && !PROF.firstGo && !new URLSearchParams(location.search).get('room') && !window.__noAutoStart;
-if (FIRST_VISIT) { PROF.firstGo = 1; saveProf(true); const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); $('bPlay').onclick(); }
+if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); startFirstRide(); }
 else openMenu();
 requestAnimationFrame(frame);
-window.__sfx = sfx; window.__AU = AU; window.__T = () => T_now; window.__R = renderer; window.__W = () => world; window.__scene = scene; window.__GAME = GAME; window.__CHARS = () => CHARS; window.__TR = TR; window.__LOCAL = LOCAL; window.__NET = NET; window.__podium = () => startPodium(); window.__newMatch = () => newMatch();
+window.__sfx = sfx; window.__AU = AU; window.__T = () => T_now; window.__R = renderer; window.__W = () => world; window.__scene = scene; window.__GAME = GAME; window.__CHARS = () => CHARS; window.__TR = TR; window.__LOCAL = LOCAL; window.__NET = NET; window.__RIDE = RIDE; window.__OB = OB; window.__podium = () => startPodium(); window.__newMatch = () => newMatch();
 window.__lamp = v => { LAMP_I = v; applyLight(Infinity); };
 window.__look = (tod, theme, rain) => { if (tod != null) LIGHT.tod = TODS[tod]; if (theme) setTheme(theme, true); if (rain != null) MONSOON.on = rain; applyLight(Infinity); };
 </script>
