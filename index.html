@@ -546,7 +546,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
-// test switches for tracking down slowdowns: ?dbg=a (no sound), v (no voice), h (no on-screen labels/HUD), r (no 3D drawing), s (show fps)
+// test switches for tracking down slowdowns: ?dbg=a (no sound), v (no voice), h (no on-screen labels/HUD), r (no 3D drawing), s (show fps), f (fresh player, ignore saved data)
 const DBG = (() => { try { return new URLSearchParams(location.search).get('dbg') || ''; } catch (e) { return ''; } })();
 if (DBG.includes('h')) document.head.insertAdjacentHTML('beforeend', '<style>#labels,#bursts,#hud{display:none!important}</style>');
 if (DBG.includes('r')) window.__noRender = true;
@@ -563,6 +563,8 @@ const r2 = v => Math.round(v * 100) / 100;
 const NET = {role: null, peer: null, peers: new Map(), host: null, code: '', myId: null, ev: [], evTo: {}, mute: 0, sendT: 0, snaps: [], offset: null, spawn: new Map(), byCid: new Map(), lastR: '', lastSp: '', lastLed: '', n: 0, inT: 0, lastIn: '', latch: {push: false, jump: false, grab: false}, lastSnapAt: 0, station: -1};
 // ---- saved settings and player profile (this phone only) ----
 const store = {get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+// ?dbg=f plays as a brand-new player: saved progress and settings are ignored and nothing is written
+if (DBG.includes('f')) { const mem = {}; store.get = (k, d) => k in mem ? JSON.parse(mem[k]) : d; store.set = (k, v) => { mem[k] = JSON.stringify(v); }; }
 const SET = Object.assign({music: 0.5, sfx: 0.85, voice: 0.9, haptics: true, calm: false, lefty: false, btn: 'm', autoGrab: true}, store.get('dl_set', {}));
 const PROF = Object.assign({km: 0, matches: 0, mwins: 0, life: {}, look: {head: '', face: '', extra: 'strap', fx: 'dust', title: 'naya'}, daily: null, trained: false, uses: {}, recent: []}, store.get('dl_prof', {}));
 PROF.look = Object.assign({outfit: 'casual', hair: 'short', feet: 'sneakers'}, PROF.look);
