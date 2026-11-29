@@ -342,6 +342,7 @@ body.vet #keys{opacity:.75}
 .m-play small{font-size:10px;font-weight:900;color:#7a1f3d;letter-spacing:1px;border-top:2px dashed #7a1f3d66;padding-top:2px;width:100%;text-align:center}
 .m-play::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,#fff9 50%,transparent);animation:shine 3.4s infinite;pointer-events:none}
 @keyframes shine{0%,62%{left:-60%}100%{left:130%}}
+.m-hint{font-size:11px;color:#2a1300;background:#fff3c4cc;border-radius:6px;padding:3px 6px;text-align:center;max-width:260px}
 .m-friends{margin:0;background:#35a7ff;color:#fff;border:3px solid #2a1300;box-shadow:0 4px 0 #2a1300;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:21px;letter-spacing:1px;padding:6px;text-shadow:2px 2px 0 #2a1300}
 @media (max-height:380px){.m-ico{width:60px;font-size:10px}.m-ico span{font-size:18px}.m-side{gap:6px}.m-play b{font-size:40px}}
 .m-top,.m-side,.m-right{zoom:var(--ui,1)}
@@ -459,6 +460,7 @@ body.vet #keys{opacity:.75}
     <button id="bMode" class="m-mode"><span class="m-mi" id="mModeIc">🚪</span><span class="m-mt"><small>MODE · <i id="mModeMeta">4 players · Normal bots</i></small><b id="mModeName">Classic</b></span><span class="m-chev">›</span></button>
     <button id="bPlay" class="m-play"><b>PLAY</b><small>CHURCHGATE → VIRAR · VS BOTS</small></button>
     <button id="bOnline" class="m-friends">👫 Play with friends</button>
+    <div id="softHint" class="m-hint hidden">Laggy? Turn on graphics acceleration in Chrome settings</div>
   </div>
 </div>
 
@@ -544,6 +546,14 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = id => document.getElementById(id);
+// per-frame HUD writes go through these: touching the page only when something really changed keeps Chrome's own process (and screen-reader / accessibility helpers) from being flooded 60+ times a second
+function setT(e, v) { if (e.textContent !== v) e.textContent = v; }
+function setC(e, c, on) { on = !!on; if (e.classList.contains(c) !== on) e.classList.toggle(c, on); }
+function setS(e, k, v) { const s = e.__s || (e.__s = {}); if (s[k] !== v) { s[k] = v; e.style[k] = v; } }
+// name tags move every frame: their position and bars live in a stylesheet (one rule set per slot) instead of on the elements, so moving them is not a page change that extensions and accessibility helpers react to
+const LSHEET = (() => { const st = document.createElement('style'); document.head.appendChild(st); return st.sheet; })(), LRULES = [];
+function labRules(i) { let r = LRULES[i]; if (!r) { const sel = `#labels>[data-l="${i}"]`, mk = q => LSHEET.cssRules[LSHEET.insertRule(q + '{}', LSHEET.cssRules.length)]; r = LRULES[i] = {p: mk(sel), gr: mk(sel + ' .bar.gr>i'), dz: mk(sel + ' .bar.dz>i'), ch: mk(sel + ' .bar.ch>i'), v: {}}; } return r; }
+function setR(r, w, k, v) { const key = w + k; if (r.v[key] !== v) { r.v[key] = v; r[w].style[k] = v; } }
 // ---- network core (host-authoritative online rooms; the rest of NET lives near the HUD code) ----
 const r2 = v => Math.round(v * 100) / 100;
 const NET = {role: null, peer: null, peers: new Map(), host: null, code: '', myId: null, ev: [], evTo: {}, mute: 0, sendT: 0, snaps: [], offset: null, spawn: new Map(), byCid: new Map(), lastR: '', lastSp: '', lastLed: '', n: 0, inT: 0, lastIn: '', latch: {push: false, jump: false, grab: false}, lastSnapAt: 0, station: -1};
@@ -610,10 +620,12 @@ const PANTS = [0x2b3a67,0x3d2c1e,0x1d1d1d,0x5b6b7a,0x7a5c2e];
 // ================= renderer / scene =================
 const canvas = $('c');
 // graphics level this device needed last time (0 full, 1 light, 2 lightest); kept for a week so a weak phone or laptop starts light
-const GFX0 = (() => { const g = store.get('dl_gfx', null); return g && Date.now() - g.t < 7 * 864e5 ? g.lvl | 0 : 0; })();
+// Chrome with graphics acceleration off (or a blocked driver) draws 3D on the processor: very slow and memory hungry. Spot it and go straight to the lightest graphics.
+const SOFT_GL = (() => { try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return false; const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r); } catch (e) { return false; } })();
+const GFX0 = SOFT_GL ? 2 : (() => { const g = store.get('dl_gfx', null); return g && Date.now() - g.t < 7 * 864e5 ? g.lvl | 0 : 0; })();
 const renderer = new THREE.WebGLRenderer({canvas, antialias: GFX0 === 0, powerPreference: 'high-performance'});
 // Cap how many pixels we draw: a big or high-DPI PC monitor at full resolution can starve the GPU and freeze the whole browser.
-function pixelCap() { const w = innerWidth, h = innerHeight, low = !!(pf && pf.low), maxPx = pf && pf.lower ? 0.7e6 : low ? 1.1e6 : 2.3e6; return Math.max(0.5, Math.min(low ? 1 : 2, window.devicePixelRatio || 1, Math.sqrt(maxPx / Math.max(1, w * h)))); }
+function pixelCap() { const w = innerWidth, h = innerHeight, low = !!(pf && pf.low), maxPx = SOFT_GL ? 0.45e6 : pf && pf.lower ? 0.7e6 : low ? 1.1e6 : 2.3e6; return Math.max(0.5, Math.min(low ? 1 : 2, window.devicePixelRatio || 1, Math.sqrt(maxPx / Math.max(1, w * h)))); }
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 // if the graphics driver resets, don't sit on a dead canvas: reload once it comes back
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GAME.ctxLost = true; store.set('dl_gfx', {lvl: 2, t: Date.now()}); }, false);
@@ -728,8 +740,8 @@ function buildCoach() {
     const w = mesh(new THREE.BoxGeometry(0.12, 2.42, HW * 2 + 0.24), cream, {recv: true}); w.position.set(e * (HL + 0.06), 1.21, 0); g.add(w);
     const dr = mesh(new THREE.BoxGeometry(0.02, 1.9, 0.9), 0x8a8f90); dr.position.set(e * (HL - 0.01), 0.95, 0); g.add(dr);
   }
-  LED.tex = canvasTex(512, 64, () => {});
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), new THREE.MeshBasicMaterial({map: LED.tex}));
+  LED.mat = new THREE.MeshBasicMaterial({color: 0xffffff}); LED.drawn = null;
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), LED.mat);
   led.position.set(HL - 0.005, 2.05, 0); led.rotation.y = -Math.PI / 2; g.add(led);
   const led2 = led.clone(); led2.position.set(-HL + 0.005, 2.05, 0); led2.rotation.y = Math.PI / 2; g.add(led2);
   for (const b of BENCHES) {
@@ -821,13 +833,16 @@ function mergeStatic(g) {
   }
 }
 function drawLED(dt) {
-  const t = LED.tex; if (!t) return; const c = t._g, w = 512, h = 64;
-  LED.x -= dt * 110; LED.acc = (LED.acc || 0) + dt; if (LED.acc < 0.05) return; LED.acc = 0; const txt = LED.text || 'DHAKKA LOCAL';
-  c.font = '700 38px ui-monospace,Consolas,monospace';
-  const tw = c.measureText(txt).width + 120; if (LED.x < -tw) LED.x += tw;
-  c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff4d1a';
-  for (let x = LED.x; x < w; x += tw) c.fillText(txt, x, 46);
-  t.needsUpdate = true;
+  // the sign's text is drawn once into a strip; scrolling only moves the texture, so nothing is re-uploaded to the GPU each frame
+  if (!LED.mat) return; const txt = LED.text || 'DHAKKA LOCAL';
+  if (LED.drawn !== txt) {
+    LED.drawn = txt; const mc = document.createElement('canvas').getContext('2d'); mc.font = '700 38px ui-monospace,Consolas,monospace';
+    const tw = Math.min(4096, Math.ceil(mc.measureText(txt).width + 120));
+    const t = canvasTex(tw, 64, (c, w, h) => { c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff4d1a'; c.font = '700 38px ui-monospace,Consolas,monospace'; c.fillText(txt, 0, 46); });
+    t.wrapS = THREE.RepeatWrapping; t.repeat.x = 512 / tw; t.anisotropy = 1;
+    if (LED.tex) LED.tex.dispose(); LED.tex = t; LED.mat.map = t; LED.mat.needsUpdate = true; LED.u = 0; LED.tw = tw;
+  }
+  LED.u = (LED.u + dt * 110 / LED.tw) % 1; LED.tex.offset.x = LED.u;
 }
 
 const OUT = {items: [], poles: [], platform: null, tall: null, khamba: null, rain: null, groundTex: null, boardTex: null, winMats: [], puddles: [], ptrain: null, theme: 'city'};
@@ -2241,7 +2256,7 @@ const MATCH_N = 5;
 const MODE_INFO = {classic: ['MOVE INSIDE!', 'Push them out the door. Last one inside wins!'], seat: ['SEAT WARS!', 'Jump onto the glowing seat and hold it for ' + SEAT_WIN + ' seconds!'], virar: ['VIRAR FAST!', 'No stops. The uncles keep coming!'], monsoon: ['MONSOON MADNESS!', 'The whole floor is wet. Keep sliding!']};
 const PODIUM = {meshes: [], t: 0, next: 0};
 const PODIUM_TEX = ['1', '2', '3'].map((n, i) => canvasTex(128, 128, (c) => { c.fillStyle = ['#ffd23f', '#d0d6dc', '#d08a4a'][i]; c.fillRect(0, 0, 128, 128); c.fillStyle = '#3a1d0e'; c.font = '900 92px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(n, 64, 100); }));
-function clearPodium() { for (const m of PODIUM.meshes) scene.remove(m); PODIUM.meshes = []; }
+function clearPodium() { for (const m of PODIUM.meshes) { scene.remove(m); freeGpu(m); } PODIUM.meshes = []; }
 function awardsList() {
   const R = GAME.roster, best = (k) => { let b = null; for (const p of R) if (p.stats[k] > 0 && (!b || p.stats[k] > b.stats[k])) b = p; return b; };
   const out = [];
@@ -2493,15 +2508,18 @@ function musicTick() {
 // ---- ambience loops: train rumble, crowd murmur, rain ----
 function ambLoop(f, q, type) { const c = AU.ctx, s = c.createBufferSource(); s.buffer = AU.noise; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.ambG); s.start(); return g; }
 function ambInit() { if (AU.rumble) return; AU.rumble = ambLoop(380, 0.9, 'lowpass'); AU.murmur = ambLoop(700, 1.6, 'bandpass'); AU.rain = ambLoop(5000, 0.4, 'highpass'); }
-function ambLevels() {
-  if (!AU.rumble) return; const t = AU.ctx.currentTime, on = GAME.state === 'play' || GAME.preview;
+function ambLevels(dt) {
+  if (!AU.rumble) return; AU.ambT = (AU.ambT || 0) - dt; if (AU.ambT > 0) return; AU.ambT = 0.2;
+  const t = AU.ctx.currentTime, on = GAME.state === 'play' || GAME.preview;
   const crowd = GAME.npcs.filter(n => !n.dead).length + (TR.phase === 'stop' ? 3 : 0);
-  AU.rumble.gain.setTargetAtTime(on ? 0.04 + TR.speed * 0.16 : 0.03, t, 0.3);
-  AU.murmur.gain.setTargetAtTime(on ? Math.min(0.08, 0.015 + crowd * 0.01) * (0.75 + 0.25 * Math.sin(t * 1.7)) : 0.01, t, 0.4);
-  AU.rain.gain.setTargetAtTime(MONSOON.on && on ? 0.07 : 0, t, 0.6);
+  const lv = (node, v, k) => { const p = node.gain; if (Math.abs((node.lv ?? -1) - v) < 0.004) return; node.lv = v; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
+  lv(AU.rumble, on ? 0.04 + TR.speed * 0.16 : 0.03, 0.3);
+  lv(AU.murmur, on ? Math.min(0.08, 0.015 + crowd * 0.01) * (0.75 + 0.25 * Math.sin(t * 1.7)) : 0.01, 0.4);
+  lv(AU.rain, MONSOON.on && on ? 0.07 : 0, 0.6);
 }
 function audioLevels() {
   if (!AU.ctx || !AU.musG) return; const t = AU.ctx.currentTime;
+  for (const k of ['master', 'musG', 'sfxG', 'ambG']) AU[k].gain.cancelScheduledValues(t);
   AU.master.gain.setTargetAtTime(AU.muted ? 0 : 0.9, t, 0.03);
   AU.musG.gain.setTargetAtTime(SET.music * 0.6, t, 0.05); AU.sfxG.gain.setTargetAtTime(SET.sfx, t, 0.05); AU.ambG.gain.setTargetAtTime(SET.sfx * 0.8, t, 0.05);
 }
@@ -2607,7 +2625,7 @@ function slideTick(carry) {
 function tbTick() {
   const kd = $('keys'); if (kd) { const show = !$('controls').classList.contains('hidden'); if (kd.classList.contains('hidden') === show) kd.classList.toggle('hidden', !show);
     if (show) { const mv = KEYS.KeyW || KEYS.KeyA || KEYS.KeyS || KEYS.KeyD || KEYS.ArrowUp || KEYS.ArrowDown || KEYS.ArrowLeft || KEYS.ArrowRight;
-      $('kMove').classList.toggle('on', !!mv); $('kPush').classList.toggle('on', !!LOCAL.push); $('kGrab').classList.toggle('on', !!LOCAL.grab); $('kJump').classList.toggle('on', !!LOCAL.jump); } }
+      setC($('kMove'), 'on', mv); setC($('kPush'), 'on', LOCAL.push); setC($('kGrab'), 'on', LOCAL.grab); setC($('kJump'), 'on', LOCAL.jump); } }
   const carry = tbCarry(), pb = $('bPush');
   if (carry !== TB.carry) { TB.carry = carry; pb.classList.toggle('throw', carry); pb.innerHTML = carry ? 'THROW!<br><small>slide here</small>' : 'PUSH!<br><small>hold = power</small>'; $('bGrab').classList.toggle('carry', carry); $('kPush').classList.toggle('throw', carry); $('kPushL').textContent = carry ? 'Throw!' : HINT.out ? 'Vada pav' : 'Push'; $('kPushS').textContent = carry ? 'they fly' : HINT.out ? 'throw' : 'hold = power'; }
   slideTick(carry);
@@ -3188,6 +3206,7 @@ function netAbort(t) {
   $('menu').classList.add('hidden'); $('lobby').classList.remove('hidden'); lobbyView('pre'); lmsg(t);
 }
 $('bOnline').onclick = () => openLobby();
+if (SOFT_GL) $('softHint').classList.remove('hidden');
 $('bHost').onclick = () => hostRoom(0);
 $('bJoin').onclick = () => joinRoom(false);
 $('bStart').onclick = hostCountdown;
@@ -3697,44 +3716,46 @@ const HUDK = {route: '', chips: ''};
 function updateHUD(dt) {
   tbTick();
   const T = TR, nm = STATIONS[T.station % STATIONS.length];
-  $('pillSt').textContent = (T.phase === 'stop' ? '🚉 ' : '🚃 Next: ') + nm + (MONSOON.on ? '  🌧' : '');
+  setT($('pillSt'), (T.phase === 'stop' ? '🚉 ' : '🚃 Next: ') + nm + (MONSOON.on ? '  🌧' : ''));
   const rk = T.station + T.phase;
   if (HUDK.route !== rk) { HUDK.route = rk; const r = $('route'); r.innerHTML = ''; for (let i = 0; i < 3; i++) { if (i) r.appendChild(document.createElement('s')); const d = document.createElement('i'); if (i === 0) d.className = 'on'; r.appendChild(d); const sp = document.createElement('span'); const sn = STATIONS[(T.station + i) % STATIONS.length]; sp.textContent = sn.length > 9 ? sn.slice(0, 8) + '…' : sn; r.appendChild(sp); } }
   const ck = GAME.roster.map(p => p.alive ? 1 : 0).join('');
   if (HUDK.chips !== ck) { HUDK.chips = ck; const c = $('chips'); c.innerHTML = ''; GAME.roster.forEach((p, i) => { const e = document.createElement('span'); e.style.background = '#' + COLORS[i % COLORS.length].toString(16).padStart(6, '0'); e.textContent = p.name[0].toUpperCase(); e.title = p.name; e.className = (p.isMe ? 'me ' : '') + (p.alive ? '' : 'out'); c.appendChild(e); }); }
-  document.body.classList.toggle('slowmo', GAME.slow > 0 || !!CAM.focus);
-  document.body.classList.toggle('roundover', !!GAME.result);
-  const sh = $('seatHud'); sh.classList.toggle('hidden', GAME.mode !== 'seat' || GAME.phase === 'podium');
+  setC(document.body, 'slowmo', GAME.slow > 0 || !!CAM.focus);
+  setC(document.body, 'roundover', !!GAME.result);
+  const sh = $('seatHud'); setC(sh, 'hidden', GAME.mode !== 'seat' || GAME.phase === 'podium');
   if (GAME.mode === 'seat') { const top = [...GAME.roster].sort((a, b) => b.seatT - a.seatT).slice(0, 2).filter(p => p.seatT > 0.05); const t = '🪑 ' + (top.length ? top.map(p => p.name + ' ' + p.seatT.toFixed(0) + '/' + SEAT_WIN + 's').join(' · ') : 'The seat is free!'); if (sh.textContent !== t) sh.textContent = t; }
   const bn = $('banner');
-  if (GAME.banner) { GAME.banner.t -= dt; const btx = kt(GAME.banner.text); if (bn.textContent !== btx) bn.textContent = btx; bn.classList.remove('hidden'); if (GAME.banner.t <= 0) GAME.banner = null; } else bn.classList.add('hidden');
+  if (GAME.banner) { GAME.banner.t -= dt; const btx = kt(GAME.banner.text); if (bn.textContent !== btx) bn.textContent = btx; setC(bn, 'hidden', false); if (GAME.banner.t <= 0) GAME.banner = null; } else setC(bn, 'hidden', true);
   const bg = $('big');
   if (GAME.big) {
     if (GAME.big.fresh) { GAME.big.fresh = false; const a = bg.querySelector('.a'); a.textContent = GAME.big.a; bg.querySelector('.b').textContent = GAME.big.b; a.style.animation = 'none'; void a.offsetWidth; a.style.animation = ''; }
-    bg.classList.remove('hidden'); GAME.big.t -= dt; if (GAME.big.t <= 0) GAME.big = null;
-  } else bg.classList.add('hidden');
+    setC(bg, 'hidden', false); GAME.big.t -= dt; if (GAME.big.t <= 0) GAME.big = null;
+  } else setC(bg, 'hidden', true);
   for (const f of GAME.feed) f.t -= dt; GAME.feed = GAME.feed.filter(f => f.t > 0);
   const fe = $('feed'), key = GAME.feed.map(f => f.text).join('|');
   if (fe.dataset.v !== key) { fe.dataset.v = key; fe.innerHTML = ''; for (const f of GAME.feed) { const d = document.createElement('div'); d.textContent = f.text; fe.appendChild(d); } }
   const W = innerWidth, H = innerHeight;
+  let li = 0;
   for (const ch of CHARS) {
+    const R = labRules(li), ls = String(li++); if (ch.el.dataset.l !== ls) ch.el.dataset.l = ls;
     const h = ch.parts.head.position;
     v3.set(h.x, h.y + 0.42, h.z).project(camera);
     let x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H;
     if (ch.isMe) { x = clamp(x, 40, W - 40); y = clamp(y, ch.el.classList.contains('tag') ? 64 : 34, H - 10); }
-    ch.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    setR(R, 'p', 'transform', `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`);
     const bt = ch.bubble ? ch.bubble.text : '';
     if (ch.elB.textContent !== bt) ch.elB.textContent = bt;
-    ch.elB.classList.toggle('hidden', !bt); ch.elB.classList.toggle('emo', !!bt && !/[a-z]/i.test(bt));
+    setC(ch.elB, 'hidden', !bt); setC(ch.elB, 'emo', !!bt && !/[a-z]/i.test(bt));
     const pw = (ch.tired ? '😮‍💨' : '') + (ch.power > 0 ? '🍔' : '') + (ch.speedT > 0 ? '☕' : '') + (ch.ticket ? '🎫' : '');
     if (ch.elPw.textContent !== pw) ch.elPw.textContent = pw;
     const showGrip = !ch.isNpc && ch.grip < 0.99 && !ch.out;
-    ch.elGr.classList.toggle('hidden', !showGrip);
-    if (showGrip) { ch.elGr.firstChild.style.width = (ch.grip * 100).toFixed(0) + '%'; ch.elGr.firstChild.style.background = ch.grip < 0.3 ? '#ff4d4d' : '#6bf178'; }
+    setC(ch.elGr, 'hidden', !showGrip);
+    if (showGrip) { setR(R, 'gr', 'width', (ch.grip * 100).toFixed(0) + '%'); setR(R, 'gr', 'background', ch.grip < 0.3 ? '#ff4d4d' : '#6bf178'); }
     const showDz = !ch.isNpc && !ch.out && (ch.dz || 0) > 0.05;
-    ch.elDz.classList.toggle('hidden', !showDz); if (showDz) ch.elDz.firstChild.style.width = (ch.dz * 100).toFixed(0) + '%';
+    setC(ch.elDz, 'hidden', !showDz); if (showDz) setR(R, 'dz', 'width', (ch.dz * 100).toFixed(0) + '%');
     const showCh = ch.charging && ch.charge > 0.05;
-    ch.elCh.classList.toggle('hidden', !showCh); if (showCh) ch.elCh.firstChild.style.width = (ch.charge * 100).toFixed(0) + '%';
+    setC(ch.elCh, 'hidden', !showCh); if (showCh) setR(R, 'ch', 'width', (ch.charge * 100).toFixed(0) + '%');
   }
 }
 
@@ -3859,6 +3880,14 @@ function updateCamera(dt) {
   if (window.__camOv) window.__camOv(camera, dt); // used only by the trailer/cover capture tool
   camera.updateProjectionMatrix();
 }
+const GPUQ = {gl: renderer.getContext(), q: [], skip: 0};
+function gpuReady() {
+  const gl = GPUQ.gl, Q = GPUQ.q; if (!gl.fenceSync) return true;
+  while (Q.length && gl.getSyncParameter(Q[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(Q.shift());
+  if (Q.length >= 2 && GPUQ.skip < 30) { GPUQ.skip++; return false; }
+  GPUQ.skip = 0; return true;
+}
+function gpuFence() { const gl = GPUQ.gl; if (!gl.fenceSync) return; const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) { GPUQ.q.push(f); gl.flush(); } if (GPUQ.q.length > 6) gl.deleteSync(GPUQ.q.shift()); }
 function resize() { renderer.setPixelRatio(pixelCap()); renderer.setSize(innerWidth, innerHeight, false); checkRotate(); }
 addEventListener('resize', resize);
 
@@ -3885,8 +3914,11 @@ function step() {
   if (GAME.state === 'play' && !pod) checkRound(dt);
   else if (!GAME.demoWait && GAME.roster.filter(p => p.alive).length <= 1) GAME.demoWait = 2.5;
 }
+let lastRaf = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (now - lastRaf < 14) return; // ~60 fps cap: fast monitors would draw 2-4x more for nothing
+  lastRaf = now;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (GAME.state === 'play') readInput();
   let vdt = dt * (GAME.slow > 0 ? 0.3 : 1);
@@ -3909,14 +3941,14 @@ function frame(now) {
   if (GAME.state === 'play' && !GAME.paused) { updateHUD(dt); updateBursts(vdt); ambient(dt); progTick(); tipTick(dt); }
   if (AU.ctx) { musicTick(); ambLevels(dt); }
   if (pf.lower && ++pf.sf % 3 === 0) renderer.shadowMap.needsUpdate = true;
-  if (!window.__noRender) { renderer.render(scene, camera); if (SHOT.at && performance.now() >= SHOT.at) takeShot(); }
-  perf(dt);
+  let drew = false; if (!window.__noRender && gpuReady()) { renderer.render(scene, camera); gpuFence(); drew = true; if (SHOT.at && performance.now() >= SHOT.at) takeShot(); }
+  perf(dt, drew || !!window.__noRender);
 }
 var pf = {t: 0, n: 0, low: GFX0 >= 1, lower: GFX0 >= 2, sf: 0};
 function gfxSave() { store.set('dl_gfx', {lvl: pf.lower ? 2 : pf.low ? 1 : 0, t: Date.now()}); }
 function gfxLow() { renderer.setPixelRatio(pixelCap()); sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
 // a slow device steps down in place; switching shadows off would recompile every shader and freeze weak GPUs for seconds
-function perf(dt) { pf.t += dt; pf.n++; if (pf.t > 3) { const fps = pf.n / pf.t; if ((GAME.state === 'play' || GAME.preview) && document.visibilityState === 'visible') { if (fps < 38 && !pf.low) { pf.low = true; gfxLow(); gfxSave(); } else if (fps < 30 && !pf.lower) { pf.lower = true; renderer.shadowMap.autoUpdate = false; resize(); gfxSave(); } } pf.t = 0; pf.n = 0; } }
+function perf(dt, drew) { pf.t += dt; if (drew) pf.n++; if (pf.t > 3) { const fps = pf.n / pf.t; if ((GAME.state === 'play' || GAME.preview) && document.visibilityState === 'visible') { if (fps < 38 && !pf.low) { pf.low = true; gfxLow(); gfxSave(); } else if (fps < 30 && !pf.lower) { pf.lower = true; renderer.shadowMap.autoUpdate = false; resize(); gfxSave(); } } pf.t = 0; pf.n = 0; } }
 
 buildPhysics(); buildCoach(); buildOutside(); drawBoard(STATIONS[0]);
 resize(); if (pf.low) gfxLow(); if (pf.lower) renderer.shadowMap.autoUpdate = false;
