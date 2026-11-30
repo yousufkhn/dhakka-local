@@ -311,6 +311,7 @@ body.roundover #controls,body.outme #controls{display:none}
 #chips span.me{outline:2px solid #ffe14d}
 #chips span.out{filter:grayscale(1) brightness(.6)}
 #chips span.out::after{content:"✕";position:absolute;color:#ff4d4d;font-size:15px;font-weight:900}
+#chips span.off{filter:none;border-color:#2ecc71}#chips span.off::after{content:"✓";color:#2ecc71;text-shadow:0 0 2px #000}
 @media (prefers-reduced-motion: reduce){ .lb{transition:none} }
 @media (hover:hover) and (pointer:fine){ #controls{display:none} }
 #keys{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:12px;z-index:6;display:flex;gap:8px;align-items:flex-end;pointer-events:none;font-family:"Baloo 2",sans-serif}
@@ -378,6 +379,7 @@ body.vet #keys{opacity:.75}
 .m-side{top:auto;left:50%;transform:translateX(-50%);flex-direction:row;bottom:calc(var(--rh,200px) + 26px)}}
 .mcard{max-width:640px}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px 6px;position:relative}
+.mc.wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;text-align:left}.mc.wide span{font-size:32px}.mc.wide b{display:block}.mc.wide i em{font-style:normal;white-space:nowrap}
 .mc{margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fffaf0;color:#3a1d0e;border:3px solid #3a1d0e;box-shadow:0 4px 0 #3a1d0e;padding:7px 5px;font-size:11.5px;text-align:center}
 .mc span{font-size:28px;line-height:1.1}.mc b{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:20px;letter-spacing:1px;line-height:1}.mc i{font-style:normal;font-weight:600;line-height:1.15;color:#6b4a35}
 .mc.sel{background:#ffd23f;transform:translateY(-3px);box-shadow:0 7px 0 #3a1d0e}
@@ -495,7 +497,8 @@ body.vet #keys{opacity:.75}
   <div class="card ticket mcard">
     <div class="tk-top"><span>CHOOSE YOUR TRAIN</span><span>MATCH SETUP</span></div>
     <div class="mgrid">
-      <button data-m="classic" class="mc sel"><span>🚪</span><b>Classic</b><i>Push everyone out. Last one inside wins.</i></button>
+      <button data-m="commute" class="mc wide sel"><span>🗺️</span><div><b>Daily Commute</b><i>5 different rounds: <em>🚪 push out</em> · <em>🪑 seat</em> · <em>🚉 your stop</em> · <em>🍱 dabba chase</em> · <em>🚄 double-point final</em></i></div></button>
+      <button data-m="classic" class="mc"><span>🚪</span><b>Classic</b><i>Push everyone out. Last one inside wins.</i></button>
       <button data-m="seat" class="mc"><span>🪑</span><b>Seat Wars</b><i>Grab the glowing seat and hold it.</i></button>
       <button data-m="virar" class="mc"><span>🚄</span><b>Virar Fast</b><i>No stops. The uncles keep coming.</i></button>
       <button data-m="monsoon" class="mc"><span>🌧️</span><b>Monsoon</b><i>Wet floor. Everyone slides.</i></button>
@@ -545,7 +548,7 @@ body.vet #keys{opacity:.75}
         <div class="lb-head"><div class="lcodebox"><span>ROOM CODE</span><b id="lcode">----</b></div><div class="sharerow"><button id="bShare">Invite on WhatsApp</button><button id="bCopy" class="alt">Copy link</button></div></div>
         <ul id="plist"></ul>
         <div id="lhost" class="hidden">
-          <div class="chips lchips">Mode <button data-lm="classic">🚪 Classic</button><button data-lm="seat">🪑 Seat Wars</button><button data-lm="virar">🚄 Virar Fast</button><button data-lm="monsoon">🌧️ Monsoon</button></div>
+          <div class="chips lchips">Mode <button data-lm="commute">🗺️ Daily Commute</button><button data-lm="classic">🚪 Classic</button><button data-lm="seat">🪑 Seat Wars</button><button data-lm="virar">🚄 Virar Fast</button><button data-lm="monsoon">🌧️ Monsoon</button></div>
           <div class="chips lchips">Seats <button data-ls="2">Only us</button><button data-ls="4">Fill to 4</button><button data-ls="6">Fill to 6</button></div>
         </div>
         <div id="lhint"></div><div id="lstat"></div>
@@ -648,7 +651,7 @@ const CAREER = [
 ];
 const MOVE_LV = Object.fromEntries(CAREER.map(c => [c[1], c[0]]));
 const CLASSIC = new Set(['push', 'jump', 'grab', 'super', 'kick', 'counter']);
-const MODE_LV = {classic: 1, seat: 4, virar: 6, monsoon: 9};
+const MODE_LV = {commute: 1, classic: 1, seat: 4, virar: 6, monsoon: 9};
 function lvOf(km) { let l = 1; while (l < LV_MAX && km >= LV_KM[l]) l++; return l; }
 function careerLv() { return lvOf(PROF.km); }
 function lvInfo(km) { const lv = lvOf(km); if (lv >= LV_MAX) return {lv, max: true, cur: 0, need: 0, left: 0, pct: 100}; const a = LV_KM[lv - 1], b = LV_KM[lv]; return {lv, max: false, cur: km - a, need: b - a, left: b - km, pct: (km - a) / (b - a) * 100}; }
@@ -1441,7 +1444,7 @@ function tryGrab(ch) {
   const tz = ch.parts.torso.position.z, atDoor = Math.abs(tz) > HW - 0.25;
   for (const p of POLES) { const pt = {x: p.x, y: clamp(h.y, 0.3, 2.2), z: p.z}; const d = dist(pt); if (d < bd + 0.1 || (atDoor && Math.sign(tz) === p.s && d < 1.45 && (!best || best.type !== 'pole'))) { bd = Math.min(bd, d); best = {type: 'pole', p: pt}; } }
   if (canMove(ch, 'grab') && !(ch.isMe && ch.autoGrabbing)) for (const o of CHARS) {
-    if (o === ch || o.out) continue;
+    if (o === ch || o.out || o.safe) continue;
     for (const b of [o.parts.torso, o.parts.head, o.parts.uaL, o.parts.uaR]) { const d = dist(b.position); if (d < bd - 0.15) { bd = d; best = {type: 'ch', body: b, ch: o}; } }
   }
   if (!best) return false;
@@ -1450,6 +1453,7 @@ function tryGrab(ch) {
     const local = best.body.pointToLocalFrame(h);
     c = new CANNON.PointToPointConstraint(ch.parts.faR, new CANNON.Vec3(0, -0.17, 0), best.body, local.scale(0.5), 900);
     best.ch.lastHitBy = ch.name; best.ch.lastHitCh = ch; best.ch.lastHitT = T_now; best.ch.lastCause = ch.isNpc ? 'npc' : 'player';
+    if (GAME.dabba && GAME.dabba.holder && GAME.dabba.holder.ch === best.ch && !ch.isNpc) dabbaSnatch(ch);
     if (Math.random() < .7) say(best.ch, pick(['Let go of me!','Don\'t pull my kurta!','Bro, let go!','Hands off!','Let go of my collar!']));
     if (!ch.isNpc) { const bp = best.body.position; burst('grab', bp.x, bp.y + 0.4, bp.z, '#6bf178'); vib(20, ch, best.ch); }
   } else {
@@ -1470,7 +1474,7 @@ function tryGrab(ch) {
 function aimAssist(ch, reach, cone) {
   const tp = ch.parts.torso.position, f = facing(ch); let best = null, bs = -1;
   for (const o of CHARS) {
-    if (o === ch || o.out) continue;
+    if (o === ch || o.out || o.safe) continue;
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
     if (d > reach || Math.abs(op.y - tp.y) > 1) continue;
     const dot = (dx * f.x + dz * f.z) / d; if (dot < cone) continue;
@@ -1485,6 +1489,7 @@ function aimAssist(ch, reach, cone) {
   return best;
 }
 function hitChar(o, dir, power, by, cause, word) {
+  if (GAME.dabba && GAME.dabba.holder && GAME.dabba.holder.ch === o && by && !by.isNpc) dabbaDrop(dir, by);
   // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
   const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
   const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1), up = (1.6 + power * 0.28) * k;
@@ -1517,7 +1522,7 @@ function doShove(ch) {
   const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.06 * upg(ch, 'power')) * (bag ? 0.85 : 1);
   let hit = 0, countered = false;
   for (const o of CHARS) {
-    if (o === ch || o.out) continue;
+    if (o === ch || o.out || o.safe) continue;
     if (o.grab && o.grab.ch === ch) releaseGrab(o);
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
     if (d < range && Math.abs(op.y - tp.y) < 0.9 && (bag || (dx * f.x + dz * f.z) / d > 0.45)) {
@@ -1596,7 +1601,7 @@ const _v3a = new THREE.Vector3(), _v3b = new THREE.Vector3(), _up3 = new THREE.V
 function hookTarget(ch) {
   const tp = ch.parts.torso.position, f = facing(ch); let best = null, bs = -9;
   for (const o of CHARS) {
-    if (o === ch || o.out) continue;
+    if (o === ch || o.out || o.safe) continue;
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
     if (d < 1.0 || d > 2.8 || Math.abs(op.y - tp.y) > 1) continue;
     const dot = (dx * f.x + dz * f.z) / d; if (dot < 0.55) continue;
@@ -1628,7 +1633,7 @@ const TIFFS = [], MOVES_N = {}; // MOVES_N: how often each career move fired (te
 function doTiffin(ch) {
   const tp = ch.parts.torso.position; let f = facing(ch), tgt = null, bs = -9;
   for (const o of CHARS) {
-    if (o === ch || o.out) continue;
+    if (o === ch || o.out || o.safe) continue;
     const op = o.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
     if (d < 1 || d > 8) continue; const dot = (dx * f.x + dz * f.z) / d; if (dot < 0.5) continue;
     const sc = dot * 2 - d * 0.15 + (o.isNpc ? -0.5 : 0); if (sc > bs) { bs = sc; tgt = o; }
@@ -1667,7 +1672,7 @@ function doRam(ch) {
 function ramTick(ch, dt) {
   ch.ram -= dt; const f = facing(ch), t = ch.parts.torso;
   for (const o of CHARS) {
-    if (o === ch || o.out || ch.ramHit.has(o)) continue; const op = o.parts.torso.position;
+    if (o === ch || o.out || o.safe || ch.ramHit.has(o)) continue; const op = o.parts.torso.position;
     if (Math.hypot(op.x - t.position.x, op.z - t.position.z) < 0.85 && Math.abs(op.y - t.position.y) < 0.9) {
       ch.ramHit.add(o); const sx = (op.x - t.position.x) * f.z - (op.z - t.position.z) * f.x > 0 ? 1 : -1;
       hitChar(o, {x: f.x * 0.75 + f.z * sx * 0.35, z: f.z * 0.75 - f.x * sx * 0.35}, 12, ch, 'ram'); shake(0.35);
@@ -1679,7 +1684,7 @@ let T_now = 0;
 const rayRes = new CANNON.RaycastResult(), rFrom = new CANNON.Vec3(), rTo = new CANNON.Vec3();
 function controlChar(ch, dt) {
   if (ch.out) return;
-  const c = ch.ctrl, P = ch.parts, t = P.torso;
+  const c = ch.safe ? safeCtrl(ch) : ch.ctrl, P = ch.parts, t = P.torso;
   ch.stun = Math.max(0, ch.stun - dt); ch.jumpT -= dt; ch.pushCd -= dt; ch.pushAnim -= dt; ch.gripLock -= dt; ch.kick -= dt; ch.hookCd = (ch.hookCd || 0) - dt; ch.tiffCd = (ch.tiffCd || 0) - dt; ch.ramCd = (ch.ramCd || 0) - dt;
   if (ch.power > 0) ch.power -= dt; if (ch.speedT > 0) ch.speedT -= dt;
   if (ch.bubble) { ch.bubble.t -= dt; if (ch.bubble.t <= 0) ch.bubble = null; }
@@ -1693,7 +1698,7 @@ function controlChar(ch, dt) {
   if (ch.kick > 0) {
     const f = facing(ch);
     for (const o of CHARS) {
-      if (o === ch || o.out || ch.kickHit.has(o)) continue;
+      if (o === ch || o.out || o.safe || ch.kickHit.has(o)) continue;
       const op = o.parts.torso.position;
       if (Math.hypot(op.x - t.position.x, op.y - t.position.y, op.z - t.position.z) < 0.95) { ch.kickHit.add(o); hitChar(o, f, 13 * (ch.power > 0 ? 1.4 : 1), ch, null, 'kick'); sfx('bigthud'); shake(0.4); }
     }
@@ -1830,7 +1835,7 @@ function controlChar(ch, dt) {
       if (ch.grab) releaseGrab(ch);
     }
   } else ch.wedgeT = 0;
-  const spd = (ch.isNpc ? 2.4 : 3.6) * (ch.speedT > 0 ? 1.45 : 1) * (ch.charging ? 0.45 : 1) * (ch.tired ? 0.7 : 1);
+  const spd = (ch.isNpc ? 2.4 : 3.6) * (ch.speedT > 0 ? 1.45 : 1) * (ch.hasDabba ? 0.86 : 1) * (ch.charging ? 0.45 : 1) * (ch.tired ? 0.7 : 1);
   const acc = ch.grounded ? (MONSOON.on ? 3.5 : 15) : (holding ? 3 : 2.2);
   // steer the whole body, not only the torso, so the legs don't drag behind like a sack (limbs get half the pull)
   const steer = (tx, tz, k) => { for (const b of ch.list) { const w = b === t ? k : k * 0.5, bv = b.velocity; bv.x += (tx - bv.x) * w; bv.z += (tz - bv.z) * w; } };
@@ -1847,7 +1852,7 @@ function controlChar(ch, dt) {
 }
 
 // ================= game state =================
-const GAME = {state: 'menu', roster: [], npcs: [], pickups: [], chappals: [], feed: [], big: null, banner: null, result: null, round: 0, slow: 0, botN: 4, skill: 0.7, mode: 'classic', phase: 'round', seatWinner: null, platBodies: [], demoWait: 0};
+const GAME = {state: 'menu', roster: [], npcs: [], pickups: [], chappals: [], feed: [], big: null, banner: null, result: null, round: 0, slow: 0, botN: 4, skill: 0.7, mode: 'commute', rt: 'classic', plan: null, phase: 'round', seatWinner: null, platBodies: [], demoWait: 0};
 const TR = {phase: 'run', t: 0, dur: 9, speed: 0.6, scroll: 0, gx: 0, gz: 0, station: 0, platSide: 0, platX: null, curve: null, jerk: null, khamba: null, announced: false, did: {}, nextEvt: 4, tcDone: -99, tcWarn: 0};
 const MONSOON = {on: false, t: 0};
 const CAM = {focus: null, shake: 0, d: 0};
@@ -2025,17 +2030,24 @@ function startRound() {
   GAME.round++; if (GAME.round === 1 && GAME.state === 'play' && !NET.role && !GAME.tutorial) careerStart();
   if (careerOn()) GAME.skillEff = GAME.round === 1 && GAME.tryIt ? Math.min(botSkill(), 0.25) : botSkill();
   GAME.result = null; GAME.feed = []; GAME.slow = 0; T_now = 0; GAME.phase = 'round'; GAME.seatWinner = null; GAME.rushOn = false; clearPodium();
-  netEv('R', GAME.round, GAME.mode);
-  for (const p of GAME.roster) { p.rs = []; p.seatT = 0; p.aim = null; p.revCd = 2; p.peelCd = 3; }
+  if (GAME.round === 1 || !GAME.plan) planMatch();
+  GAME.rt = GAME.state === 'play' ? (GAME.plan[GAME.round - 1] || 'classic') : 'classic';
+  GAME.final = GAME.mode === 'commute' && GAME.round === MATCH_N && GAME.state === 'play';
+  GAME.stopOver = false; GAME.offN = 0; GAME.dabba = null;
+  netEv('R', GAME.round, GAME.mode, GAME.rt);
+  for (const p of GAME.roster) { p.rs = []; p.seatT = 0; p.aim = null; p.revCd = 2; p.peelCd = 3; p.off = 0; }
   GAME.seat = null; SEATMK.visible = false;
-  if (GAME.mode === 'seat') { const b = pick(BENCHES.filter(b => Math.abs(b.x) < 3)); GAME.seat = {x: b.x, z: b.z}; SEATMK.position.set(b.x, 0, b.z); SEATMK.visible = true; }
+  if (GAME.rt === 'seat') { const b = pick(BENCHES.filter(b => Math.abs(b.x) < 3)); GAME.seat = {x: b.x, z: b.z}; SEATMK.position.set(b.x, 0, b.z); SEATMK.visible = true; }
   Object.assign(TR, {phase: 'run', t: 0, dur: 9, speed: 0.6, gx: 0, gz: 0, platSide: 0, platX: null, curve: null, jerk: null, gust: null, uncleT: 5, khamba: null, announced: false, did: {}, nextEvt: 4.5, tcDone: -99, tcWarn: 0});
   TR.station = TR.station % STATIONS.length;
+  // YOUR STOP: the very next station is a big one, and you're told which side the platform is on right away
+  if (GAME.rt === 'stop') { TR.station = pick(STATIONS.map((n, i) => i).filter(i => RUSH.has(STATIONS[i]))); TR.platSide = pick([-1, 1]); TR.dur = 6.5; TR.announced = true; TR.nextEvt = 99; }
   MONSOON.on = false;
   LIGHT.tod = TODS[GAME.state === 'play' ? (GAME.round - 1) % TODS.length : (Math.random() * TODS.length | 0)];
   setTheme(THEME_OF[STATIONS[TR.station]] || 'city', true); OUT.ptrain.on = false; OUT.ptrain.g.visible = false;
   applyLight(Infinity);
   LED.text = 'DHAKKA LOCAL  ›  ' + LIGHT.tod.label.toUpperCase() + '  ›  ' + STATIONS[TR.station].toUpperCase() + ' FAST  ›  ';
+  if (GAME.rt === 'stop') announce(true);
   const sp = [...SPAWNS].sort(() => Math.random() - 0.5);
   GAME.roster.forEach((p, i) => {
     p.alive = true; p.target = null; p.think = 0; p.ctrl = p.isMe ? LOCAL : (p.netCtrl || makeCtrl());
@@ -2044,10 +2056,15 @@ function startRound() {
   });
   const u = GAME.roster.length;
   if (!careerOn() || GAME.myLv >= 6) { const a = npcSpot(); spawnNpc('uncle', a[0], a[1], 'ride'); } if (u > 4) { const a = npcSpot(); spawnNpc('aunty', a[0], a[1], 'ride'); }
-  if (GAME.mode === 'monsoon') { MONSOON.on = true; MONSOON.t = 1e9; }
+  if (GAME.rt === 'monsoon') { MONSOON.on = true; MONSOON.t = 1e9; }
+  if (GAME.rt === 'dabba') dabbaReset(0, 0);
   if (GAME.state === 'play') meIntro(GAME.round === 1);
   obRound();
-  if (GAME.state === 'play') { bigText('ROUND ' + GAME.round + '/' + MATCH_N + ': ' + MODE_INFO[GAME.mode][0], LIGHT.tod.label + ' local. ' + MODE_INFO[GAME.mode][1], 2.6); sfx('horn'); sfx('whistle'); }
+  if (GAME.state === 'play') {
+    const I = RT_INFO[GAME.rt], nm = STATIONS[TR.station % STATIONS.length];
+    const sub = GAME.rt === 'stop' ? 'Next: ' + nm + '. Doors open on the ' + sideWord(TR.platSide) + '. Get off before the train leaves!' : GAME.final ? 'No stops. Every point counts double!' : LIGHT.tod.label + ' local. ' + I[2];
+    bigText((GAME.final ? 'FINAL ROUND: ' : 'ROUND ' + GAME.round + '/' + MATCH_N + ': ') + I[1], sub, GAME.rt === 'classic' ? 2.6 : 3.4); sfx('horn'); sfx('whistle');
+  }
 }
 
 // ================= NPCs =================
@@ -2062,7 +2079,7 @@ const NPC_KINDS = {
 // at most two background riders: the coach is about the players, the extras are scenery that gets in the way a little
 const NPC_MAX = 2;
 function spawnNpc(kind, x, z, state, extra) {
-  if (GAME.npcs.length >= NPC_MAX) return null;
+  if (GAME.npcs.length >= (GAME.rt === 'stop' && state === 'board' ? 4 : NPC_MAX)) return null;
   const K = NPC_KINDS[kind], ctrl = makeCtrl();
   const ch = makeChar(x, z, {name: pick(K.names), kind, color: K.color, pants: K.pants, heavy: true, isNpc: true, ctrl, power: kind === 'tc' ? 1.4 : 0.85, yaw: rnd(-3, 3)});
   const n = Object.assign({ch, ctrl, kind, state, life: 0, wps: [], stuckT: 0, shoutT: rnd(0.5, 2)}, extra || {});
@@ -2135,7 +2152,7 @@ function botThink(p, dt) {
     for (const pk of GAME.pickups) { const d = Math.hypot(pk.x - tp.x, pk.z - tp.z); if ((pk.type === 'ticket' && wantTicket && d < 9) || (pk.type !== 'ticket' && d < 3.2 && Math.random() < sk)) { p.goal = pk; break; } }
     if (!p.target || p.target.out || p.target.removed || Math.random() < 0.12) {
       let best = null, bd = 1e9;
-      for (const o of CHARS) { if (o === ch || o.out) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
+      for (const o of CHARS) { if (o === ch || o.out || o.safe) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
       p.target = best;
     }
     if (!ch.charging) p.chargeTo = canMove(ch, 'bag') && Math.random() < 0.12 + 0.12 * sk ? 1 : rnd(0.3, 0.3 + 0.6 * sk);
@@ -2143,16 +2160,61 @@ function botThink(p, dt) {
   }
   c.grab = !!p.wantGrab; c.mx = c.mz = 0;
   if (c.grab && ch.grab && danger) { c.push = false; return; }
-  if (GAME.mode === 'seat' && GAME.seat && GAME.state === 'play' && !(ch.grab && ch.grab.type === 'ch')) {
+  if (GAME.rt === 'seat' && GAME.seat && GAME.state === 'play' && !(ch.grab && ch.grab.type === 'ch')) {
     const S = GAME.seat, occ = seatOccupant();
     if (occ === p) {
       // sitting pretty: shove anyone who comes close
-      let near = null, nd = 1.2; for (const o of CHARS) { if (o === ch || o.out) continue; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z); if (d < nd) { nd = d; near = o; } }
+      let near = null, nd = 1.2; for (const o of CHARS) { if (o === ch || o.out || o.safe) continue; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z); if (d < nd) { nd = d; near = o; } }
       if (near) { const op = near.parts.torso.position; c.mx = (op.x - tp.x) * 0.15; c.mz = (op.z - tp.z) * 0.15; c.push = fresh && ch.pushCd <= 0 && Math.random() < 0.35; } else c.push = false;
       return;
     }
     if (!occ && !p.goal) { const dx = S.x - tp.x, dz = S.z - tp.z, d = Math.hypot(dx, dz) || 1; c.mx = dx / d; c.mz = dz / d; c.push = false; if (d < 0.9 && fresh && Math.random() < 0.4) c.jump = true; return; }
     if (occ) p.target = occ.ch;
+  }
+  // YOUR STOP: line up at the platform-side door, hold on while it brakes, then shove through and step off
+  if (GAME.rt === 'stop' && GAME.state === 'play' && !(ch.grab && ch.grab.type === 'ch')) {
+    const sd = TR.platSide || 1;
+    if (p.door == null || fresh && Math.random() < 0.05) p.door = DOORX.reduce((a, b) => Math.abs(b - tp.x) < Math.abs(a - tp.x) ? b : a);
+    const open = TR.phase === 'stop', gx = p.door + (p.dOff ?? (p.dOff = rnd(-0.35, 0.35))), gz = open ? sd * (HW + 2) : sd * (HW - 0.95);
+    const dx = gx - tp.x, dz = gz - tp.z, d = Math.hypot(dx, dz) || 1;
+    if (ch.grab && danger) { c.push = false; return; }
+    if (d > 0.25) { c.mx = dx / d; c.mz = dz / d; if (ch.grab && !danger) c.grab = false; } else { c.mx = c.mz = 0; }
+    c.push = false;
+    // whoever is between you and the platform gets shoved, the better the bot the more often
+    if (fresh && ch.pushCd <= 0) for (const o of CHARS) {
+      if (o === ch || o.out || o.safe) continue;
+      const op = o.parts.torso.position, ox = op.x - tp.x, oz = op.z - tp.z, od = Math.hypot(ox, oz);
+      if (od < 1.05 && (ox * c.mx + oz * c.mz) / (od || 1) > 0.3 && Math.random() < (open ? 0.25 + 0.3 * sk : 0.02 + 0.08 * sk)) { ch.yaw = Math.atan2(ox, oz); c.push = true; break; }
+    }
+    const v = ch.parts.torso.velocity;
+    if (open && d > 0.5 && Math.hypot(v.x, v.z) < 0.25) { p.stuck = (p.stuck || 0) + dt; if (p.stuck > 0.8) { c.jump = canMove(ch, 'jump'); p.stuck = 0; p.dOff = rnd(-0.5, 0.5); } } else p.stuck = 0;
+    return;
+  }
+  // DABBA CHASE: run with the dabba, or hunt whoever has it
+  if (GAME.rt === 'dabba' && GAME.dabba && GAME.state === 'play' && !(ch.grab && ch.grab.type === 'ch')) {
+    const D = GAME.dabba;
+    if (D.holder === p) {
+      let near = null, nd = 9;
+      for (const o of CHARS) { if (o === ch || o.out || o.safe || o.isNpc) continue; const op = o.parts.torso.position, d = Math.hypot(op.x - tp.x, op.z - tp.z); if (d < nd) { nd = d; near = o; } }
+      c.grab = c.grab && danger;
+      if (near) {
+        const op = near.parts.torso.position;
+        let ax = tp.x - op.x, az = (tp.z - op.z) * 0.4; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
+        ax += -tp.x / 6.5 * 0.6; az += -tp.z * 0.9; // stay away from the doors and the end walls
+        const m = Math.hypot(ax, az) || 1; c.mx = ax / m; c.mz = az / m;
+        c.push = fresh && nd < 1 && ch.pushCd <= 0 && Math.random() < 0.3 + 0.3 * sk; if (c.push) ch.yaw = Math.atan2(op.x - tp.x, op.z - tp.z);
+      } else { c.mx = -tp.x * 0.2; c.mz = -tp.z * 0.5; c.push = false; }
+      return;
+    }
+    if (!D.holder) { const dx = D.x - tp.x, dz = D.z - tp.z, d = Math.hypot(dx, dz) || 1; c.mx = dx / d; c.mz = dz / d; c.push = false; if (ch.grab && !danger) c.grab = false; return; }
+    if (D.holder.ch && !D.holder.ch.out) p.target = D.holder.ch;
+    // close in on the carrier and shove from any side: the dabba drops whichever way they get hit
+    const op = p.target.parts.torso.position, dx = op.x - tp.x, dz = op.z - tp.z, d = Math.hypot(dx, dz) || 1;
+    if (ch.grab && !danger) c.grab = false;
+    c.mx = dx / d; c.mz = dz / d;
+    c.push = fresh && d < 1.1 && ch.pushCd <= 0 && Math.random() < 0.2 + 0.3 * sk;
+    if (fresh && d < 0.9 && canMove(ch, 'grab') && Math.random() < 0.08 * sk) { c.grab = true; c.push = false; }
+    return;
   }
   if (ch.grab && ch.grab.type === 'ch') {
     const o = ch.grab.ch, op = o.parts.torso.position, dd = nearestDoor(op.x), sz = op.z >= 0 ? 1 : -1;
@@ -2240,20 +2302,21 @@ function setPlatform(on, side) {
     b.addShape(new CANNON.Box(new CANNON.Vec3(30, 0.55, 2.5))); b.position.set(0, -0.55, side * (HW + 0.14 + 2.5)); world.addBody(b); GAME.platBodies.push(b);
   }
 }
-function announce() {
+function sideWord(sd) { return sd > 0 ? 'RIGHT ⬇' : 'LEFT ⬆'; }
+function announce(keep) {
   const nm = STATIONS[TR.station % STATIONS.length];
-  TR.platSide = Math.random() < 0.5 ? -1 : 1;
+  if (!keep) TR.platSide = Math.random() < 0.5 ? -1 : 1;
   const sideTxt = TR.platSide > 0 ? 'right' : 'left';
   LED.text = 'NEXT STATION: ' + nm.toUpperCase() + '   DOORS OPEN ON THE ' + sideTxt.toUpperCase() + '   ';
   sfx('chime');
   sfx('say', 'Next station, ' + nm + '. Doors will open on the ' + sideTxt + ' side.');
-  banner((RUSH.has(nm) ? '⚠ ' : '') + nm + ' · doors on the ' + sideTxt, 2.6);
+  if (!keep) banner((RUSH.has(nm) ? '⚠ ' : '') + nm + ' · doors on the ' + sideTxt, 2.6);
   drawBoard(nm);
 }
 function randomEvent() {
   // only the train itself throws you around: curves, jolts and the door pole. Fewer things at once, so every shove reads.
   const r = Math.random();
-  if (r < 0.45) { TR.curve = {t: 0, dur: rnd(2.4, 3.4), dir: pick([-1, 1]), mag: rnd(4, 6.5) * (GAME.mode === 'virar' ? 1.2 : 1)}; banner(pick(['CURVE! Hold on!','Mahim bend! Grab a strap!','The train is swaying!']), 2); sfx('screech'); }
+  if (r < 0.45) { TR.curve = {t: 0, dur: rnd(2.4, 3.4), dir: pick([-1, 1]), mag: rnd(4, 6.5) * (GAME.rt === 'virar' ? 1.2 : 1)}; banner(pick(['CURVE! Hold on!','Mahim bend! Grab a strap!','The train is swaying!']), 2); sfx('screech'); }
   else if (r < 0.75) { const lat = Math.random() < 0.5; TR.jerk = {t: 0, dur: 0.3, ax: lat ? 'z' : 'x', dir: pick([-1, 1]), mag: rnd(9, 13)}; banner(pick(['JOLT!','Red signal! Emergency brake!','The motorman dozed off!']), 1.6); sfx('screech'); }
   else { TR.khamba = {x: 30, side: pick([-1, 1]), warned: false}; banner('Get off the door! POLE coming!', 2.2); sfx('horn'); }
 }
@@ -2265,11 +2328,11 @@ function trainUpdate(dt) {
   if (T.tcWarn > 0) { T.tcWarn -= dt; if (T.tcWarn <= 0) { T.tcWarn = 0; T.tcDone = T_now; const e = pick([-1, 1]); spawnNpc('tc', e * 6.4, 0, 'tc', {checked: new Set(), wps: [[e * 4.3, 0.4, 0.5], [0, -0.3, 0.5], [-e * 4.3, 0.4, 0.5], [-e * 6.4, 0, 0.5]]}); banner('TICKET CHECK! Show your tickets!', 2); } }
   if (T.phase === 'run') {
     T.speed = Math.min(1, T.speed + dt * 0.7);
-    const fast = GAME.mode === 'virar' && GAME.state === 'play';
+    const fast = GAME.rt === 'virar' && GAME.state === 'play';
     if (!T.announced && T.t > T.dur - 3.8) { T.announced = true; if (fast) { banner('Next: ' + STATIONS[(T.station + 1) % STATIONS.length] + ' · Fast train, no stop! 🚄', 2.4); sfx('chime'); } else announce(); }
-    if (fast) { T.uncleT = (T.uncleT ?? 5) - dt; if (T.uncleT <= 0) { T.uncleT = rnd(6, 9); const e = pick([-1, 1]), ip = npcSpot(); if (spawnNpc(pick(['uncle', 'uncle', 'dabba']), e * 6.5, rnd(-0.3, 0.3), 'board', {wps: [[ip[0], ip[1], 0.5]]})) banner(pick(['An uncle from the next coach!', 'Another uncle! Make room!']), 1.8); } }
+    if (fast && (!careerOn() || GAME.myLv >= 6)) { T.uncleT = (T.uncleT ?? 5) - dt; if (T.uncleT <= 0) { T.uncleT = rnd(6, 9); const e = pick([-1, 1]), ip = npcSpot(); if (spawnNpc(pick(['uncle', 'uncle', 'dabba']), e * 6.5, rnd(-0.3, 0.3), 'board', {wps: [[ip[0], ip[1], 0.5]]})) banner(pick(['An uncle from the next coach!', 'Another uncle! Make room!']), 1.8); } }
     T.nextEvt -= dt;
-    if (T.nextEvt <= 0 && (fast || T.t < T.dur - 2) && T_now > 4) { T.nextEvt = rnd(8, 10) * Math.max(0.75, 1 - T.station * 0.02) * (fast ? 0.8 : 1) * (PROF.matches === 0 && !NET.role ? 1.3 : 1); randomEvent(); }
+    if (T.nextEvt <= 0 && (fast || T.t < T.dur - 2) && T_now > 4 && GAME.rt !== 'stop') { T.nextEvt = rnd(8, 10) * Math.max(0.75, 1 - T.station * 0.02) * (fast ? 0.8 : 1) * (PROF.matches === 0 && !NET.role ? 1.3 : 1); randomEvent(); }
     if (T.t >= T.dur && fast) { T.t = 0; T.station++; T.announced = false; T.dur = rnd(7, 9); const ns = STATIONS[T.station % STATIONS.length]; setTheme(THEME_OF[ns] || 'city'); banner(STATIONS[(T.station - 1) % STATIONS.length] + ' skipped! No stopping! 🚄', 1.8); sfx('horn'); }
     else if (T.t >= T.dur) { T.phase = 'brake'; T.t = 0; T.dur = 2; T.v0 = T.speed; sfx('brake'); }
   } else if (T.phase === 'brake') {
@@ -2277,24 +2340,27 @@ function trainUpdate(dt) {
     T.platX = 0.5 * T.v0 * 22 * T.dur * Math.pow(1 - T.t / T.dur, 2);
     if (T.t >= T.dur) {
       T.phase = 'stop'; T.t = 0; T.speed = 0; T.platX = 0;
-      const nm = STATIONS[T.station % STATIONS.length]; T.rush = RUSH.has(nm); T.dur = T.rush ? 7 : 5.5; T.did = {};
+      const nm = STATIONS[T.station % STATIONS.length]; T.rush = RUSH.has(nm); T.dur = GAME.rt === 'stop' ? STOP_DUR : T.rush ? 7 : 5.5; T.did = {};
       setPlatform(true, T.platSide);
-      if (T.rush) { bigText(nm.toUpperCase() + '!!', 'Everyone off, everyone on. Full rush!', 2.4); sfx('crowd'); } 
+      if (GAME.rt === 'stop' && GAME.state === 'play') { banner('🚉 ' + nm + '! GET OFF NOW! ' + (T.platSide > 0 ? '⬇' : '⬆'), 2.4); sfx('crowd'); sfx('whistle'); }
+      else if (T.rush) { bigText(nm.toUpperCase() + '!!', 'Everyone off, everyone on. Full rush!', 2.4); sfx('crowd'); } 
     }
   } else if (T.phase === 'stop') {
     T.speed = 0;
+    if (GAME.rt === 'stop' && GAME.state === 'play' && !GAME.stopOver && T.dur - T.t < 3.2 && !T.did.warn) { T.did.warn = true; banner('Train is leaving! Last chance! 📯', 2.4); sfx('horn'); }
     if (!T.did.alight && T.t > 0.3) {
       T.did.alight = true;
       for (const n of GAME.npcs) if (n.state === 'ride' && (T.rush || Math.random() < 0.6)) { const tp = n.ch.parts.torso.position, dd = nearestDoor(tp.x); n.state = 'alight'; n.shoutT = 0; n.pushes = 0; n.wps = [[dd, T.platSide * (HW - 0.4), 0.4], [dd + rnd(-0.6, 0.6), T.platSide * (HW + 2.4), 0.5]]; }
     }
-    if (!T.did.board && T.t > 1.2) {
+    if (!T.did.board && T.t > (GAME.rt === 'stop' ? 0 : 1.2)) {
       T.did.board = true;
-      const k = T.rush ? 2 : 1;
+      const k = GAME.rt === 'stop' && GAME.state === 'play' ? 4 : T.rush ? 2 : 1;
       const kinds = ['uncle','aunty','student','uncle','dabba','student','aunty'];
-      for (let i = 0; i < k; i++) { const dd = pick(DOORX), ip = npcSpot(); spawnNpc(pick(kinds), dd + rnd(-1.2, 1.2), T.platSide * (HW + rnd(1.4, 3.2)), 'board', {wps: [[dd + rnd(-0.3, 0.3), T.platSide * (HW + 0.3), 0.45], [dd, T.platSide * (HW - 0.7), 0.5], [ip[0], ip[1], 0.5]]}); }
+      for (let i = 0; i < k; i++) { const st = GAME.rt === 'stop', dd = st ? DOORX[i % 2] : pick(DOORX), ip = npcSpot(); spawnNpc(pick(kinds), dd + (st ? (i < 2 ? -0.35 : 0.35) : rnd(-1.2, 1.2)), T.platSide * (HW + (st ? 0.75 : rnd(1.4, 3.2))), 'board', {wps: [[dd + rnd(-0.3, 0.3), T.platSide * (HW + 0.3), 0.45], [dd, T.platSide * (HW - 0.7), 0.5], [ip[0], ip[1], 0.5]]}); }
       sfx('crowd');
     }
-    if (T.t >= T.dur) { T.phase = 'accel'; T.t = 0; T.dur = 1.8; setPlatform(false); sfx('horn'); }
+    if (T.t >= T.dur && GAME.rt === 'stop' && GAME.state === 'play') { if (!GAME.stopOver) { GAME.stopOver = true; sfx('horn'); } }
+    else if (T.t >= T.dur) { T.phase = 'accel'; T.t = 0; T.dur = 1.8; setPlatform(false); sfx('horn'); }
   } else if (T.phase === 'accel') {
     T.speed = T.t / T.dur; gx -= 4;
     if (T.t >= T.dur) { T.phase = 'run'; T.t = 0; T.station++; T.dur = Math.max(6.5, 10 - T.station * 0.3); T.announced = false; T.nextEvt = rnd(3, 5); const ns = STATIONS[T.station % STATIONS.length]; setTheme(THEME_OF[ns] || 'city'); LED.text = 'DHAKKA LOCAL  ›  ' + LIGHT.tod.label.toUpperCase() + '  ›  ' + ns.toUpperCase() + '  ›  '; }
@@ -2303,7 +2369,7 @@ function trainUpdate(dt) {
   if (T.curve) { const cv = T.curve; cv.t += dt; gz += cv.dir * cv.mag * Math.sin(Math.PI * Math.min(1, cv.t / cv.dur)); if (cv.t > cv.dur) T.curve = null; }
   if (T.jerk) { const j = T.jerk; j.t += dt; if (j.ax === 'x') gx += j.dir * j.mag; else gz += j.dir * j.mag; if (j.t > j.dur) T.jerk = null; }
   // RUSH HOUR: after a minute the train starts swaying hard, side to side, so careful players can't stall a round
-  if (!GAME.rushOn && GAME.state === 'play' && !GAME.tutorial && !GAME.ride && GAME.mode !== 'seat' && GAME.phase === 'round' && !GAME.result && T_now > RUSH_AT) {
+  if (!GAME.rushOn && GAME.state === 'play' && !GAME.tutorial && !GAME.ride && PUSHOUT.has(GAME.rt) && GAME.phase === 'round' && !GAME.result && T_now > RUSH_AT) {
     GAME.rushOn = true; banner('RUSH HOUR! The train is swaying. Hold on!', 2.6); sfx('horn');
   }
   if (GAME.rushOn && !GAME.result) { const k = Math.min(1, (T_now - RUSH_AT) / 25); gz += Math.sin(T_now * 1.5) * (1.4 + 3.2 * k); gx += Math.sin(T_now * 0.7) * k; }
@@ -2348,19 +2414,21 @@ function eliminate(p) {
   if (GAME.state === 'play' && p.stats) {
     const left = GAME.roster.filter(q => q.alive).length;
     if (left === GAME.roster.length - 1) p.stats.first++;
-    if (GAME.mode !== 'seat') { if (left === 1) award(p, 3, '2nd place'); else if (left === 2) award(p, 1, '3rd place'); }
+    if (PUSHOUT.has(GAME.rt)) { if (left === 1) award(p, 3, '2nd place'); else if (left === 2) award(p, 1, '3rd place'); }
     const kp = recent ? (o.lastCause === 'revenge' ? o.revBy : (o.lastHitCh ? rosterOf(o.lastHitCh) : null)) : null;
     if (kp && kp !== p) { kp.stats.outs++; award(kp, 2, 'Push out'); you(kp, 'buzz', [40, 40, 120]); if (o.lastCause === 'throw') { kp.stats.throws++; award(kp, 1, 'Throw style'); } else if (o.lastCause === 'kick') { kp.stats.kicks++; award(kp, 1, 'Dropkick style'); } else if (o.lastCause === 'revenge') award(kp, 1, 'Platform revenge'); else if (STYLE[o.lastCause]) award(kp, 1, STYLE[o.lastCause]); }
   }
   let sub;
   if (recent && o.lastCause === 'khamba') sub = 'Pole 1, ' + p.name + ' 0.';
   else if (recent && o.lastCause === 'tc') sub = 'No ticket. Thrown off by the checker.';
+  else if (GAME.rt === 'stop' && TR.phase === 'stop' && Math.sign(tp.z) !== TR.platSide) sub = 'Wrong side! That door opens onto the tracks.';
   else if (recent && o.lastCause === 'throw') sub = o.lastHitBy + ' threw them out!';
   else if (recent && o.lastCause === 'revenge') sub = o.lastHitBy + ' got revenge from the platform! 🍔';
   else if (recent && o.lastCause === 'npc') sub = o.lastHitBy + ' pushed them off. ' + pick(OUT_SUBS);
   else if (recent && o.lastHitBy) sub = 'Pushed by ' + o.lastHitBy + '. ' + pick(OUT_SUBS);
   else if (TR.curve || TR.jerk) sub = 'The curve got them. Should have held a strap!';
   else if (MONSOON.on) sub = 'Slipped on the wet floor. 🌧';
+  else if (GAME.rt === 'stop') sub = 'Jumped off before the train stopped. Not like this!';
   else if (TR.phase === 'stop') sub = 'Got off at the platform. Not their station.';
   else sub = 'Fell out all alone. Well done. 👏';
   // big headline only when you are part of it (or it decides the round); everything else is one small feed line
@@ -2391,6 +2459,7 @@ function checkOut(dt) {
     }
     if (o.trail > 0) { o.trail -= dt; if (Math.random() < 0.5) particle(tp.x, tp.y, tp.z, 0, 0.2, 0, 0.22, 0.8, 0.35, 0xffffff, 0); }
     if ((tp.y < -0.5 || o.outT > 0.9) && p.isMe && obShield()) { rescueMe(o); continue; }
+    if (GAME.rt === 'stop' && TR.phase === 'stop' && GAME.state === 'play' && !GAME.result && !GAME.stopOver && tp.z * TR.platSide > HW + 0.95 && tp.y > -0.2) { gotOff(p); continue; }
     if (tp.y < -0.5) { eliminate(p); continue; }
     const outside = Math.abs(tp.z) > HW + 0.4 || Math.abs(tp.x) > HL + 0.5;
     if (outside && !(o.grab && o.grab.type === 'pole')) o.outT += dt; else o.outT = Math.max(0, o.outT - dt * 2);
@@ -2402,16 +2471,26 @@ function checkOut(dt) {
 }
 
 function checkRound(dt) {
-  const alive = GAME.roster.filter(p => p.alive);
-  if (!GAME.result && (alive.length <= 1 || GAME.seatWinner)) {
-    const w = GAME.mode === 'seat' && !GAME.seatWinner ? alive[0] : (GAME.seatWinner || alive[0]);
-    if (w) { w.wins++; if (w.stats) { w.stats.wins++; if (GAME.mode === 'seat') w.stats.seatwins++; award(w, 5, GAME.mode === 'seat' ? 'Seat jeeti' : 'Last one inside'); } }
-    if (GAME.mode === 'seat') { const rest = GAME.roster.filter(q => q !== w).sort((a, b) => b.seatT - a.seatT); if (rest[0] && rest[0].seatT > 0.5) award(rest[0], 3, 'Seat time'); if (rest[1] && rest[1].seatT > 0.5) award(rest[1], 1, 'Seat time'); }
+  const alive = GAME.roster.filter(p => p.alive), rt = GAME.rt, timed = rt === 'seat' || rt === 'dabba';
+  const over = rt === 'stop' ? alive.length === 0 || GAME.stopOver : alive.length <= 1 || GAME.seatWinner;
+  if (!GAME.result && over) {
+    const w = rt === 'stop' ? GAME.roster.find(p => p.off === 1) : (GAME.seatWinner || alive[0]);
+    if (w) { w.wins++; if (w.stats) { w.stats.wins++; if (rt === 'seat') w.stats.seatwins++; if (rt !== 'stop') award(w, 5, rt === 'seat' ? 'Seat jeeti' : rt === 'dabba' ? 'Dabba delivered' : 'Last one inside'); } }
+    if (timed) { const rest = GAME.roster.filter(q => q !== w).sort((a, b) => b.seatT - a.seatT), lab = rt === 'seat' ? 'Seat time' : 'Dabba time'; if (rest[0] && rest[0].seatT > 0.5) award(rest[0], 3, lab); if (rest[1] && rest[1].seatT > 0.5) award(rest[1], 1, lab); }
     GAME.result = {w: w ? w.name : null, t: 0};
-    if (GAME.seatWinner) bigText(w.name + ' GOT THE SEAT!', 'Sitting pretty all the way to Virar. 🪑', 5.5);
+    if (rt === 'stop') {
+      for (const p of alive) if (p.ch) { say(p.ch, pick(['My stop!! 😭', 'Wait! WAIT!', 'Next station then...']), 3); p.ch.smugT = -9; }
+      const meStuck = alive.find(p => p.isMe), me = GAME.roster.find(p => p.isMe);
+      if (!w) bigText('EVERYONE MISSED THE STOP!', 'The train leaves with all of you. Classic.', 5.5);
+      else if (meStuck) bigText('YOU MISSED YOUR STOP!', w.name + ' got off first. Next time, start at the door. 🚪', 5.5);
+      else bigText(w.name + ' GOT OFF FIRST!', me && me.off > 1 ? 'You got off ' + ['', '', '2nd', '3rd', '4th', '5th', '6th'][me.off] + '. Not bad, Mumbaikar.' : 'First foot on the platform. 🚉', 5.5);
+    }
+    else if (GAME.seatWinner && rt === 'dabba') bigText(w.name + ' DELIVERED THE DABBA!', 'Lunch reached the office on time. 🍱', 5.5);
+    else if (rt === 'dabba' && w) bigText(w.name + ' WINS!', 'Last one standing gets the lunch. 🍱', 5.5);
+    else if (GAME.seatWinner) bigText(w.name + ' GOT THE SEAT!', 'Sitting pretty all the way to Virar. 🪑', 5.5);
     else bigText(w ? w.name + ' WINS!' : 'EVERYONE OUT!', w ? pick(['Window seat secured! 🪟','Last one inside is the true Mumbaikar!','The coach is yours, bro.']) : 'The train left empty.', 5.5);
     sfx('win');
-    if (w && w.ch) { say(w.ch, pick(['My seat! 🪑','This coach is mine!','Mumbai, my love!']), 4); const wp = w.ch.parts.head.position; confetti(wp.x, wp.y + 0.6, wp.z, 44); w.ch.smugT = T_now + 5; }
+    if (w && w.ch) { say(w.ch, pick(GAME.rt === 'stop' ? ['My stop! 👋', 'Bye, losers!'] : GAME.rt === 'dabba' ? ['Lunch delivered! 🍱', 'Dabba is mine!'] : ['My seat! 🪑','This coach is mine!','Mumbai, my love!']), 4); const wp = w.ch.parts.head.position; confetti(wp.x, wp.y + 0.6, wp.z, 44); w.ch.smugT = T_now + 5; }
     renderScore(); netEv('S', GAME.result.w);
   }
   if (GAME.result) { GAME.result.t += dt; if (GAME.result.t > 7) { $('score').classList.add('hidden'); if (GAME.round >= MATCH_N) startPodium(); else startRound(); } }
@@ -2419,7 +2498,8 @@ function checkRound(dt) {
 function renderScore() {
   const rows = [...GAME.roster].sort((a, b) => b.score - a.score);
   const el = $('score'); el.innerHTML = '';
-  const h = document.createElement('h3'); h.textContent = 'Round ' + GAME.round + '/' + MATCH_N + (GAME.round >= MATCH_N ? ' · final scores!' : ' · next round coming up'); el.appendChild(h);
+  const h = document.createElement('h3'); const nx = nextRt(), NX = nx && GAME.mode === 'commute' ? RT_INFO[nx] : null;
+  h.textContent = 'Round ' + GAME.round + '/' + MATCH_N + (GAME.round >= MATCH_N ? ' · final scores!' : NX ? ' · next: ' + NX[0] + ' ' + (GAME.round + 1 === MATCH_N ? 'Final, double points' : NX[3]) : ' · next round coming up'); el.appendChild(h);
   rows.forEach((r, i) => {
     const d = document.createElement('div'); d.className = 'row' + (r.name === GAME.result.w ? ' w' : '') + (r.isMe ? ' me' : '');
     const a = document.createElement('span'); a.className = 'nm'; a.textContent = (i + 1) + '. ' + r.name + (r.isMe ? ' (you)' : '');
@@ -2430,9 +2510,10 @@ function renderScore() {
   el.classList.remove('hidden');
 }
 function rosterOf(ch) { return ch ? GAME.roster.find(p => p.ch === ch) : null; }
-function newPlayer(o, i) { return Object.assign({wins: 0, score: 0, rs: [], seatT: 0, idx: i, acc: i % 8, stats: {outs: 0, khamba: 0, props: 0, saves: 0, first: 0, wins: 0, revenge: 0, kicks: 0, throws: 0, seatwins: 0}}, o); }
+function newPlayer(o, i) { return Object.assign({wins: 0, score: 0, rs: [], seatT: 0, idx: i, acc: i % 8, stats: {outs: 0, khamba: 0, props: 0, saves: 0, first: 0, wins: 0, revenge: 0, kicks: 0, throws: 0, seatwins: 0, dabT: 0, offs: 0}}, o); }
 function award(p, n, why) {
   if (!p || !p.stats || GAME.state !== 'play' || GAME.phase === 'podium') return;
+  if (GAME.final) n *= 2;
   p.score += n; p.rs.push([n, why]);
   if (p.ch && !p.ch.removed) { const h = p.ch.parts.head.position; you(p, 'burst', '+' + n + ' ' + why.toUpperCase(), r2(h.x), r2(h.y + 0.9), r2(h.z), '#6bf178'); }
 }
@@ -2455,7 +2536,7 @@ function seatOccupant() {
   return n === 1 ? occ : null;
 }
 function seatUpdate(dt) {
-  if (GAME.mode !== 'seat' || !GAME.seat) return;
+  if (GAME.rt !== 'seat' || !GAME.seat) return;
   SEATMK.userData.arrow.position.y = 2.1 + Math.sin(T_now * 4) * 0.15; SEATMK.userData.cush.material.opacity = 0.45 + Math.sin(T_now * 6) * 0.25;
   if (GAME.result) return;
   const occ = seatOccupant();
@@ -2464,8 +2545,110 @@ function seatUpdate(dt) {
     if (!occ.seatSay || T_now - occ.seatSay > 4) { occ.seatSay = T_now; say(occ.ch, pick(['My seat!', 'Not moving from here!', 'Comfy here!', 'Mine till Virar!']), 1.4); }
     if (occ.seatT >= SEAT_WIN) GAME.seatWinner = occ;
   }
-  if (T_now > 75 && !GAME.seatWinner) { const best = [...GAME.roster].filter(p => p.alive).sort((a, b) => b.seatT - a.seatT)[0]; if (best) { GAME.seatWinner = best; banner('Time up! Longest on the seat: ' + best.name, 2.5); } }
+  if (T_now > (GAME.mode === 'commute' ? 55 : 75) && !GAME.seatWinner) { const best = [...GAME.roster].filter(p => p.alive).sort((a, b) => b.seatT - a.seatT)[0]; if (best) { GAME.seatWinner = best; banner('Time up! Longest on the seat: ' + best.name, 2.5); } }
 }
+// ================= DAILY COMMUTE: every round of a match is a different job =================
+// round 1 is the push-out everyone knows, rounds 2-4 are Seat Wars, Your Stop and Dabba Chase in a new order each match, round 5 is the Virar Fast final for double points
+const RT_INFO = {
+  classic: ['🚪', 'MOVE INSIDE!', 'Push them out the door. Last one inside wins!', 'Push-out'],
+  seat: ['🪑', 'SEAT WARS!', 'A seat is free! Stand on the glowing seat and hold it for ' + SEAT_WIN + ' seconds.', 'Seat Wars'],
+  stop: ['🚉', 'YOUR STOP!', 'Get off at the platform before the train leaves.', 'Your Stop'],
+  dabba: ['🍱', 'DABBA CHASE!', 'Grab the tiffin and keep it. Get shoved and you drop it. Hold it 12 s to win!', 'Dabba Chase'],
+  virar: ['🚄', 'VIRAR FAST!', 'No stops. The uncles keep coming!', 'Virar Fast'],
+  monsoon: ['🌧️', 'MONSOON MADNESS!', 'The whole floor is wet. Keep sliding!', 'Monsoon']
+};
+const PUSHOUT = new Set(['classic', 'virar', 'monsoon']);
+const STOP_DUR = 8.5, DABBA_WIN = 12, DABBA_CAP = 55;
+function safeCtrl(ch) {
+  const c = ch.sc || (ch.sc = makeCtrl()), tp = ch.parts.torso.position, gz = TR.platSide * (HW + 2.3), dz = gz - tp.z;
+  c.mx = 0; c.mz = Math.abs(dz) > 0.25 && TR.phase === 'stop' ? Math.sign(dz) : 0; return c;
+}
+function planMatch() {
+  if (window.__PLAN) { GAME.plan = window.__PLAN.slice(); return; } // tests pick the rounds
+  if (GAME.mode !== 'commute') { GAME.plan = Array(MATCH_N).fill(GAME.mode); return; }
+  // your first match always shows the new rounds in the same easy order; after that they're shuffled
+  const mid = PROF.matches === 0 && !NET.role ? ['stop', 'dabba', 'seat'] : ['seat', 'stop', 'dabba'].sort(() => Math.random() - 0.5);
+  GAME.plan = ['classic', ...mid, 'virar'];
+}
+function nextRt() { if (NET.role === 'client') return GAME.nextRt || ''; return GAME.plan && GAME.round < MATCH_N ? GAME.plan[GAME.round] : ''; }
+
+// ---- YOUR STOP: reaching the platform is the win ----
+function gotOff(p) {
+  const o = p.ch, tp = o.parts.torso.position;
+  p.alive = false; p.off = ++GAME.offN; o.safe = true; o.outT = 0;
+  releaseGrab(o); for (const x of CHARS) if (x.grab && x.grab.ch === o) releaseGrab(x);
+  const pts = [5, 3, 1][p.off - 1]; if (pts) award(p, pts, ['First off', '2nd off', '3rd off'][p.off - 1]);
+  if (p.stats) p.stats.offs++;
+  say(o, pick(['My stop! 👋', 'Made it!', 'Bye bye, train!', 'Office, here I come!']), 2.2);
+  sfx('pickup'); puff(tp.x, 0.2, tp.z, 6, 0xfff3d6, 1.6);
+  if (p.isMe) { you(p, 'buzz', [30, 30, 90]); bigText(p.off === 1 ? 'FIRST ONE OFF!' : 'YOU GOT OFF!', p.off === 1 ? 'Nobody beats you to the platform. 🚉' : 'Number ' + p.off + ' onto the platform. 🚉', 2); }
+  else feed('🚉 ' + p.name + ' got off ' + (['', 'first', '2nd', '3rd'][p.off] || p.off + 'th'));
+}
+
+// ---- DABBA CHASE: one steel tiffin, carried on the head like a real dabbawala ----
+const DABBA_G = (() => {
+  const g = new THREE.Group(), steel = 0xc9ced3; g.scale.setScalar(1.3);
+  for (let i = 0; i < 3; i++) { const t = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 14), steel, {outline: true, ol: 1.1}); t.position.y = i * 0.11; g.add(t); const band = mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.02, 14), 0x8a9096, {cast: false}); band.position.y = i * 0.11 + 0.05; g.add(band); }
+  const lid = mesh(new THREE.SphereGeometry(0.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), steel, {outline: true}); lid.position.y = 0.27; lid.scale.y = 0.35; g.add(lid);
+  const h = mesh(new THREE.TorusGeometry(0.09, 0.018, 6, 14, Math.PI), 0x6b7177, {cast: false}); h.position.y = 0.31; g.add(h);
+  const cloth = mesh(new THREE.BoxGeometry(0.36, 0.04, 0.36), 0xd94848, {cast: false}); cloth.position.y = -0.07; g.add(cloth);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 28), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false}));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = -0.3; g.add(ring); g.userData.ring = ring;
+  g.visible = false; scene.add(g); return g;
+})();
+function dabbaReset(x, z) { GAME.dabba = {x: clamp(x, -6, 6), z: clamp(z, -1, 1), holder: null, hcid: 0, cd: 0.4, last: null, lastT: -9}; }
+function dabbaSet(p) {
+  const D = GAME.dabba; if (D.holder && D.holder.ch) D.holder.ch.hasDabba = false;
+  D.holder = p; D.hcid = p ? p.ch.cid : 0; if (p) p.ch.hasDabba = true;
+}
+function dabbaDrop(dir, by) {
+  const D = GAME.dabba, p = D.holder; if (!p || !p.ch || GAME.result) return;
+  const tp = p.ch.parts.torso.position;
+  D.x = clamp(tp.x + dir.x * 1.3, -6.3, 6.3); D.z = clamp(tp.z + dir.z * 1.3, -1.05, 1.05); D.last = p; D.lastT = T_now; D.cd = 0.45;
+  dabbaSet(null); sfx('clang'); puff(D.x, 0.4, D.z, 5, 0xfff3d6, 1.5);
+  say(p.ch, pick(['My dabba!', 'The lunch!!', 'Noooo, the tiffin!']), 1.4);
+  const bp = by && rosterOf(by); if (bp && bp !== p) award(bp, 1, 'Dabba snatch');
+}
+function dabbaSnatch(by) {
+  const D = GAME.dabba, bp = rosterOf(by); if (!bp || !bp.alive || GAME.result) return;
+  const from = D.holder; D.last = from; D.lastT = T_now; dabbaSet(bp); sfx('pickup');
+  award(bp, 1, 'Dabba snatch'); say(by, pick(['Mine now! 🍱', 'Lunch is mine!']), 1.4);
+  if (from && from.ch) say(from.ch, pick(['Thief!', 'Give it back!']), 1.4);
+}
+function dabbaUpdate(dt) {
+  const D = GAME.dabba; if (GAME.rt !== 'dabba' || !D || GAME.result) return;
+  const H = D.holder;
+  if (H) {
+    if (!H.alive || !H.ch || H.ch.out || H.ch.removed) { const tp = H.ch && !H.ch.removed ? H.ch.parts.torso.position : {x: 0, z: 0}; dabbaSet(null); dabbaReset(clamp(tp.x, -5, 5) * 0.5, 0); banner('The dabba fell back in! 🍱', 1.6); }
+    else { H.seatT += dt; H.stats.dabT += dt; if (H.seatT >= DABBA_WIN) GAME.seatWinner = H; }
+  } else {
+    D.cd -= dt;
+    if (D.cd <= 0) for (const p of GAME.roster) {
+      const o = p.ch; if (!p.alive || !o || o.out || o.safe || o.stun > 0.2) continue;
+      if (p === D.last && T_now - D.lastT < 1.2) continue;
+      const tp = o.parts.torso.position;
+      if (Math.hypot(tp.x - D.x, tp.z - D.z) < 0.62 && tp.y > 0.5) { dabbaSet(p); sfx('pickup'); say(o, pick(['Got the dabba! 🍱', 'Lunch delivery!', 'Mine!']), 1.4); if (p.isMe) you(p, 'ban', '🍱 You have the dabba! Run!', 1.6); break; }
+    }
+  }
+  if (T_now > DABBA_CAP && !GAME.seatWinner) { const best = GAME.roster.filter(p => p.alive).sort((a, b) => b.seatT - a.seatT)[0]; if (best) { GAME.seatWinner = best; banner('Time up! Longest with the dabba: ' + best.name, 2.5); } }
+}
+
+// ---- what every phone draws for the special rounds: the dabba, and a glow on the doors you should get off from ----
+const DOORGLOW = DOORX.map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({color: 0x6bf178, transparent: true, opacity: 0.4, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.renderOrder = 10; m.visible = false; scene.add(m); return m; });
+function roundVisual(dt) {
+  const play = GAME.state === 'play' && GAME.phase === 'round';
+  const D = play && GAME.rt === 'dabba' ? GAME.dabba : null;
+  DABBA_G.visible = !!D;
+  if (D) {
+    const hc = D.hcid ? CHARS.find(c => c.cid === D.hcid && !c.removed) : null;
+    if (hc) { const h = hc.parts.head.position; DABBA_G.position.set(h.x, h.y + 0.28, h.z); DABBA_G.rotation.y = hc.yaw; DABBA_G.userData.ring.visible = false; }
+    else { DABBA_G.position.set(D.x, 0.34 + Math.sin(T_now * 4) * 0.06, D.z); DABBA_G.rotation.y += dt * 1.5; DABBA_G.userData.ring.visible = true; DABBA_G.userData.ring.material.opacity = 0.45 + Math.sin(T_now * 6) * 0.3; }
+  }
+  const glow = play && GAME.rt === 'stop' && !GAME.result && TR.platSide;
+  const pulse = 0.5 + 0.5 * Math.sin(T_now * 5);
+  DOORGLOW.forEach((m, i) => { m.visible = !!glow; if (glow) { m.position.set(DOORX[i], 0.03, TR.platSide * (HW - 0.35)); m.material.opacity = (TR.phase === 'stop' ? 0.35 : 0.18) + pulse * 0.25; } });
+}
+
 // ================= end of match: podium + awards =================
 const MATCH_N = 5;
 const MODE_INFO = {classic: ['MOVE INSIDE!', 'Push them out the door. Last one inside wins!'], seat: ['SEAT WARS!', 'Jump onto the glowing seat and hold it for ' + SEAT_WIN + ' seconds!'], virar: ['VIRAR FAST!', 'No stops. The uncles keep coming!'], monsoon: ['MONSOON MADNESS!', 'The whole floor is wet. Keep sliding!']};
@@ -2478,6 +2661,7 @@ function awardsList() {
   const top = [...R].sort((a, b) => b.score - a.score)[0];
   out.push(['🏆', 'True Mumbaikar', top, top.score + ' points']);
   const d = best('outs'); if (d) out.push(['💪', 'Push Master', d, d.stats.outs + ' pushed out']);
+  const db = best('dabT'); if (db && db.stats.dabT > 2) out.push(['🍱', 'Dabbawala', db, Math.round(db.stats.dabT) + ' s with the dabba']);
   const k = best('khamba'); if (k) out.push(['🪧', 'Pole Magnet', k, k.stats.khamba + ' pole hits']);
   const c = best('props'); if (c) out.push(['🩴', 'Chappal Thief', c, c.stats.props + ' things knocked loose']);
   const s = best('saves'); if (s) out.push(['🙌', 'Clutch King', s, s.stats.saves + ' clutch saves']);
@@ -2866,7 +3050,7 @@ function chips(attr, key) { const bs = document.querySelectorAll(`.chips button[
 chips('n', 'botN'); chips('d', 'skill');
 { const bs = document.querySelectorAll('button[data-m]'); bs.forEach(b => b.onclick = () => { if (!NET.role && !modeOk(b.dataset.m)) { sfx('ui'); return; } bs.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); GAME.mode = b.dataset.m; }); }
 // remember the last match setup
-{ const m = store.get('dl_match', null); if (m) { if (MODE_INFO[m.mode]) GAME.mode = m.mode; if ([3, 4, 6].includes(m.n)) GAME.botN = m.n; if ([0.45, 0.7, 0.95].includes(m.d)) GAME.skill = m.d;
+{ const m = store.get('dl_match', null); if (m) { if (MODE_INFO[m.mode]) GAME.mode = m.mode; if (!m.v && m.mode === 'classic') GAME.mode = 'commute'; if ([3, 4, 6].includes(m.n)) GAME.botN = m.n; if ([0.45, 0.7, 0.95].includes(m.d)) GAME.skill = m.d;
   document.querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('sel', b.dataset.m === GAME.mode)); document.querySelectorAll('.chips button[data-n]').forEach(b => b.classList.toggle('sel', +b.dataset.n === GAME.botN)); document.querySelectorAll('.chips button[data-d]').forEach(b => b.classList.toggle('sel', +b.dataset.d === GAME.skill)); } }
 try { $('name').value = localStorage.getItem('dl_name') || ''; } catch (e) {}
 $('name').addEventListener('change', () => { try { localStorage.setItem('dl_name', $('name').value); } catch (e) {} });
@@ -2875,7 +3059,7 @@ $('bPlay').onclick = () => {
   const nm = ($('name').value || '').trim().slice(0, 12) || RIDE.nm || pick(['Rahul','Priya','Aditya','Sneha','Vikram','Neha']);
   GAME.roster = [newPlayer({id: 'me', name: nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   const names = [...BOT_NAMES].filter(n => n.toLowerCase() !== nm.toLowerCase()).sort(() => Math.random() - 0.5);
-  if (!modeOk(GAME.mode)) GAME.mode = 'classic';
+  if (!modeOk(GAME.mode)) GAME.mode = 'commute';
   for (let i = 1; i < careerSeats(); i++) GAME.roster.push(newPlayer({id: 'bot' + i, name: names[i - 1], isBot: true}, i));
   GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0; GAME.skillEff = botSkill(); SHOT.blob = null;
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
@@ -3081,7 +3265,7 @@ function renderLobby(quiet) {
   $('bStart').classList.toggle('hidden', !host); $('lhost').classList.toggle('hidden', !host);
   document.querySelectorAll('[data-lm]').forEach(b => b.classList.toggle('sel', b.dataset.lm === GAME.mode));
   document.querySelectorAll('[data-ls]').forEach(b => b.classList.toggle('sel', +b.dataset.ls === GAME.botN));
-  const MN = (MODE_UI[NET.role === 'host' ? GAME.mode : (NET.lobbyMode || 'classic')] || MODE_UI.classic);
+  const MN = (MODE_UI[NET.role === 'host' ? GAME.mode : (NET.lobbyMode || 'commute')] || MODE_UI.classic);
   $('lhint').textContent = host ? (pl.length < 2 ? 'Send your friends the code or the WhatsApp link.' : pl.length + ' players in. Start when everyone is here.') : 'Waiting for the host to start · ' + MN[0] + ' ' + MN[1];
   if (host && !quiet) { const msg = {t: 'lobby', pl, mode: GAME.mode, seats: GAME.botN}; for (const h of humans()) try { h.conn.send(msg); } catch (e) {} }
   else if (host) { const msg = {t: 'lobby', pl, mode: GAME.mode, seats: GAME.botN}; for (const h of humans()) try { h.conn.send(msg); } catch (e) {} }
@@ -3173,12 +3357,13 @@ function hostSnapshot() {
   const m = {ht: Math.round(performance.now()), st};
   const spKey = list.map(c => c.cid + (c.name || '')).join(',');
   if (full || spKey !== NET.lastSp) { NET.lastSp = spKey; m.sp = list.map(ch => { const p = rosterOf(ch); return [ch.cid, ch.kind, ch.name, ch.color, ch.pants, ch.skin, ch.acc, ch.heavy ? 1 : 0, ch.isNpc ? 1 : 0, p ? p.id : '', ch.look || 0]; }); }
-  const R = GAME.roster.map(p => [p.id, p.name, p.idx, p.alive ? 1 : 0, p.score, p.wins, Math.round(p.seatT * 10) / 10, p.isBot ? 1 : 0, p.ch && !p.ch.removed ? p.ch.cid : 0, p.rs, p.stats, p.acc]);
+  const R = GAME.roster.map(p => [p.id, p.name, p.idx, p.alive ? 1 : 0, p.score, p.wins, Math.round(p.seatT * 10) / 10, p.isBot ? 1 : 0, p.ch && !p.ch.removed ? p.ch.cid : 0, p.rs, p.stats, p.acc, p.off || 0]);
   const rk = JSON.stringify(R); if (full || rk !== NET.lastR) { NET.lastR = rk; m.R = R; }
   if (full || LED.text !== NET.lastLed) { NET.lastLed = LED.text; m.led = LED.text; }
   const T = TR, pt = OUT.ptrain;
   m.w = [PHASES.indexOf(T.phase), T.station, r2(T.speed), T.platSide, T.platX === null ? null : r2(T.platX), T.khamba ? [r2(T.khamba.x), T.khamba.side] : 0, r2(T.gx), r2(T.gz), MONSOON.on ? 1 : 0, OUT.theme, TODS.indexOf(LIGHT.tod), pt.on ? r2(pt.x) : null, r2(GAME.slow), GAME.seat ? [GAME.seat.x, GAME.seat.z] : 0];
-  m.G = [GAME.round, GAME.mode, GAME.phase];
+  m.G = [GAME.round, GAME.mode, GAME.phase, GAME.rt, GAME.final ? 1 : 0, nextRt()];
+  m.db = GAME.rt === 'dabba' && GAME.dabba ? [r2(GAME.dabba.x), r2(GAME.dabba.z), GAME.dabba.hcid] : 0;
   m.pk = GAME.pickups.map(p => [p.id, p.type, r2(p.x), r2(p.z)]);
   m.pr = FX.props.map(p => [p.id, p.kind, r2(p.g.position.x), r2(p.g.position.y), r2(p.g.position.z), r2(p.g.rotation.x), r2(p.g.rotation.y), r2(p.g.rotation.z)]);
   m.vs = REV.shots.map(s => [s.id, r2(s.x), r2(s.y), r2(s.z)]); m.vl = REV.peels.map(p => [p.id, r2(p.x), r2(p.z), r2(p.m.scale.x)]);
@@ -3303,9 +3488,10 @@ function clientSnap(m, b) {
     const ch = NET.byCid.get(s[0]);
     if (ch && !ch.removed && ch.name !== s[2]) { ch.name = s[2]; if (ch.el) { const nm = ch.el.querySelector('.nm'); if (nm) nm.textContent = s[2]; } }
   }
-  if (m.R) GAME.roster = m.R.map(r => ({id: r[0], name: r[1], idx: r[2], alive: !!r[3], score: r[4], wins: r[5], seatT: r[6], isBot: !!r[7], cid: r[8], rs: r[9] || [], stats: r[10] || {}, acc: r[11], isMe: r[0] === NET.myId}));
+  if (m.R) GAME.roster = m.R.map(r => ({id: r[0], name: r[1], idx: r[2], alive: !!r[3], score: r[4], wins: r[5], seatT: r[6], isBot: !!r[7], cid: r[8], rs: r[9] || [], stats: r[10] || {}, acc: r[11], off: r[12] || 0, isMe: r[0] === NET.myId}));
   if (m.led) LED.text = m.led;
-  const G = m.G; GAME.round = G[0]; GAME.mode = G[1]; GAME.phase = G[2];
+  const G = m.G; GAME.round = G[0]; GAME.mode = G[1]; GAME.phase = G[2]; GAME.rt = G[3] || G[1]; GAME.final = !!G[4]; GAME.nextRt = G[5] || '';
+  GAME.dabba = m.db ? {x: m.db[0], z: m.db[1], hcid: m.db[2]} : null;
   const w = m.w;
   Object.assign(TR, {phase: PHASES[w[0]] || 'run', station: w[1], speed: w[2], platSide: w[3], platX: w[4], gx: w[6], gz: w[7]});
   TR.khamba = w[5] ? {x: w[5][0], side: w[5][1]} : null; MONSOON.on = !!w[8];
@@ -3313,7 +3499,7 @@ function clientSnap(m, b) {
   if (TODS[w[10]]) LIGHT.tod = TODS[w[10]];
   const pt = OUT.ptrain; if (w[11] !== null) { if (!pt.on) { pt.on = true; } pt.x = w[11]; } else if (pt.on) { pt.on = false; pt.g.visible = false; }
   GAME.slow = w[12];
-  if (w[13]) { GAME.seat = {x: w[13][0], z: w[13][1]}; SEATMK.position.set(GAME.seat.x, 0, GAME.seat.z); SEATMK.visible = GAME.mode === 'seat' && GAME.phase !== 'podium'; } else { GAME.seat = null; SEATMK.visible = false; }
+  if (w[13]) { GAME.seat = {x: w[13][0], z: w[13][1]}; SEATMK.position.set(GAME.seat.x, 0, GAME.seat.z); SEATMK.visible = GAME.rt === 'seat' && GAME.phase !== 'podium'; } else { GAME.seat = null; SEATMK.visible = false; }
   if (TR.station !== NET.station) { if (NET.station < 0) applyLight(Infinity); NET.station = TR.station; drawBoard(STATIONS[TR.station % STATIONS.length]); }
   // characters: create new ones, drop missing ones, copy their state
   const seen = new Set();
@@ -3363,7 +3549,7 @@ function clientEvent(e) {
     case 'F': feed(a[0]); break;
     case 'f': CAM.focus = {x: a[0], z: a[1], t: a[2]}; break;
     case 'Y': if (YOU[a[0]]) YOU[a[0]](...a.slice(1)); break;
-    case 'R': meIntro(a[0] === 1); GAME.result = null; GAME.phase = 'round'; GAME.feed = []; clearPodium(); clearBursts(); $('podium').classList.add('hidden'); $('score').classList.add('hidden'); $('controls').classList.remove('hidden'); HUDK.route = HUDK.chips = ''; setTheme(OUT.theme, true); applyLight(Infinity); break;
+    case 'R': meIntro(a[0] === 1); if (a[2]) GAME.rt = a[2]; GAME.result = null; GAME.phase = 'round'; GAME.feed = []; clearPodium(); clearBursts(); $('podium').classList.add('hidden'); $('score').classList.add('hidden'); $('controls').classList.remove('hidden'); HUDK.route = HUDK.chips = ''; setTheme(OUT.theme, true); applyLight(Infinity); break;
     case 'S': GAME.result = {w: a[0], t: 0}; renderScore(); break;
     case 'P': { GAME.phase = 'podium'; GAME.result = null; GAME.feed = []; clearBursts(); const by = new Map(GAME.roster.map(p => [p.id, p])); podiumVisual(a[0].map(id => by.get(id)).filter(Boolean), false); break; }
   }
@@ -3400,7 +3586,7 @@ function clientFrame(dt, vdt) {
   for (const pk of GAME.pickups) { pk.t += vdt; pk.mesh.position.set(pk.x, 0.45 + Math.sin(pk.t * 4) * 0.08, pk.z); pk.mesh.rotation.y += vdt * 2; }
   for (const p of FX.props) p.g.position.lerp(p.tg, Math.min(1, dt * 14));
   for (const s of REV.shots) { s.m.position.lerp(s.tg, Math.min(1, dt * 16)); s.m.rotation.x += dt * 10; }
-  if (GAME.mode === 'seat' && GAME.seat) { SEATMK.userData.arrow.position.y = 2.1 + Math.sin(T_now * 4) * 0.15; SEATMK.userData.cush.material.opacity = 0.45 + Math.sin(T_now * 6) * 0.25; }
+  if (GAME.rt === 'seat' && GAME.seat) { SEATMK.userData.arrow.position.y = 2.1 + Math.sin(T_now * 4) * 0.15; SEATMK.userData.cush.material.opacity = 0.45 + Math.sin(T_now * 6) * 0.25; }
   if (GAME.result) GAME.result.t += dt;
   clientInput(dt);
   if (performance.now() - NET.lastSnapAt > 6000) clientReconnect();
@@ -3532,14 +3718,14 @@ function enterPreview() {
   previewChar();
 }
 function leavePreview() { if (!GAME.preview) return; GAME.preview = false; camTarget.y = 0.6; CAM.d = 0; if (PREV.ch) { removeChar(PREV.ch); PREV.ch = null; } }
-const MODE_UI = {classic: ['🚪', 'Classic'], seat: ['🪑', 'Seat Wars'], virar: ['🚄', 'Virar Fast'], monsoon: ['🌧️', 'Monsoon']};
+const MODE_UI = {commute: ['🗺️', 'Daily Commute'], classic: ['🚪', 'Classic'], seat: ['🪑', 'Seat Wars'], virar: ['🚄', 'Virar Fast'], monsoon: ['🌧️', 'Monsoon']};
 function renderMenu() {
   const st = stampsOf(PROF.km);
   const I = lvInfo(PROF.km);
   $('mName').textContent = myNameSoft(); $('mTitle').textContent = titleName(PROF.look.title) || RANKS[I.lv - 1];
   $('mKm').style.width = I.pct.toFixed(0) + '%'; $('mStamp').textContent = 'Lv ' + I.lv;
   const U = MODE_UI[GAME.mode] || MODE_UI.classic; $('mModeIc').textContent = U[0]; $('mModeName').textContent = U[1];
-  if (!modeOk(GAME.mode)) GAME.mode = 'classic';
+  if (!modeOk(GAME.mode)) GAME.mode = 'commute';
   const U2 = MODE_UI[GAME.mode]; $('mModeIc').textContent = U2[0]; $('mModeName').textContent = U2[1];
   $('mModeMeta').textContent = careerSeats() + ' players · ' + ({0.45: 'Easy', 0.7: 'Normal', 0.95: 'Hard'}[GAME.skill] || 'Normal') + ' bots';
   kmBadge();
@@ -3639,7 +3825,7 @@ $('bAlmari').onclick = () => openAlmari('wear'); $('bPassB').onclick = () => ope
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 function modeLocks() { document.querySelectorAll('button[data-m]').forEach(b => { const ok = modeOk(b.dataset.m), i = b.querySelector('i'); if (!b.dataset.txt) b.dataset.txt = i.textContent; b.classList.toggle('lock', !ok); i.textContent = ok ? b.dataset.txt : '🔒 Unlocks at Lv ' + MODE_LV[b.dataset.m]; b.classList.toggle('sel', b.dataset.m === GAME.mode); });  const cap = careerSeats.cap(); document.querySelectorAll('.chips button[data-n]').forEach(b => b.classList.toggle('lock', +b.dataset.n > cap)); }
 $('bMode').onclick = () => { modeLocks(); $('modes').classList.remove('hidden'); };
-$('bModeOk').onclick = () => { $('modes').classList.add('hidden'); store.set('dl_match', {mode: GAME.mode, n: GAME.botN, d: GAME.skill}); renderMenu(); };
+$('bModeOk').onclick = () => { $('modes').classList.add('hidden'); store.set('dl_match', {mode: GAME.mode, n: GAME.botN, d: GAME.skill, v: 2}); renderMenu(); };
 $('modes').onclick = e => { if (e.target.id === 'modes') $('bModeOk').onclick(); };
 $('name').addEventListener('input', () => { renderMenu(); if (PREV.ch && PREV.ch.el) { const nm = PREV.ch.el.querySelector('.nm'); if (nm) nm.textContent = myNameSoft(); } }); $('bAlmClose').onclick = closeAlmari;
 document.querySelectorAll('.alm-tabs button').forEach(b => b.onclick = () => { PREV.tab = b.dataset.t; renderAlmari(); });
@@ -3683,7 +3869,7 @@ function tutDummy(x, z) {
 }
 function startTutorial() {
   audioInit(); netLeave(); tutCleanup();
-  TUT.prevMode = GAME.mode; GAME.mode = 'classic'; GAME.tutorial = true;
+  TUT.prevMode = GAME.mode; GAME.mode = 'classic'; GAME.rt = 'classic'; GAME.dabba = null; GAME.tutorial = true;
   GAME.roster = [newPlayer({id: 'me', name: myNameSoft(), isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0;
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
@@ -3804,7 +3990,7 @@ function obTick(dt) {
     const danger = TR.curve || TR.jerk || TR.phase === 'brake' || (GAME.ride && RIDE.pre > 0);
     if (danger && !(GAME.ride && !RIDE.grabOn)) {
       let bd = 1.9; for (const s of STRAPS) { const d = Math.hypot(s.x - tp.x, s.z - tp.z); if (d < bd) { bd = d; strap = s; } }
-    } else {
+    } else if (PUSHOUT.has(GAME.rt)) {
       for (const o of CHARS) {
         if (o === me || o.out || o.removed) continue;
         const op = o.parts.torso.position, dd = nearestDoor(op.x);
@@ -3822,7 +4008,7 @@ const RIDE = {beat: '', t: 0, tries: 0, uncle: null, pal: null, grabOn: false, p
 function rideChar(x, z, name, kind, color, yaw) { return makeChar(x, z, {name, kind, color, pants: 0x4a4a4a, isNpc: true, ctrl: makeCtrl(), power: 0.6, yaw}); }
 function startFirstRide() {
   audioInit(); netLeave(); tutCleanup();
-  RIDE.prevMode = GAME.mode; GAME.mode = 'classic'; GAME.ride = true;
+  RIDE.prevMode = GAME.mode; GAME.mode = 'classic'; GAME.rt = 'classic'; GAME.dabba = null; GAME.ride = true;
   RIDE.nm = ($('name').value || '').trim().slice(0, 12) || pick(['Rahul', 'Priya', 'Aditya', 'Sneha', 'Vikram', 'Neha']);
   GAME.roster = [newPlayer({id: 'me', name: RIDE.nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0;
@@ -3990,12 +4176,19 @@ function updateHUD(dt) {
   setT($('pillSt'), (T.phase === 'stop' ? '🚉 ' : '🚃 Next: ') + nm + (MONSOON.on ? '  🌧' : ''));
   const rk = T.station + T.phase;
   if (HUDK.route !== rk) { HUDK.route = rk; const r = $('route'); r.innerHTML = ''; for (let i = 0; i < 3; i++) { if (i) r.appendChild(document.createElement('s')); const d = document.createElement('i'); if (i === 0) d.className = 'on'; r.appendChild(d); const sp = document.createElement('span'); const sn = STATIONS[(T.station + i) % STATIONS.length]; sp.textContent = sn.length > 9 ? sn.slice(0, 8) + '…' : sn; r.appendChild(sp); } }
-  const ck = GAME.roster.map(p => p.alive ? 1 : 0).join('');
-  if (HUDK.chips !== ck) { HUDK.chips = ck; const c = $('chips'); c.innerHTML = ''; GAME.roster.forEach((p, i) => { const e = document.createElement('span'); e.style.background = '#' + COLORS[i % COLORS.length].toString(16).padStart(6, '0'); e.textContent = p.name[0].toUpperCase(); e.title = p.name; e.className = (p.isMe ? 'me ' : '') + (p.alive ? '' : 'out'); c.appendChild(e); }); }
+  const ck = GAME.roster.map(p => p.off ? 2 : p.alive ? 1 : 0).join('');
+  if (HUDK.chips !== ck) { HUDK.chips = ck; const c = $('chips'); c.innerHTML = ''; GAME.roster.forEach((p, i) => { const e = document.createElement('span'); e.style.background = '#' + COLORS[i % COLORS.length].toString(16).padStart(6, '0'); e.textContent = p.name[0].toUpperCase(); e.title = p.name; e.className = (p.isMe ? 'me ' : '') + (p.off ? 'out off' : p.alive ? '' : 'out'); c.appendChild(e); }); }
   setC(document.body, 'slowmo', GAME.slow > 0 || !!CAM.focus);
   setC(document.body, 'roundover', !!GAME.result);
-  const sh = $('seatHud'); setC(sh, 'hidden', GAME.mode !== 'seat' || GAME.phase === 'podium');
-  if (GAME.mode === 'seat') { const top = [...GAME.roster].sort((a, b) => b.seatT - a.seatT).slice(0, 2).filter(p => p.seatT > 0.05); const t = '🪑 ' + (top.length ? top.map(p => p.name + ' ' + p.seatT.toFixed(0) + '/' + SEAT_WIN + 's').join(' · ') : 'The seat is free!'); if (sh.textContent !== t) sh.textContent = t; }
+  // one line under the route that says what this round is about
+  const sh = $('seatHud'), rt = GAME.rt; let t = '';
+  if (GAME.phase !== 'podium') {
+    if (rt === 'seat') { const top = [...GAME.roster].sort((a, b) => b.seatT - a.seatT).slice(0, 2).filter(p => p.seatT > 0.05); t = '🪑 ' + (top.length ? top.map(p => p.name + ' ' + p.seatT.toFixed(0) + '/' + SEAT_WIN + 's').join(' · ') : 'The seat is free!'); }
+    else if (rt === 'dabba') { const D = GAME.dabba, hc = D && D.hcid ? GAME.roster.find(p => p.ch && p.ch.cid === D.hcid) : null; const top = [...GAME.roster].sort((a, b) => b.seatT - a.seatT)[0]; t = '🍱 ' + (hc ? (hc.isMe ? 'YOU have it! ' : hc.name + ' has it · ') + hc.seatT.toFixed(0) + '/' + DABBA_WIN + 's' : 'The dabba is loose!' + (top && top.seatT > 0.5 ? ' · best ' + top.name + ' ' + top.seatT.toFixed(0) + 's' : '')); }
+    else if (rt === 'stop') { const me = GAME.roster.find(p => p.isMe), n = GAME.roster.filter(p => p.off > 0).length; t = me && me.off ? '🚉 You got off! ' + n + '/' + GAME.roster.length + ' off' : '🚪 Get off on the ' + sideWord(TR.platSide) + (n ? ' · ' + n + ' off' : ''); }
+    else if (GAME.final) t = '🚄 Final round · double points';
+  }
+  setC(sh, 'hidden', !t); if (t && sh.textContent !== t) sh.textContent = t;
   const bn = $('banner');
   if (GAME.banner) { GAME.banner.t -= dt; const btx = kt(GAME.banner.text); if (bn.textContent !== btx) bn.textContent = btx; setC(bn, 'hidden', false); if (GAME.banner.t <= 0) GAME.banner = null; } else setC(bn, 'hidden', true);
   const bg = $('big');
@@ -4180,7 +4373,7 @@ function step() {
   updateProps(dt); updateTiffins(dt); updateHooks(dt);
   if (GAME.tutorial) { tutTick(dt); return; }
   if (GAME.ride) { rideTick(dt); return; }
-  if (!pod) seatUpdate(dt);
+  if (!pod) { seatUpdate(dt); dabbaUpdate(dt); }
   if (!pod) checkOut(dt);
   if (GAME.state === 'play' && !pod) checkRound(dt);
   else if (!GAME.demoWait && GAME.roster.filter(p => p.alive).length <= 1) GAME.demoWait = 2.5;
@@ -4206,7 +4399,7 @@ function frame(now) {
   updateParticles(vdt); updateWaves(vdt);
   if (GAME.demoWait > 0 && GAME.state !== 'play' && !GAME.preview) { GAME.demoWait -= dt; if (GAME.demoWait <= 0) { GAME.demoWait = 0; startDemo(); } }
   for (const ch of CHARS) syncChar(ch, dt);
-  syncWorld(dt);
+  syncWorld(dt); roundVisual(dt);
   updateCamera(dt);
   obTick(dt);
   if (GAME.state === 'play' && !GAME.paused) { updateHUD(dt); updateBursts(vdt); ambient(dt); progTick(); tipTick(dt); }

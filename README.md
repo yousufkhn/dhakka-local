@@ -58,3 +58,16 @@ Phase 3 (2026-11-27): online with friends
 - **Upgrades:** you earn ₹1 per km (`PROF.cash`); spend it in Career on push power, grip and charge speed, 5 levels each (`UPG`, `UPG_COST`). Players from before the career start with half their km as ₹.
 - **Online and tutorial:** everyone plays the classic moves (push, jump, grab, super shove, dropkick, counter) at equal strength; upgrades and new moves are solo only.
 - Menu: profile chip shows your level, "Career" button opens the Career tab (next unlock, upgrades, the 12-level ladder). Locked modes show "Unlocks at Lv N". Debug: `__PROF`, `__CAR`.
+
+## Daily Commute: every round plays differently (2026-11-30)
+- **New default mode, Daily Commute.** A match is 5 rounds with 5 different goals (`GAME.plan`, built by `planMatch()`; the round type is `GAME.rt`, the menu choice stays in `GAME.mode`):
+  1. **Push-out** (the classic round) as a warm-up.
+  2. to 4. **Seat Wars**, **Your Stop** and **Dabba Chase**, shuffled every match (a player's first match uses the order Your Stop, Dabba Chase, Seat Wars).
+  5. **Virar Fast final**: no stops, and every point counts double (`GAME.final`).
+- **Your Stop (`stop`):** the next station (always a big one) and its platform side are announced at the start, and green glows mark the doors. When the train stops, four commuters try to board at those doors. Get past them onto the platform before the train leaves (`STOP_DUR`). The first three off get 5, 3 and 1 points. Falling out before the stop, or out of the wrong side, puts you out. Riders who got off (`ch.safe`) walk down the platform and can't be touched.
+- **Dabba Chase (`dabba`):** a steel tiffin sits in the coach. Walk into it to pick it up and you carry it on your head, moving a little slower. Any shove from a rider makes you drop it, and a grab snatches it (+1 for a snatch). The first to hold it for 12 s in total (`DABBA_WIN`) wins, or whoever held it longest by 55 s.
+- The scoreboard between rounds says what's next. The HUD line under the route says what this round is about. Round chips show ✓ for riders who got off.
+- The old single-type modes (Classic, Seat Wars, Virar Fast, Monsoon) are still in the menu. Players whose saved mode was the old default (Classic) move to Daily Commute once.
+- Online: the host picks Daily Commute in the lobby. Guests get the round type, the next round, the dabba and who got off from the host's snapshots (`m.G`, `m.db`, roster field 12).
+- Bots know every round type: they line up at the right door and shove through it, and they hunt whoever has the dabba or run away with it.
+- Test hook: `window.__PLAN = ['stop', 'dabba', ...]` before a match picks the rounds.
