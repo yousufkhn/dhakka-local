@@ -81,3 +81,12 @@ Phase 3 (2026-11-27): online with friends
 - **Saved:** `PROF.line` = stars per station, best, runs, clears, and the run in progress (so you can leave and continue). km and ₹ are paid per cleared station (25 + 10/star, +60 boss); level-ups show on the map.
 - **Ragdoll feel:** light shoves (power < 6) make you stagger on your feet instead of flopping (`stunPose`), big hits knock you down and you scramble back up near the end of the stun, and you windmill your arms in the air.
 - Online and the old modes are unchanged (opening the friends lobby switches Line Run to Daily Commute, and back when you leave). Test hooks: `window.__LINE`.
+
+### Map as home + polish (2026-12-02, later)
+- **The map is the home screen.** The game opens on the Western line map (`openMenu()` redirects there while the mode is Line Run; `openMenu(true)` shows the old menu). Top bar: ☰ menu (other modes, friends), wardrobe, career (shows your level), settings, tickets, stars.
+- **Living, tappable map:** boats, birds and clouds drift; stations bounce on hover; a locked station shakes; tap the train to hear the horn.
+- **First-time walkthrough** (`lineTour`, saved as `PROF.line.tour`): three taps that show your train, the tickets and BOARD.
+- **Train doors close over the screen** (`doorWipe`) between the map and a ride.
+- **Every ride starts at the platform** (except Your Stop): doors open, whistle, horn, then a jolt as the train pulls out (`TR.phase = 'accel'` with a short hold).
+- **Less text:** a yellow station board (`stBoard`) with one short goal line replaces the big headlines; the result is a small card where the stars pop in one by one (`lineResCard`); twist banners are one or two words.
+- **Bots** have a temper (`PERS`): bully (shoves more), sneak (hunts riders standing near a door), steady (holds on, hits back). All bots hold grudges against whoever just hit them, grab straps harder near a door when the train lurches, and back off for a moment after being knocked about.

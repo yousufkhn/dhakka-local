@@ -510,6 +510,62 @@ body.vet #keys{opacity:.75}
 .lc-run .lc-best{color:#a37a00}
 @media (max-height:520px){ .lc-run{display:none} }
 @media (orientation:portrait){ .lc-run{display:none} }
+
+/* ===== map home buttons ===== */
+.lm-btns{display:flex;gap:6px}
+.lm-btns button{width:40px;height:40px;margin:0;padding:0;font-size:19px;border-radius:12px;background:#fff7e6;position:relative}
+.lm-btns button b{position:absolute;bottom:-6px;right:-6px;background:#e8456b;color:#fff;font-size:10px;border-radius:8px;padding:0 4px;border:2px solid #2a1300;line-height:1.3}
+.lm-btns button b:empty{display:none}
+#settings,#modes{z-index:15}
+/* interactive map */
+.ln-dot{transition:transform .15s;transform-box:fill-box;transform-origin:center}
+.ln-node:hover .ln-dot{transform:scale(1.12)}
+.ln-node.shake{animation:lnsh .35s}
+@keyframes lnsh{25%{translate:-5px 0}75%{translate:5px 0}}
+.boat{animation:boat 7s ease-in-out infinite alternate}
+.boat2{animation-duration:9s;animation-delay:-3s}
+@keyframes boat{from{transform:translate(0,0) rotate(-2deg)}to{transform:translate(38px,4px) rotate(2deg)}}
+.bird{fill:none;stroke:#2a1300aa;stroke-width:2;stroke-linecap:round;animation:bird 14s linear infinite}
+@keyframes bird{from{transform:translate(-120px,30px)}to{transform:translate(1120px,-40px)}}
+.cloud{fill:#ffffff;opacity:.5;animation:cloud 40s linear infinite}
+@keyframes cloud{from{transform:translateX(-260px)}to{transform:translateX(1200px)}}
+#ltrain{cursor:pointer;pointer-events:auto}
+#ltrain.toot{animation:toot .4s}
+@keyframes toot{50%{scale:1.15}}
+.lm-card.pop{animation:lcpop .28s ease-out}
+@keyframes lcpop{from{transform:translateY(8px);opacity:.4}}
+/* yellow station board, the only headline during a ride */
+#stboard{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#stboard.show{transform:translate(-50%,0)}
+.sb-plate{background:#ffd23f;border:4px solid #1a1a1a;box-shadow:0 0 0 3px #ffd23f,0 6px 0 #0008;border-radius:4px;padding:2px 26px 4px;text-align:center;min-width:220px}
+.sb-plate small{display:block;font-size:11px;font-weight:900;letter-spacing:2px;color:#1a1a1a99}
+.sb-plate b{display:block;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:clamp(30px,7vh,46px);letter-spacing:3px;line-height:1;color:#1a1a1a}
+.sb-goal{background:#1a1a1ae0;color:#fff7e6;font-weight:800;font-size:15px;border-radius:999px;padding:3px 14px;white-space:nowrap}
+.sb-goal:empty{display:none}
+/* station result: stars pop one by one */
+#lres{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:8;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;background:#fff7e6;color:#2a1300;border:4px solid #2a1300;border-radius:20px;padding:10px 26px 12px;box-shadow:0 8px 0 #0009;transition:transform .35s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+#lres.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+#lres small{font-weight:900;letter-spacing:2px;font-size:12px;color:#7a1f3d}
+#lres b{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:24px;letter-spacing:1px}
+.lr-stars{display:flex;gap:6px;font-size:46px;line-height:1}
+.lr-stars i{font-style:normal;color:#d8cbb6;transform:scale(.4);transition:transform .25s cubic-bezier(.2,1.8,.4,1),color .15s}
+.lr-stars i.on{color:#ffc400;transform:scale(1);text-shadow:0 3px 0 #a37a00}
+.lr-stars i.dim{transform:scale(.85)}
+#lres.miss .lr-stars{font-size:52px}
+/* train doors close over the screen between the map and a ride */
+#wipe{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex}
+#wipe i{flex:1;background:linear-gradient(90deg,#7a1f3d 0 6%,#5e1730 6% 7%,#7a1f3d 7%);border-top:0;transition:transform .32s cubic-bezier(.6,0,.4,1);position:relative}
+#wipe i::after{content:"";position:absolute;top:22%;bottom:40%;left:22%;right:22%;background:#2a3a4a;border:5px solid #c9c0b0;border-radius:6px}
+#wipe i::before{content:"";position:absolute;left:0;right:0;top:64%;height:7%;background:#ffd23f}
+#wipe .wl{transform:translateX(-101%);border-right:4px solid #2a1300}
+#wipe .wr{transform:translateX(101%);border-left:4px solid #2a1300}
+#wipe.shut .wl,#wipe.shut .wr{transform:none}
+/* first-time map walkthrough */
+#ltour{position:fixed;inset:0;z-index:30}
+.lt-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px #140812b8;border:3px solid #ffd23f;transition:all .35s ease;pointer-events:none}
+.lt-tip{position:absolute;max-width:300px;background:#fff7e6;color:#2a1300;border:3px solid #2a1300;border-radius:14px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.25;box-shadow:0 5px 0 #0008;transition:all .35s ease}
+.lt-tip small{display:block;font-size:11px;color:#7a1f3d;margin-top:4px;letter-spacing:1px}
+@media (prefers-reduced-motion: reduce){ .boat,.bird,.cloud,.nk,.wv,.smoke circle,.ln-pulse,.lm-go{animation:none!important} #wipe i{transition:none} }
 </style>
 </head>
 <body>
@@ -582,8 +638,9 @@ body.vet #keys{opacity:.75}
 
 <div id="lmap" class="hidden">
   <div class="lm-top">
-    <button id="lBack" class="lm-back" aria-label="Back to menu">‹</button>
+    <button id="lBack" class="lm-back" aria-label="Menu: other modes and friends" title="Menu">☰</button>
     <div class="lm-title"><b>WESTERN LINE</b><span>CHURCHGATE → DADAR</span></div>
+    <div class="lm-btns"><button id="lWar" aria-label="Wardrobe" title="Wardrobe">👕</button><button id="lCar" aria-label="Career" title="Career">📈<b id="lLv"></b></button><button id="lSet" aria-label="Settings" title="Settings">⚙️</button></div>
     <div class="lm-stat"><span id="lHearts" title="Tickets left this run"></span><span id="lPerks" class="lm-perks"></span><span id="lStars" class="lm-stars"></span></div>
   </div>
   <div class="lm-mid"><div id="lmapArt" class="lm-art"></div>
@@ -595,6 +652,10 @@ body.vet #keys{opacity:.75}
   <div id="lperk" class="lm-perk hidden"></div>
   <div id="lpanel" class="hidden"></div>
 </div>
+<div id="stboard" class="hidden" aria-live="polite"><div class="sb-plate"><small id="sbNum"></small><b id="sbName"></b></div><div class="sb-goal" id="sbGoal"></div></div>
+<div id="lres" class="hidden"><small id="lrName"></small><div class="lr-stars" id="lrStars"></div><b id="lrTxt"></b></div>
+<div id="wipe" aria-hidden="true"><i class="wl"></i><i class="wr"></i></div>
+<div id="ltour" class="hidden"><div class="lt-hole"></div><div class="lt-tip"><span id="ltTxt"></span><small id="ltStep"></small></div></div>
 <div id="modes" class="overlay hidden">
   <div class="card ticket mcard">
     <div class="tk-top"><span>CHOOSE YOUR TRAIN</span><span>MATCH SETUP</span></div>
@@ -2264,7 +2325,11 @@ function npcUpdate(n, dt) {
 }
 
 // ================= bots =================
+// bots have a temper: BULLY shoves more and holds grudges, SNEAK hunts whoever is standing near a door, STEADY hangs on and hits back
+const PERS = {bully: {agg: 1.4, grudge: 0.6, door: 0.75, hold: 0.8}, sneak: {agg: 1.0, grudge: 0.3, door: 0.4, hold: 1.0}, steady: {agg: 0.8, grudge: 0.85, door: 0.7, hold: 1.4}};
 function botThink(p, dt) {
+  if (!p.pers) p.pers = p.boss ? 'bully' : pick(['bully', 'sneak', 'steady']);
+  const PE = PERS[p.pers];
   const ch = p.ch, c = p.ctrl, tp = ch.parts.torso.position, sk = GAME.skillEff ?? GAME.skill;
   p.think -= dt; c.jump = false;
   const fresh = p.think <= 0;
@@ -2272,16 +2337,20 @@ function botThink(p, dt) {
   if (fresh) {
     p.think = rnd(0.15, 0.35);
     const nearEdge = Math.abs(tp.z) > HW - 0.6 && DOORX.some(d => Math.abs(tp.x - d) < 1.1);
-    p.wantGrab = (danger && Math.random() < sk) || (nearEdge && Math.random() < sk * 0.6);
+    p.wantGrab = (danger && Math.random() < Math.min(1, sk * PE.hold + (nearEdge ? 0.35 : 0))) || (nearEdge && Math.random() < sk * 0.6 * PE.hold);
+    // just got knocked about: back off from the door for a moment instead of charging straight back in
+    if (ch.stun > 0) p.backT = 0.7; 
     if (TR.khamba && Math.abs(tp.z) > HW - 0.1) p.wantGrab = false;
     p.goal = null;
     const wantTicket = (TR.tcWarn > 0 || GAME.npcs.some(n => n.kind === 'tc')) && !ch.ticket;
     for (const pk of GAME.pickups) { const d = Math.hypot(pk.x - tp.x, pk.z - tp.z); if ((pk.type === 'ticket' && wantTicket && d < 9) || (pk.type !== 'ticket' && d < 3.2 && Math.random() < sk)) { p.goal = pk; break; } }
     if (!p.target || p.target.out || p.target.removed || Math.random() < 0.12) {
       let best = null, bd = 1e9;
-      for (const o of CHARS) { if (o === ch || o.out || o.safe) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (o.boss ? 3 : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
+      for (const o of CHARS) { if (o === ch || o.out || o.safe) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (o.boss ? 3 : 1) * (Math.abs(o.parts.torso.position.z) > HW - 0.8 && Math.abs(o.parts.torso.position.x - nearestDoor(o.parts.torso.position.x)) < 1 ? PE.door : 1) * (1 + taken * 0.8); if (d < bd) { bd = d; best = o; } }
       p.target = best;
       if (p.boss) { const mc = CHARS.find(o => o.isMe && !o.out && !o.safe); if (mc && Math.random() < 0.8) p.target = mc; }
+      // a grudge: whoever just shoved you is next
+      const hb = ch.lastHitCh; if (hb && !hb.out && !hb.safe && hb !== ch && T_now - (ch.lastHitT ?? -9) < 3 && Math.random() < PE.grudge) p.target = hb;
     }
     if (!ch.charging) p.chargeTo = canMove(ch, 'bag') && Math.random() < 0.12 + 0.12 * sk ? 1 : rnd(0.3, 0.3 + 0.6 * sk);
     ch.wantHook = false;
@@ -2351,6 +2420,7 @@ function botThink(p, dt) {
     return;
   }
   if (p.goal && !p.goal.taken) { const dx = p.goal.x - tp.x, dz = p.goal.z - tp.z, d = Math.hypot(dx, dz) || 1; c.mx = dx / d; c.mz = dz / d; c.push = false; return; }
+  if (p.backT > 0 && GAME.rt !== 'stop') { p.backT -= dt; if (!ch.stun) { c.mx = -tp.x * 0.05; c.mz = -Math.sign(tp.z) * (Math.abs(tp.z) > 0.4 ? 1 : 0); c.push = false; return; } }
   const t = p.target; if (!t) { c.push = false; return; }
   const op = t.parts.torso.position;
   const dd = nearestDoor(op.x), sz = op.z >= 0 ? 1 : -1;
@@ -2366,7 +2436,7 @@ function botThink(p, dt) {
   }
   else {
     c.mx = ex * 0.25; c.mz = ez * 0.25;
-    c.push = fresh && T_now > 4 && ch.pushCd <= 0 && Math.random() < 0.07 + 0.14 * sk;
+    c.push = fresh && T_now > 4 && ch.pushCd <= 0 && Math.random() < (0.07 + 0.14 * sk) * PE.agg;
     if (fresh && Math.random() < 0.03 * sk) c.grab = true;
     if (fresh && Math.random() < 0.015 * sk && T_now > 5 && canMove(ch, 'kick')) { c.jump = true; p.kickNext = true; }
   }
@@ -2490,7 +2560,7 @@ function trainUpdate(dt) {
     if (T.t >= T.dur && GAME.rt === 'stop' && GAME.state === 'play') { if (!GAME.stopOver) { GAME.stopOver = true; sfx('horn'); } }
     else if (T.t >= T.dur) { T.phase = 'accel'; T.t = 0; T.dur = 1.8; setPlatform(false); sfx('horn'); }
   } else if (T.phase === 'accel') {
-    T.speed = T.t / T.dur; gx -= 4;
+    T.speed = Math.max(0, T.t / T.dur); if (T.t > 0) gx -= 4 * (T.t < 0.5 ? 1.6 : 1);
     if (T.t >= T.dur) { T.phase = 'run'; T.t = 0; T.station++; T.dur = Math.max(6.5, 10 - T.station * 0.3); T.announced = false; T.nextEvt = rnd(3, 5); const ns = STATIONS[T.station % STATIONS.length]; setTheme(THEME_OF[ns] || 'city'); LED.text = 'DHAKKA LOCAL  ›  ' + LIGHT.tod.label.toUpperCase() + '  ›  ' + ns.toUpperCase() + '  ›  '; }
   }
   if ((T.phase === 'run' || T.phase === 'accel') && T.platX !== null) { T.platX -= 22 * T.speed * dt; if (T.platX < -80) T.platX = null; }
@@ -2498,7 +2568,7 @@ function trainUpdate(dt) {
   if (T.jerk) { const j = T.jerk; j.t += dt; if (j.ax === 'x') gx += j.dir * j.mag; else gz += j.dir * j.mag; if (j.t > j.dur) T.jerk = null; }
   // RUSH HOUR: after a minute the train starts swaying hard, side to side, so careful players can't stall a round
   if (!GAME.rushOn && GAME.state === 'play' && !GAME.tutorial && !GAME.ride && PUSHOUT.has(GAME.rt) && GAME.phase === 'round' && !GAME.result && T_now > RUSH_AT) {
-    GAME.rushOn = true; banner('RUSH HOUR! The train is swaying. Hold on!', 2.6); sfx('horn');
+    GAME.rushOn = true; banner('🌀 Rush hour! Hold on!', 2); sfx('horn');
   }
   if (GAME.rushOn && !GAME.result) { const k = Math.min(1, (T_now - RUSH_AT) / 25); gz += Math.sin(T_now * 1.5) * (1.4 + 3.2 * k); gx += Math.sin(T_now * 0.7) * k; }
   if (T.gust) { const g = T.gust; g.t += dt; if (g.t > 0.5) gz += (g.mag || 3) * (g.dir || 1) * Math.sin(Math.PI * Math.min(1, (g.t - 0.5) / 1.1)); if (g.t > 1.6) T.gust = null; }
@@ -3203,7 +3273,7 @@ $('bPlay').onclick = () => {
   if (matchMedia('(pointer:coarse)').matches) goFull(true);
   startRound(); checkRotate();
 };
-$('bQuit').onclick = () => { if (GAME.lineWas) { GAME.mode = 'line'; GAME.lineWas = false; } GAME.paused = false; tutCleanup(); rideCleanup(); netLeave(); document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); document.body.classList.remove('roundover'); GAME.state = 'menu'; clearPodium(); $('podium').classList.add('hidden'); GAME.big = GAME.banner = null; clearBursts(); document.body.classList.remove('slowmo'); $('hud').classList.add('hidden'); $('controls').classList.add('hidden'); $('topbtns').classList.add('hidden'); $('score').classList.add('hidden'); if (window.speechSynthesis) speechSynthesis.cancel(); openMenu(); };
+$('bQuit').onclick = () => { $('lres').classList.add('hidden'); hideStBoard(); GAME.lineLeaving = false; if (GAME.lineWas) { GAME.mode = 'line'; GAME.lineWas = false; } GAME.paused = false; tutCleanup(); rideCleanup(); netLeave(); document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); document.body.classList.remove('roundover'); GAME.state = 'menu'; clearPodium(); $('podium').classList.add('hidden'); GAME.big = GAME.banner = null; clearBursts(); document.body.classList.remove('slowmo'); $('hud').classList.add('hidden'); $('controls').classList.add('hidden'); $('topbtns').classList.add('hidden'); $('score').classList.add('hidden'); if (window.speechSynthesis) speechSynthesis.cancel(); openMenu(); };
 $('bMute').onclick = () => { AU.muted = !AU.muted; $('bMute').textContent = AU.muted ? '🔇 Sound off' : '🔊 Sound on'; audioLevels(); if (AU.muted && window.speechSynthesis) speechSynthesis.cancel(); };
 let rotDismissed = false;
 // fullscreen: a button on every screen, plus automatic on phones when a match starts
@@ -3876,12 +3946,16 @@ function menuFit() {
   if (r.height) m.style.setProperty('--rh', Math.round(r.height) + 'px');
 }
 addEventListener('resize', () => setTimeout(menuFit, 60));
-function openMenu() {
+function openMenu(force) {
+  // the Western line map is home; the old menu is one tap away (☰) for other modes and friends
+  if (!force && GAME.mode === 'line' && !NET.role) { openLineMap(); return; }
+  $('lmap').classList.add('hidden');
   $('menu').classList.remove('hidden'); renderMenu(); menuFit();
   if (!GAME.preview) enterPreview();
   PREV.frame = 'menu';
 }
 function openAlmari(tab) {
+  $('lmap').classList.add('hidden');
   audioInit(); ensureDaily(); if (typeof tab === 'string') PREV.tab = tab;
   $('menu').classList.add('hidden'); $('almari').classList.remove('hidden');
   if (!GAME.preview) enterPreview();
@@ -4310,14 +4384,14 @@ if (!onlineBlocked() && location.protocol === 'https:' && 'serviceWorker' in nav
 // and pick a perk for the rest of the run; miss it and you lose a ticket (❤️). Out of tickets, the run is over.
 // Dadar is the boss: Dadar Dada, a heavy regular who hunts you. Your furthest station and stars per station are saved.
 const LINE = [
-  {n: 'Churchgate', ic: '🏛️', rt: 'classic', tw: 'first', twn: 'First train', goal: 'Stay inside till the last two.', riders: 3, sk: 0.22, tod: 0, par: 45},
-  {n: 'Marine Lines', ic: '🌊', rt: 'classic', tw: 'breeze', twn: 'Sea breeze', goal: 'Wind off the sea blows you to the doors. Hold a strap!', riders: 4, sk: 0.32, tod: 0, par: 45},
-  {n: 'Charni Road', ic: '🍱', rt: 'dabba', tw: 'dabba', twn: 'Chowpatty lunch', goal: 'Grab the dabba and keep it. Top two pass.', riders: 4, sk: 0.38, tod: 1, par: 32},
-  {n: 'Grant Road', ic: '🌧️', rt: 'monsoon', tw: 'leak', twn: 'Leaky roof', goal: 'The floor is soaked. Slide, but stay inside till the last two.', riders: 4, sk: 0.44, tod: 1, par: 45},
-  {n: 'Mumbai Central', ic: '🚉', rt: 'stop', tw: 'stop', twn: 'Your stop', goal: 'Get off on the right side before the train leaves.', riders: 4, sk: 0.5, tod: 2, par: 2.5},
-  {n: 'Mahalaxmi', ic: '🏇', rt: 'seat', tw: 'race', twn: 'Race day seat', goal: 'One free seat on race day. Hold it, top two pass.', riders: 4, sk: 0.55, tod: 2, par: 30},
-  {n: 'Lower Parel', ic: '🏭', rt: 'classic', tw: 'poles', twn: 'Pole alley', goal: 'Signal poles fly past the doors all ride. Stay away from the edge!', riders: 4, sk: 0.6, tod: 3, par: 45},
-  {n: 'Dadar', ic: '👑', rt: 'classic', tw: 'boss', twn: 'BOSS: Dadar Dada', goal: 'Dadar Dada owns this coach. Push him out and stay in!', riders: 4, sk: 0.62, tod: 4, par: 50, boss: true}
+  {n: 'Churchgate', g: '👊 Be one of the last two inside', ic: '🏛️', rt: 'classic', tw: 'first', twn: 'First train', goal: 'Stay inside till the last two.', riders: 3, sk: 0.22, tod: 0, par: 45},
+  {n: 'Marine Lines', g: '🌊 Wind! Hold a strap', ic: '🌊', rt: 'classic', tw: 'breeze', twn: 'Sea breeze', goal: 'Wind off the sea blows you to the doors. Hold a strap!', riders: 4, sk: 0.32, tod: 0, par: 45},
+  {n: 'Charni Road', g: '🍱 Grab the dabba, keep it', ic: '🍱', rt: 'dabba', tw: 'dabba', twn: 'Chowpatty lunch', goal: 'Grab the dabba and keep it. Top two pass.', riders: 4, sk: 0.38, tod: 1, par: 32},
+  {n: 'Grant Road', g: '🌧️ Wet floor. Stay inside', ic: '🌧️', rt: 'monsoon', tw: 'leak', twn: 'Leaky roof', goal: 'The floor is soaked. Slide, but stay inside till the last two.', riders: 4, sk: 0.44, tod: 1, par: 45},
+  {n: 'Mumbai Central', g: '🚪 Get off at the platform', ic: '🚉', rt: 'stop', tw: 'stop', twn: 'Your stop', goal: 'Get off on the right side before the train leaves.', riders: 4, sk: 0.5, tod: 2, par: 2.5},
+  {n: 'Mahalaxmi', g: '🪑 Hold the seat', ic: '🏇', rt: 'seat', tw: 'race', twn: 'Race day seat', goal: 'One free seat on race day. Hold it, top two pass.', riders: 4, sk: 0.55, tod: 2, par: 30},
+  {n: 'Lower Parel', g: '🪧 Dodge the poles', ic: '🏭', rt: 'classic', tw: 'poles', twn: 'Pole alley', goal: 'Signal poles fly past the doors all ride. Stay away from the edge!', riders: 4, sk: 0.6, tod: 3, par: 45},
+  {n: 'Dadar', g: '👑 Push Dada out', ic: '👑', rt: 'classic', tw: 'boss', twn: 'BOSS: Dadar Dada', goal: 'Dadar Dada owns this coach. Push him out and stay in!', riders: 4, sk: 0.62, tod: 4, par: 50, boss: true}
 ];
 const LINE_SOON = ['Matunga Road', 'Mahim', 'Bandra', 'Andheri', 'Borivali', 'Virar'];
 const PERKS = {
@@ -4363,31 +4437,45 @@ function lineRoundSetup() {
   TR.station = si;
   if (S.tw === 'first') TR.nextEvt = 99;
   LIGHT.tod = TODS[S.tod % TODS.length];
+  if (S.rt !== 'stop') {
+    Object.assign(TR, {phase: 'accel', t: -1.8, dur: 2.6, speed: 0, platSide: pick([-1, 1]), platX: 0, announced: false});
+    setPlatform(true, TR.platSide); drawBoard(S.n);
+  }
 }
 function lineIntro() {
-  const S = lineSt(), R = PROF.line.run, sub = S.rt === 'stop' ? 'Doors open on the ' + sideWord(TR.platSide) + '. Get off before the train leaves!' : S.goal;
-  bigText(S.n.toUpperCase() + (S.boss ? '!' : ''), (R.i + 1) + '/' + LINE.length + ' · ' + (S.boss ? '👑 ' : S.ic + ' ') + sub, 3.6);
+  const S = lineSt(), R = PROF.line.run;
+  stBoard(S.boss ? 'DADAR' : S.n.toUpperCase(), 'STATION ' + (R.i + 1) + ' OF ' + LINE.length, S.rt === 'stop' ? '🚪 Get off on the ' + (TR.platSide > 0 ? 'right ⬇' : 'left ⬆') : S.g, 3.4);
+  GAME.big = null;
   const me = GAME.roster.find(p => p.isMe);
   if (me && me.ch && perkN(me.ch, 'chai')) me.ch.speedT = 6 + 2 * (perkN(me.ch, 'chai') - 1);
   const B = GAME.roster.find(p => p.boss);
-  if (B && B.ch) setTimeout(() => { if (B.ch && !B.ch.removed && lineOn()) say(B.ch, pick(['This is MY coach! 👑', 'Dadar is my area!', 'Nobody passes Dadar!']), 2.4); }, 2600);
+  if (B && B.ch) setTimeout(() => { if (B.ch && !B.ch.removed && lineOn()) say(B.ch, pick(['My coach! 👑', 'Dadar is mine!', '😤']), 2.4); }, 2600);
+  if (S.rt !== 'stop') { sfx('whistle'); setTimeout(() => { if (lineOn()) sfx('horn'); }, 1300); }
 }
+let stBoardT = 0;
+function stBoard(name, num, goal, t) {
+  const el = $('stboard'); $('sbName').textContent = name; $('sbNum').textContent = num; $('sbGoal').textContent = goal || '';
+  el.classList.remove('hidden'); requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(stBoardT); stBoardT = setTimeout(() => el.classList.remove('show'), (t || 3) * 1000);
+}
+function hideStBoard() { clearTimeout(stBoardT); $('stboard').classList.remove('show'); $('stboard').classList.add('hidden'); }
 // station twists, every frame while a station round runs
 function lineTick(dt) {
   if (!lineOn() || GAME.result || GAME.phase !== 'round') return;
   const S = lineSt(), W = GAME.lineTw; W.t += dt;
   if (TR.phase === 'stop' && GAME.lineDoorT == null) GAME.lineDoorT = T_now;
   if (W.t < W.next || T_now < 3.5) return;
-  if (S.tw === 'breeze' && TR.phase === 'run') { W.next = W.t + rnd(5, 7); TR.gust = {t: 0, dir: pick([-1, 1]), mag: 5.2}; banner('🌊 Sea wind! Hold a strap!', 1.6); sfx('whoosh'); }
-  else if (S.tw === 'poles' && TR.phase === 'run' && !TR.khamba) { W.next = W.t + rnd(5.5, 7.5); TR.khamba = {x: 30, side: pick([-1, 1]), warned: false}; banner('🪧 Pole coming! Off the door!', 1.8); sfx('horn'); }
-  else if (S.tw === 'boss') { W.next = W.t + rnd(6, 9); const B = GAME.roster.find(p => p.boss && p.alive); if (B && B.ch) say(B.ch, pick(['Come here! 👑', 'Out you go!', 'Ticket dikhao... just kidding, OUT!', 'This is Dadar, boss!']), 1.8); }
+  if (S.tw === 'breeze' && TR.phase === 'run') { W.next = W.t + rnd(5, 7); TR.gust = {t: 0, dir: pick([-1, 1]), mag: 5.2}; banner('🌊 Wind!', 1.3); sfx('whoosh'); }
+  else if (S.tw === 'poles' && TR.phase === 'run' && !TR.khamba) { W.next = W.t + rnd(5.5, 7.5); TR.khamba = {x: 30, side: pick([-1, 1]), warned: false}; banner('🪧 Pole!', 1.4); sfx('horn'); }
+  else if (S.tw === 'boss') { W.next = W.t + rnd(6, 9); const B = GAME.roster.find(p => p.boss && p.alive); if (B && B.ch) say(B.ch, pick(['Come here! 👑', 'Out you go!', '😤', '👑']), 1.6); }
   else W.next = W.t + 5;
+  if (S.tw === 'first') TR.nextEvt = 99;
 }
 // one free rescue per Bappa's Blessing perk
 function lineSave(p) {
   if (!p.isMe || !lineOn() || !(GAME.lineSaves > 0) || GAME.result) return false;
   if (GAME.rt === 'stop' && TR.phase === 'stop') return false;
-  GAME.lineSaves--; banner('🙏 Bappa saved you! Back inside!', 2); return true;
+  GAME.lineSaves--; banner('🙏 Saved!', 1.5); return true;
 }
 // judge my result for this station: 0 = missed, 1-3 stars
 function lineJudge(w) {
@@ -4406,6 +4494,15 @@ function lineJudge(w) {
   }
   return {pass, stars, place};
 }
+function lineResCard(S, J, txt) {
+  GAME.big = null; GAME.banner = null;
+  const el = $('lres'), st = $('lrStars'); st.innerHTML = '';
+  $('lrName').textContent = S.n.toUpperCase() + (J.pass ? ' CLEARED' : ' MISSED');
+  $('lrTxt').textContent = txt; el.classList.toggle('miss', !J.pass);
+  if (J.pass) { for (let k = 0; k < 3; k++) { const i = document.createElement('i'); i.textContent = '★'; st.appendChild(i); if (k < J.stars) setTimeout(() => { i.classList.add('on'); sfx('pickup'); buzz(20); }, 650 + k * 380); else setTimeout(() => i.classList.add('dim'), 650 + k * 380); } setTimeout(() => sfx('levelup'), 700 + J.stars * 380); }
+  else { const i = document.createElement('i'); i.className = 'on'; i.textContent = '🎫'; i.style.color = '#e8456b'; st.appendChild(i); sfx('out'); }
+  el.classList.remove('hidden'); setTimeout(() => el.classList.add('show'), 500);
+}
 function lineRoundOver(w) {
   const J = lineJudge(w), R = PROF.line.run, S = lineSt();
   R.last = J;
@@ -4414,16 +4511,24 @@ function lineRoundOver(w) {
     R.got[R.i] = Math.max(R.got[R.i] || 0, J.stars); R.km += gain;
     PROF.line.stars[R.i] = Math.max(PROF.line.stars[R.i] || 0, J.stars); PROF.line.best = Math.max(PROF.line.best, R.i);
     R.gain = gain; PROF.km += gain; PROF.cash = (PROF.cash || 0) + gain;
-    bigText(S.boss ? 'DADAR CLEARED! 👑' : S.n.toUpperCase() + ' CLEARED!', '★★★'.slice(0, J.stars) + '☆☆☆'.slice(0, 3 - J.stars) + '  ·  +' + gain + ' km', 4.5);
-    sfx('levelup');
+    lineResCard(S, J, '+' + gain + ' km');
   } else {
     R.hearts--; R.gain = 0;
-    bigText(R.hearts > 0 ? 'MISSED ' + S.n.toUpperCase() + '!' : 'RUN OVER!', R.hearts > 0 ? 'You lost a ticket. ' + '❤️'.repeat(R.hearts) + ' left. Try again!' : 'Out of tickets at ' + S.n + '.', 4.5);
+    lineResCard(S, J, R.hearts > 0 ? '❤️'.repeat(R.hearts) + '🖤 · try again' : 'Out of tickets');
   }
   saveProf(true);
 }
 // back to the map after a station: perk pick, train moves up the line, or the run ends
 function lineAfterRound() {
+  if (GAME.lineLeaving) return; GAME.lineLeaving = true;
+  doorWipe(lineAfterRound2);
+}
+function doorWipe(cb) {
+  const w = $('wipe'); w.classList.add('shut'); sfx('clang');
+  setTimeout(() => { try { cb(); } finally { setTimeout(() => w.classList.remove('shut'), 160); } }, 360);
+}
+function lineAfterRound2() {
+  GAME.lineLeaving = false; $('lres').classList.remove('show'); $('lres').classList.add('hidden'); hideStBoard();
   const R = PROF.line.run, J = R.last || {pass: false};
   GAME.paused = false; document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); document.body.classList.remove('roundover', 'slowmo');
   GAME.state = 'menu'; GAME.big = GAME.banner = null; clearBursts(); clearWorld(); GAME.roster = [];
@@ -4503,8 +4608,12 @@ function lineMapSvg() {
     '<rect width="1000" height="560" fill="url(#lsea)"/>' +
     '<path d="M0 0 H1000 V250 Q960 300 900 300 Q850 330 840 380 Q800 470 700 470 Q640 520 520 500 Q420 480 380 500 Q300 540 200 520 Q100 510 40 470 Q0 450 0 420Z" fill="url(#lland)" stroke="#c9a46a" stroke-width="4"/>' +
     '<g fill="#e6cf9c" opacity=".55">' + city + '</g>' +
-    waves + '<g fill="#ffe9a8">' + lights + '</g><text class="ln-area" x="150" y="548">MARINE DRIVE · QUEEN\'S NECKLACE</text><text class="ln-area" x="640" y="548">ARABIAN SEA</text>' +
+    waves + '<g class="boat"><g transform="translate(560 512)"><path d="M0 0 H46 L38 12 H8Z" fill="#c9824a" stroke="#2a1300" stroke-width="2.5"/><path d="M22 0 V-28 L40 -6Z" fill="#fff7e6" stroke="#2a1300" stroke-width="2"/></g></g>' +
+    '<g class="boat boat2"><g transform="translate(800 470)"><path d="M0 0 H36 L30 10 H6Z" fill="#3a7d44" stroke="#2a1300" stroke-width="2.5"/><path d="M17 0 V-22 L31 -5Z" fill="#ffd23f" stroke="#2a1300" stroke-width="2"/></g></g>' +
+    '<path class="bird" d="M100 120 q8 -8 16 0 q8 -8 16 0"/><path class="bird" style="animation-delay:-5s;animation-duration:18s" d="M60 90 q6 -6 12 0 q6 -6 12 0"/>' +
+    '<g fill="#ffe9a8">' + lights + '</g><text class="ln-area" x="150" y="548">MARINE DRIVE · QUEEN\'S NECKLACE</text><text class="ln-area" x="640" y="548">ARABIAN SEA</text>' +
     lm.join('') +
+    '<ellipse class="cloud" cx="0" cy="110" rx="70" ry="16"/><ellipse class="cloud" style="animation-delay:-22s" cx="0" cy="150" rx="50" ry="12"/>' +
     '<path d="' + all + '" fill="none" stroke="#2a1300" stroke-width="15" stroke-linecap="round"/>' +
     '<path d="' + all + '" fill="none" stroke="#8a7a6a" stroke-width="9" stroke-linecap="round"/>' +
     '<path d="' + all + '" fill="none" stroke="#f6e6c2" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>' +
@@ -4519,8 +4628,29 @@ function openLineMap(keep) {
   if (!$('lsvg')) $('lmapArt').innerHTML = lineMapSvg();
   if (!GAME.preview) enterPreview();
   PREV.frame = 'map'; LR.sel = PROF.line.run ? PROF.line.run.i : 0; renderLineMap(); lineStationCard();
+  const tr = $('ltrain'); if (tr && !tr.dataset.on) { tr.dataset.on = 1; tr.addEventListener('click', () => { audioInit(); sfx('horn'); tr.classList.remove('toot'); void tr.getBBox(); tr.classList.add('toot'); }); }
+  if (!PROF.line.tour && !keep) setTimeout(lineTour, 500);
 }
-function closeLineMap() { $('lmap').classList.add('hidden'); hideLinePanels(); openMenu(); }
+// first time on the map: three taps that show the train, the tickets and BOARD
+function lineTour() {
+  if (PROF.line.tour || $('lmap').classList.contains('hidden')) return;
+  const steps = [['#ltrain', 'This is your train. Ride the Western line, one station at a time. 🚃'], ['#lHearts', 'You get 3 tickets. Miss a station and you lose one.'], ['#lGo', 'Every station is a new challenge. Tap BOARD to start!']];
+  const T = $('ltour'), hole = T.querySelector('.lt-hole'), tip = T.querySelector('.lt-tip'); let k = 0;
+  const show = () => {
+    const el = document.querySelector(steps[k][0]); if (!el) return end();
+    const r = el.getBoundingClientRect(), pad = 8, W = innerWidth, H = innerHeight;
+    Object.assign(hole.style, {left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px'});
+    $('ltTxt').textContent = steps[k][1]; $('ltStep').textContent = k < steps.length - 1 ? 'TAP TO CONTINUE · ' + (k + 1) + '/' + steps.length : 'TAP BOARD';
+    const tw = Math.min(300, W - 24), below = r.bottom + 14 + 90 < H;
+    tip.style.left = clamp(r.left + r.width / 2 - tw / 2, 12, W - tw - 12) + 'px'; tip.style.width = tw + 'px';
+    tip.style.top = (below ? r.bottom + 14 : Math.max(12, r.top - 14 - tip.offsetHeight)) + 'px';
+    sfx('ui');
+  };
+  const end = () => { T.classList.add('hidden'); PROF.line.tour = 1; saveProf(true); removeEventListener('resize', show); };
+  T.onclick = e => { if (k === steps.length - 1) { end(); $('lGo').onclick(); return; } k++; show(); };
+  T.classList.remove('hidden'); show(); addEventListener('resize', show);
+}
+function closeLineMap() { $('lmap').classList.add('hidden'); hideLinePanels(); openMenu(true); }
 function hideLinePanels() { $('lperk').classList.add('hidden'); $('lpanel').classList.add('hidden'); }
 function renderLineMap(moveFrom) {
   const R = PROF.line.run, cur = R ? R.i : Math.min(PROF.line.best + 1, LINE.length - 1), P = LMAP_PTS, svg = $('lsvg'); if (!svg) return;
@@ -4533,7 +4663,10 @@ function renderLineMap(moveFrom) {
     const lab = LMAP_LAB[i] > 0 ? 50 : -44, lw = S.n.length * 9.8 + 22;
     n.innerHTML = (isCur ? '<circle class="ln-pulse" r="30"/>' : '') + '<circle class="ln-dot" r="' + (S.boss ? 27 : 22) + '"/><text class="ln-ic" y="8" text-anchor="middle">' + (locked ? '🔒' : S.ic) + '</text>' +
       '<g class="ln-lab" transform="translate(0 ' + lab + ')"><rect x="' + (-lw / 2).toFixed(0) + '" y="-17" width="' + lw.toFixed(0) + '" height="' + (st || done ? 40 : 24) + '" rx="8"/><text y="1" text-anchor="middle">' + S.n.toUpperCase() + '</text>' + (st || done ? '<text class="ln-st" y="18" text-anchor="middle">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</text>' : '') + '</g>';
-    n.addEventListener('click', () => { LR.sel = i; renderLineMap(); lineStationCard(); sfx('ui'); });
+    n.addEventListener('click', () => {
+      if (locked) { n.classList.remove('shake'); void n.getBBox(); n.classList.add('shake'); sfx('tired'); LR.sel = i; lineStationCard(); return; }
+      LR.sel = i; renderLineMap(); lineStationCard(); sfx('ui');
+    });
     g.appendChild(n);
   });
   // the stretch you've travelled this run glows yellow
@@ -4563,7 +4696,8 @@ function renderLineMap(moveFrom) {
 }
 function lineStationCard() {
   const R = PROF.line.run, i = LR.sel, S = LINE[i], cur = R ? R.i : 0, st = PROF.line.stars[i] || 0;
-  const C = $('lcard');
+  const C = $('lcard'); C.classList.remove('pop'); void C.offsetWidth; C.classList.add('pop');
+  $('lLv').textContent = 'Lv ' + careerLv();
   $('lcIc').textContent = S.ic; $('lcNum').textContent = 'STATION ' + (i + 1) + '/' + LINE.length + (S.boss ? ' · BOSS' : '');
   $('lcName').textContent = S.n; $('lcTw').textContent = S.twn; $('lcGoal').textContent = S.goal;
   $('lcStars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st) + (st < 3 ? '  ·  3★: win in ' + (S.rt === 'stop' ? 'the first ' + S.par + ' s of the doors opening' : S.par + ' s') : '  ·  perfect!');
@@ -4613,8 +4747,11 @@ function showLvPop(ups) {
   const ok = add('button', 'lp-go', 'NICE! ✓'); ok.onclick = () => P.classList.add('hidden'); P.append(ok);
   P.classList.remove('hidden'); sfx('levelup'); buzz([40, 40, 90]);
 }
-$('lGo').onclick = () => { if (LR.busy || $('lGo').disabled) return; if (!PROF.line.run) newRun(); lineBoard(); };
+$('lGo').onclick = () => { if (LR.busy || $('lGo').disabled) return; if (!PROF.line.run) newRun(); audioInit(); doorWipe(lineBoard); };
 $('lBack').onclick = () => { if (!PROF.line.run) newRun(); closeLineMap(); };
+$('lWar').onclick = () => { audioInit(); openAlmari('wear'); };
+$('lCar').onclick = () => { audioInit(); openAlmari('career'); };
+$('lSet').onclick = () => openSettings();
 
 // ================= HUD =================
 const v3 = new THREE.Vector3();
@@ -4622,7 +4759,7 @@ const HUDK = {route: '', chips: ''};
 function updateHUD(dt) {
   tbTick();
   const T = TR, nm = STATIONS[T.station % STATIONS.length];
-  setT($('pillSt'), (T.phase === 'stop' ? '🚉 ' : '🚃 Next: ') + nm + (MONSOON.on ? '  🌧' : ''));
+  setT($('pillSt'), (T.phase === 'stop' || T.phase === 'accel' ? '🚉 ' : '🚃 Next: ') + nm + (MONSOON.on ? '  🌧' : ''));
   const rk = T.station + T.phase;
   if (HUDK.route !== rk) { HUDK.route = rk; const r = $('route'); r.innerHTML = ''; for (let i = 0; i < 3; i++) { if (i) r.appendChild(document.createElement('s')); const d = document.createElement('i'); if (i === 0) d.className = 'on'; r.appendChild(d); const sp = document.createElement('span'); const sn = STATIONS[(T.station + i) % STATIONS.length]; sp.textContent = sn.length > 9 ? sn.slice(0, 8) + '…' : sn; r.appendChild(sp); } }
   const ck = GAME.roster.map(p => p.off ? 2 : p.alive ? 1 : 0).join('');
