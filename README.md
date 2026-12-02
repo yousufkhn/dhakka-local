@@ -71,3 +71,13 @@ Phase 3 (2026-11-27): online with friends
 - Online: the host picks Daily Commute in the lobby. Guests get the round type, the next round, the dabba and who got off from the host's snapshots (`m.G`, `m.db`, roster field 12).
 - Bots know every round type: they line up at the right door and shove through it, and they hunt whoever has the dabba or run away with it.
 - Test hook: `window.__PLAN = ['stop', 'dabba', ...]` before a match picks the rounds.
+
+## Line Run: the Western line map (2026-12-02)
+- **New default mode, Line Run.** PLAY opens a map of the Western line, Churchgate to Dadar (8 stations, `LINE`). Your train waits before the next station; tap BOARD to ride it. Later stretches (Bandra, Andheri, Virar) show as "coming soon".
+- **Every station is one round with its own twist:** Churchgate first train (3 riders), Marine Lines sea breeze (gusts toward a door), Charni Road dabba chase, Grant Road leaky roof (wet floor), Mumbai Central your stop, Mahalaxmi race-day seat, Lower Parel pole alley (poles every 6-7 s), Dadar boss.
+- **Pass rules:** push-out rounds: be one of the last two inside; seat/dabba: top two; your stop: get off. Win for 2★, win under par time for 3★ (`par`). Once you are out the station ends at once.
+- **Run:** 3 tickets (❤️). Miss a station, lose one and retry it; no tickets left, the run is over. Clear a station and pick 1 of 3 perks for the rest of the run (`PERKS`: power, kb, grip, charge, speed, chai, bless, ticket; `perkN(ch, k)`).
+- **Boss: Dada 👑 at Dadar.** Heavier (`o.boss`: mass x1.35, takes 70% knockback, shorter stuns), hits 30% harder, knows moves up to counter-shove, hunts you, other bots mostly leave him to you. Push him out while you're still in and you clear the line.
+- **Saved:** `PROF.line` = stars per station, best, runs, clears, and the run in progress (so you can leave and continue). km and ₹ are paid per cleared station (25 + 10/star, +60 boss); level-ups show on the map.
+- **Ragdoll feel:** light shoves (power < 6) make you stagger on your feet instead of flopping (`stunPose`), big hits knock you down and you scramble back up near the end of the stun, and you windmill your arms in the air.
+- Online and the old modes are unchanged (opening the friends lobby switches Line Run to Daily Commute, and back when you leave). Test hooks: `window.__LINE`.
