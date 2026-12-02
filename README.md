@@ -90,3 +90,10 @@ Phase 3 (2026-11-27): online with friends
 - **Every ride starts at the platform** (except Your Stop): doors open, whistle, horn, then a jolt as the train pulls out (`TR.phase = 'accel'` with a short hold).
 - **Less text:** a yellow station board (`stBoard`) with one short goal line replaces the big headlines; the result is a small card where the stars pop in one by one (`lineResCard`); twist banners are one or two words.
 - **Bots** have a temper (`PERS`): bully (shoves more), sneak (hunts riders standing near a door), steady (holds on, hits back). All bots hold grudges against whoever just hit them, grab straps harder near a door when the train lurches, and back off for a moment after being knocked about.
+
+### Fight pass + tougher bots (2026-12-02, evening)
+Measured with bot-only rounds first (`window.__FIGHT` counts shoves, hits and supers). Before: a round lasted about 11 s, throws caused 2 of 3 outs and there was almost no shoving. After: about 25 s rounds with 7 shoves a round and push-outs as the main way out.
+- **Break free** (`struggleTick`, `breakFree`): when someone carries you, mash PUSH or GRAB (or wriggle the stick) to slip out; the carrier stumbles. Bots struggle too, faster the better they are. A grab on a person lasts at most 2.8 s and carrying slows you down.
+- **Throws finish at the door.** In the middle of the coach a throw only tosses someone into the crowd.
+- **Bots end their idling at the coach ends:** they no longer chase the NPC uncle into the end bays, their spot behind a target never sits against an end wall, and they only hold a strap when the train really lurches.
+- **Bots are tougher:** they shove as soon as they are lined up, shove harder and more often when you stand at a door or the train lurches, step aside from a wound-up shove, counter wound-up shoves more often, grab you mainly to finish you at a door, and no more than two of them pile on one rider. Station difficulty climbs from 0.28 at Churchgate to 0.74 at Dadar.
