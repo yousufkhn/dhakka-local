@@ -508,7 +508,7 @@ body.vet #keys{opacity:.75}
 .lc-run h4{margin:2px 0;font-size:11px;letter-spacing:1px;color:#7a1f3d}
 .lc-run p{margin:2px 0}
 .lc-run .lc-best{color:#a37a00}
-@media (max-height:520px){ .lc-run{border:0;margin:0;padding:0} .lc-run h4,.lc-run p{display:none} .lc-yat,.lc-tap{padding:2px 8px;font-size:12px;margin-top:4px;box-shadow:0 2px 0 #2a1300} .lc-yat span{font-size:16px} .lc-rush{margin-top:4px;font-size:12px} .lc-rush button{width:26px;height:26px} }
+@media (max-height:520px){ .lc-run{border:0;margin:0;padding:0} .lc-run h4,.lc-run p{display:none} .lc-yat,.lc-tap,.lc-pow{padding:2px 8px;font-size:12px;margin-top:4px;box-shadow:0 2px 0 #2a1300} .lc-pow em{display:none} .lc-yat span{font-size:16px} .lc-rush{margin-top:4px;font-size:12px} .lc-rush button{width:26px;height:26px} }
 @media (orientation:portrait){ .lc-run{border:0;margin:0;padding:0} .lc-run h4,.lc-run p{display:none} }
 
 /* ===== map home buttons ===== */
@@ -649,6 +649,10 @@ body.vet #keys{opacity:.75}
 .lc-rush button{width:30px;height:30px;margin:0;padding:0;border-radius:8px;font-size:16px}
 .lc-rush b{min-width:74px;text-align:center;color:#c2410c}
 .lc-rush small{font-weight:800;color:#2f7a3a}
+.lc-pow{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:2px 8px;width:100%;margin:0 0 6px;padding:5px 10px;background:#ffe3e3;border:2px solid #2a1300;border-radius:12px;box-shadow:0 3px 0 #2a1300;text-align:left;color:#2a1300}
+.lc-pow span{font-size:18px;grid-row:span 2}.lc-pow b{font-size:15px}.lc-pow em{font-style:normal;font-weight:800;font-size:12px;color:#b3123a;justify-self:end}
+.lc-pow u{grid-column:2/4;height:7px;background:#2a130022;border-radius:4px;overflow:hidden}.lc-pow u i{display:block;height:100%;background:#e8456b;border-radius:4px}
+.lc-pow.ok{background:#e2f7d9}.lc-pow.ok em{color:#2c7a1f}.lc-pow.ok u i{background:#4caf50}
 .lc-yat{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 0;padding:4px 10px;background:#f3dfb4;border:2px solid #2a1300;border-radius:12px;box-shadow:0 3px 0 #2a1300;font-weight:800;font-size:14px;text-align:left}
 .lc-yat span{font-size:22px}.lc-yat i{margin-left:auto;font-style:normal;color:#7a1f3d}
 .ya-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:10px;overflow:auto}
@@ -980,10 +984,11 @@ const TAPRI = [
   ['hook', 'moves', '☂️', 'Umbrella hook', 1, 600, 'Tap GRAB at someone out of reach to hook them in.', 'counter'],
   ['tiffin', 'moves', '🍱', 'Tiffin throw', 1, 850, 'JUMP, then PUSH in the air to throw your tiffin.', 'hook'],
   ['charge', 'moves', '🚄', 'Virar charge', 1, 1200, 'Run straight, then PUSH to ram through a whole line.', 'tiffin'],
-  ['power', 'muscle', '💪', 'Push power', 5, 40, '+8% shove strength per level.'],
+  ['power', 'muscle', '💪', 'Push power', 6, 40, '+10% shove strength per level.'],
   ['chg', 'muscle', '⚡', 'Quick charge', 5, 50, 'Super shove charges 12% faster per level.', 'super'],
   ['thr', 'muscle', '🏋️', 'Throw arm', 4, 70, 'Throws fly 10% further per level.', 'grab'],
   ['gt', 'grip', '🤚', 'Strap grip', 5, 40, 'Hold straps 12% longer per level.'],
+  ['wt', 'grip', '🍔', 'Vada pav belly', 6, 45, 'Hits move you 6% less per level.'],
   ['feet', 'grip', '🧱', 'Rock steady', 1, 400, 'Every hit moves you 20% less.', 'gt'],
   ['grip', 'grip', '🦾', 'Iron grip', 1, 700, 'Big hits rarely knock you off a strap.', 'feet'],
   ['tix', 'grip', '🎫', 'Season ticket', 2, 300, 'Start every run with one more ticket.'],
@@ -1864,7 +1869,7 @@ function hitChar(o, dir, power, by, cause, word) {
   if (GAME.dabba && GAME.dabba.holder && GAME.dabba.holder.ch === o && by && !by.isNpc) dabbaDrop(dir, by);
   // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
   const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
-  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : o.boss ? 0.7 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1) * Math.pow(0.85, perkN(o, 'kb')) * yv(o, 'kb', 1), up = (1.6 + power * 0.28) * k;
+  const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.heavy ? 0.45 : o.boss ? 0.7 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1) * Math.pow(0.85, perkN(o, 'kb')) * yv(o, 'kb', 1) * Math.pow(0.94, upg(o, 'wt')) * Math.max(0.6, 1 - 0.03 * bT(o)), up = (1.6 + power * 0.28) * k;
   if (!o.isNpc) o.dz = Math.min(1, dz + power / 30 * (brace ? 0.5 : 1));
   const humanO = o.isMe || (rosterOf(o) || {}).isRemote, humanBy = by && (by.isMe || (rosterOf(by) || {}).isRemote);
   if (brace) { power *= 0.75; const hp0 = o.parts.torso.position; if (humanO) burst('BRACED!', hp0.x, hp0.y + 0.9, hp0.z, '#6bf178'); }
@@ -1885,6 +1890,7 @@ function hitChar(o, dir, power, by, cause, word) {
 }
 
 const FIGHT = {shoves: 0, hits: 0, supers: 0, superHits: 0}; // test counters (window.__FIGHT)
+function bT(ch) { return ch && ch.isBot && lineOn() ? (GAME.botTier || 0) : 0; }
 function doShove(ch) {
   if (ch.isMe) HINT.push++;
   ch.lastCharge = ch.charge;
@@ -1893,7 +1899,7 @@ function doShove(ch) {
   const range = (1.15 + ch.charge * 0.4 + (bag ? 0.25 : 0)) * (1 + 0.12 * perkN(ch, 'reach'));
   if (!ch.isNpc && !bag) aimAssist(ch, range + 0.45, 0.25);
   const f = facing(ch), tp = ch.parts.torso.position;
-  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.08 * upg(ch, 'power')) * (1 + 0.15 * perkN(ch, 'power')) * (bag ? 0.85 : 1) * (ch.isMe && comboOn('fuse') ? 1.3 : 1) * yv(ch, 'pow', 1) * (ch.isMe && yat() ? 1 + 0.02 * yatMast(PROF.yatri) : 1) * (ch.isMe && careerOn() && albumDone(1) ? 1.05 : 1);
+  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.1 * upg(ch, 'power')) * (1 + 0.15 * perkN(ch, 'power')) * (bag ? 0.85 : 1) * (1 + 0.065 * bT(ch)) * (ch.isMe && comboOn('fuse') ? 1.3 : 1) * yv(ch, 'pow', 1) * (ch.isMe && yat() ? 1 + 0.02 * yatMast(PROF.yatri) : 1) * (ch.isMe && careerOn() && albumDone(1) ? 1.05 : 1);
   let hit = 0, countered = false; const hitSet = new Set();
   for (const o of CHARS) {
     if (o === ch || o.out || o.safe) continue;
@@ -1912,7 +1918,8 @@ function doShove(ch) {
   // a shove that hits recovers fast; a miss makes you stumble forward, so spamming is worse than timing
   const lurch = hit ? 2 : 3.4;
   ch.parts.torso.velocity.x += f.x * lurch; ch.parts.torso.velocity.z += f.z * lurch;
-  ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? 1.1 : (hit ? 0.3 : 0.7));
+  ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? (hit ? 0.8 : 1.05) - 0.35 * (GAME.skillEff ?? GAME.skill) : (hit ? 0.3 : 0.7));
+  if (hit && ch.isBot) { const bp = rosterOf(ch); if (bp) bp.pressT = 1.6; }
   if (!hit && !ch.isNpc && ch.charge > 0.6 && !(ch.isMe && PROF.matches < 5 && !NET.role)) { ch.stun = Math.max(ch.stun, 0.45); say(ch, pick(['Whoa, missed!', 'Miss!', 'Where did he go?!']), 1); }
   if (bag) { MOVES_N.bag = (MOVES_N.bag || 0) + 1; ch.parts.torso.angularVelocity.y += 16; shockwave(tp.x, tp.y - 0.05, tp.z, 1.9, 0xffd23f); if (hit) say(ch, pick(['BAG SWING!', 'Out of my way!', 'Mind the bag!']), 1.2); if (hit >= 1) triedIt(ch, 'bag'); }
   else if (!ch.isNpc || hit) shockwave(tp.x + f.x * 0.55, tp.y - 0.05, tp.z + f.z * 0.55, 0.5 + ch.charge * 0.9, ch.charge > 0.6 ? 0xff5964 : 0xffffff);
@@ -1994,7 +2001,7 @@ function struggleTick(dt) {
     if (v.isBot) r += dt * (0.25 + 0.7 * sk) * (v.boss ? 1.6 : 1);
     else if (v.isNpc) r += dt * 0.45;
     else r += dt * Math.min(1, Math.hypot(c.mx || 0, c.mz || 0)) * 0.3;
-    v.esc += r * (g.boss ? 0.6 : 1) * (v.stun > 0 ? 0.6 : 1) * (1 + 0.15 * perkN(v, 'grip'));
+    v.esc += r * (1 + 0.05 * bT(v)) * (g.boss ? 0.6 : 1) * (v.stun > 0 ? 0.6 : 1) * (1 + 0.15 * perkN(v, 'grip'));
     if (v.esc >= 1) breakFree(v, g);
   }
   for (const ch of CHARS) if (ch.heldBy && (ch.out || !ch.heldBy.grab || ch.heldBy.grab.ch !== ch)) ch.heldBy = null;
@@ -2562,29 +2569,29 @@ function botThink(p, dt) {
   if (!p.pers) p.pers = p.boss ? 'bully' : pick(['bully', 'sneak', 'steady']);
   const PE = PERS[p.pers];
   const ch = p.ch, c = p.ctrl, tp = ch.parts.torso.position, sk = GAME.skillEff ?? GAME.skill;
-  p.think -= dt; c.jump = false;
+  p.think -= dt; c.jump = false; if (p.pressT > 0) p.pressT -= dt;
   const fresh = p.think <= 0;
   // only a real lurch counts: a train standing at the platform, or the calm end of pulling out, is no reason to hang on
   const danger = !!(TR.curve || TR.jerk || (TR.phase === 'brake' && TR.t > 0.3) || (TR.phase === 'accel' && TR.t > 0 && TR.t < 1.4));
   if (fresh) {
-    p.think = rnd(0.15, 0.35);
+    p.think = rnd(0.12, 0.3) * (1.15 - 0.35 * sk) * (p.pressT > 0 ? 0.6 : 1);
     const nearEdge = Math.abs(tp.z) > HW - 0.6 && DOORX.some(d => Math.abs(tp.x - d) < 1.1);
     p.wantGrab = (danger && Math.random() < Math.min(1, sk * PE.hold + (nearEdge ? 0.35 : 0))) || (nearEdge && danger && Math.random() < sk * 0.6 * PE.hold);
     // just got knocked about: back off from the door for a moment instead of charging straight back in
-    if (ch.stun > 0) p.backT = 0.7; 
+    if (ch.stun > 0) p.backT = 0.75 - 0.45 * sk;
     if (TR.khamba && Math.abs(tp.z) > HW - 0.1) p.wantGrab = false;
     p.goal = null;
     const wantTicket = (TR.tcWarn > 0 || GAME.npcs.some(n => n.kind === 'tc')) && !ch.ticket;
     for (const pk of GAME.pickups) { const d = Math.hypot(pk.x - tp.x, pk.z - tp.z); if ((pk.type === 'ticket' && wantTicket && d < 9) || (pk.type !== 'ticket' && d < 3.2 && Math.random() < sk)) { p.goal = pk; break; } }
     if (!p.target || p.target.out || p.target.removed || Math.random() < 0.12) {
       let best = null, bd = 1e9;
-      for (const o of CHARS) { if (o === ch || o.out || o.safe || o.isNpc) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : 1.15) : 1) * (o.boss ? 3 : 1) * (Math.abs(o.parts.torso.position.z) > HW - 0.8 && Math.abs(o.parts.torso.position.x - nearestDoor(o.parts.torso.position.x)) < 1 ? PE.door : 1) * (1 + taken * 0.8 + (taken >= 2 ? 3 : 0)); if (d < bd) { bd = d; best = o; } }
+      for (const o of CHARS) { if (o === ch || o.out || o.safe || o.isNpc) continue; const taken = GAME.roster.filter(q => q !== p && q.alive && q.target === o).length; const d = Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) * (o.isNpc ? 2.6 : 1) * rnd(0.7, 1.3) * (o.isMe ? (PROF.matches === 0 && !NET.role ? 3 : lineOn() && !newbie() ? 1.15 - 0.6 * Math.max(0, sk - 0.4) : 1.15) : 1) * (o.stun > 0 && Math.abs(o.parts.torso.position.z) > HW - 1 ? 1 - 0.5 * sk : 1) * (o.boss ? 3 : 1) * (Math.abs(o.parts.torso.position.z) > HW - 0.8 && Math.abs(o.parts.torso.position.x - nearestDoor(o.parts.torso.position.x)) < 1 ? PE.door : 1) * (1 + taken * 0.8 + (taken >= 2 ? 3 : 0)); if (d < bd) { bd = d; best = o; } }
       p.target = best;
       if (p.boss) { const mc = CHARS.find(o => o.isMe && !o.out && !o.safe); if (mc && Math.random() < 0.8) p.target = mc; }
       // a grudge: whoever just shoved you is next
       const hb = ch.lastHitCh; if (hb && !hb.out && !hb.safe && hb !== ch && T_now - (ch.lastHitT ?? -9) < 3 && Math.random() < PE.grudge) p.target = hb;
     }
-    if (!ch.charging) p.chargeTo = canMove(ch, 'bag') && Math.random() < 0.08 + 0.08 * sk ? 1 : rnd(0.25, 0.3 + 0.45 * sk);
+    if (!ch.charging) p.chargeTo = canMove(ch, 'bag') && Math.random() < 0.08 + 0.1 * sk ? 1 : rnd(0.25, 0.35 + 0.5 * sk);
     ch.wantHook = false;
   }
   c.grab = !!p.wantGrab; c.mx = c.mz = 0;
@@ -2669,26 +2676,30 @@ function botThink(p, dt) {
   const dd = nearestDoor(op.x), sz = op.z >= 0 ? 1 : -1;
   let ex = dd - op.x, ez = sz * (HW + 0.6) - op.z; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
   // stand behind the target on the side away from its door, but never wedged against the end walls
-  const wx = clamp(op.x - ex * 0.85, -HL + 0.7, HL - 0.7), wz = clamp(op.z - ez * 0.85, -HW + 0.35, HW - 0.35);
+  const far = Math.hypot(op.x - tp.x, op.z - tp.z), off = far > 2.4 ? 0.35 : 0.85;
+  const wx = clamp(op.x - ex * off, -HL + 0.7, HL - 0.7), wz = clamp(op.z - ez * off, -HW + 0.35, HW - 0.35);
   const dx = wx - tp.x, dz = wz - tp.z, d = Math.hypot(dx, dz) || 1;
   if (ch.charging) { c.push = ch.charge < Math.min(p.chargeTo, canMove(ch, 'super') ? 1 : 0.18); c.mx = ex * 0.3; c.mz = ez * 0.3; return; }
   // already square behind them and close enough: no need to walk the last bit, shove now
-  const tdx = op.x - tp.x, tdz = op.z - tp.z, tdd = Math.hypot(tdx, tdz) || 1, lined = tdd < 1.15 && (tdx * ex + tdz * ez) / tdd > 0.45;
+  const tdx = op.x - tp.x, tdz = op.z - tp.z, tdd = Math.hypot(tdx, tdz) || 1, tdot = (tdx * ex + tdz * ez) / tdd, lined = tdd < 1.2 && tdot > 0.35, close = tdd < 1.35 && tdot > -0.2;
   const edge = Math.abs(op.z) > HW - 0.75 && Math.abs(op.x - dd) < 1.05, timing = (edge ? 1.9 : 1) * (danger ? 1.5 : 1);
   if (d > 0.35 && !lined) {
     c.mx = dx / d; c.mz = dz / d; c.push = false; if (ch.grab && !danger) c.grab = false;
     // personal space: step around bodies that are not the target instead of piling into them
     for (const o of CHARS) { if (o === ch || o === t || o.out) continue; const ox = tp.x - o.parts.torso.position.x, oz = tp.z - o.parts.torso.position.z, od = Math.hypot(ox, oz); if (od < 0.95 && od > 0.01) { c.mx += ox / od * (0.95 - od) * 1.6; c.mz += oz / od * (0.95 - od) * 1.6; } }
     const m = Math.hypot(c.mx, c.mz); if (m > 1) { c.mx /= m; c.mz /= m; }
+    if (close && fresh && T_now > 1.5 && ch.pushCd <= 0 && !ch.tired && Math.random() < (0.02 + 0.3 * sk * sk) * PE.agg * (p.pressT > 0 ? 1.6 : 1)) { c.push = true; ch.yaw = Math.atan2(tdx, tdz); }
   }
   else {
-    c.mx = ex * 0.25; c.mz = ez * 0.25;
+    // up close: keep shuffling (a still bot is a dull bot) and shove at the right moment
+    const sw = Math.sin(T_now * 3.1 + (p.seed ?? (p.seed = rnd(0, 6)))) * 0.35;
+    c.mx = ex * 0.25 - ez * sw; c.mz = ez * 0.25 + ex * sw;
     if (ch.grab && !danger) c.grab = false;
-    c.push = fresh && T_now > 3 && ch.pushCd <= 0 && !ch.tired && Math.random() < (0.11 + 0.2 * sk) * PE.agg * timing;
+    c.push = fresh && T_now > 1.5 && ch.pushCd <= 0 && !ch.tired && Math.random() < (0.05 + 0.55 * sk * sk) * PE.agg * timing * (p.pressT > 0 ? 1.4 : 1);
     if (c.push) { ch.yaw = Math.atan2(tdx, tdz); if (edge) p.chargeTo = Math.max(p.chargeTo, 0.45 + 0.3 * sk); }
     // grabbing someone is for finishing them at the door, not for the middle of the coach
-    if (fresh && !c.push && T_now > 6 && tdd < 1 && Math.random() < (edge ? 0.09 : 0.012) * sk) c.grab = true;
-    if (fresh && Math.random() < 0.015 * sk && T_now > 5 && canMove(ch, 'kick')) { c.jump = true; p.kickNext = true; }
+    if (fresh && !c.push && T_now > 4 && tdd < 1 && canMove(ch, 'grab') && Math.random() < (edge ? 0.2 : 0.015) * sk) c.grab = true;
+    if (fresh && Math.random() < 0.03 * sk && T_now > 4 && canMove(ch, 'kick')) { c.jump = true; p.kickNext = true; }
   }
   if (p.kickNext && !ch.grounded && ch.jumpT < 0.15 && ch.pushCd <= 0) { c.push = true; p.kickNext = false; }
   // career bots pick up your moves: a hook when you're just out of reach, a tiffin when you're far away
@@ -2913,7 +2924,8 @@ function checkOut(dt) {
     if (tp.y < -0.5) { eliminate(p); continue; }
     const outside = Math.abs(tp.z) > HW + 0.4 || Math.abs(tp.x) > HL + 0.5;
     if (outside && !(o.grab && o.grab.type === 'pole')) o.outT += dt; else o.outT = Math.max(0, o.outT - dt * 2);
-    if (o.outT > 0.9) eliminate(p);
+    if (o.outT > 0.9) { eliminate(p); continue; }
+    unstickTick(p, o, dt);
   }
   for (const o of [...CHARS]) if (o.out && T_now - o.outAt > 3.5) removeChar(o);
   for (const n of GAME.npcs) if (n.dead && !n.ch.removed) removeChar(n.ch);
@@ -4393,6 +4405,48 @@ function obRound() {
 }
 // your very first round: you can't be the first one out. Someone on the platform shoves you back in.
 function obShield() { return GAME.state === 'play' && !NET.role && !GAME.tutorial && PROF.matches === 0 && GAME.round === 1 && (GAME.mode !== 'line' || !PROF.line.run || PROF.line.run.i === 0) && GAME.roster.every(q => q.alive); }
+// STUCK GUARD: nobody stays wedged in a wall, perched on a ledge or pinned in a pile forever.
+// 1) torso inside a side/end wall (thin walls let a hard hit tunnel in): slide back inside at once
+// 2) no real progress for a while (trying to move, lying down or up on a ledge): a hop toward the middle, then a gentle reset
+function shiftChar(ch, dx, dy, dz) { for (const b of ch.list) { b.position.x += dx; b.position.y += dy; b.position.z += dz; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); } }
+function unstickTick(p, o, dt) {
+  if (o.safe || p.off || GAME.state !== 'play' || GAME.result) { o.wedgeT = 0; o.stk = null; return; }
+  const tp = o.parts.torso.position, az = Math.abs(tp.z), ax = Math.abs(tp.x);
+  const atDoor = DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF - 0.06), fresh = T_now - (o.ejectT ?? -9) < 1;
+  // inside the wall slab -> back in; just outside it (standing on the platform against the coach) -> you got off, step away
+  const sideIn = az > HW - 0.05 && az < HW + 0.14, sideOut = az >= HW + 0.14 && az < HW + 0.4, endIn = ax > HL - 0.05 && ax < HL + 0.14, endOut = ax >= HL + 0.14 && ax < HL + 0.5;
+  const inWall = tp.y > 0.2 && !fresh && (((sideIn || sideOut) && !atDoor) || endIn || endOut);
+  o.wedgeT = inWall && !(o.grab && o.grab.type === 'pole') ? (o.wedgeT || 0) + dt : 0;
+  if (o.wedgeT > 0.35) {
+    o.wedgeT = 0; releaseGrab(o); for (const x of CHARS) if (x.grab && x.grab.ch === o) releaseGrab(x);
+    // standing outside against the coach means you already left the train: you're out (or, on your stop, off)
+    if ((endOut || sideOut) && !endIn && !(sideIn)) {
+      if (GAME.rt === 'stop' && sideOut) shiftChar(o, 0, 0, Math.sign(tp.z) * (HW + 1.05) - tp.z); else o.outT = 1;
+      o.stk = null; GAME.unwedged = (GAME.unwedged || 0) + 1; return;
+    }
+    const tx = clamp(tp.x, -HL + 0.45, HL - 0.45), tz = Math.sign(tp.z) * Math.min(az, HW - 0.4);
+    shiftChar(o, tx - tp.x, Math.max(0, 1.1 - tp.y), tz - tp.z); o.stun = Math.max(o.stun, 0.25); o.outT = 0;
+    puff(tx, 0.7, tz, 5, 0xfff3d6, 1.4); o.stk = null; GAME.unwedged = (GAME.unwedged || 0) + 1; return;
+  }
+  // progress check: did the torso get anywhere in the last few seconds?
+  if (!o.stk || Math.hypot(tp.x - o.stk.x, tp.z - o.stk.z) > 0.3 || Math.abs(tp.y - o.stk.y) > 0.35) { o.stk = {x: tp.x, y: tp.y, z: tp.z, t: T_now, hop: 0}; return; }
+  const c = o.ctrl || {}, wants = Math.hypot(c.mx || 0, c.mz || 0) > 0.3, lying = tp.y < 0.72, high = tp.y > 1.45 && !o.grab;
+  const nearEdge = az > HW - 0.55 || ax > HL - 0.6;
+  if (!(wants || lying || high) || (o.grab && o.grab.type !== 'ch' && !lying) || o.heldBy) return;
+  const dt0 = T_now - o.stk.t;
+  if (o.stk.hop === 0 && dt0 > (nearEdge || high ? 1.2 : 1.8)) {
+    o.stk.hop = 1; const mx = -tp.x, mz = -tp.z, m = Math.hypot(mx, mz) || 1;
+    for (const b of o.list) { b.velocity.x += mx / m * 2.2; b.velocity.z += mz / m * 2.2; b.velocity.y = Math.max(b.velocity.y, 5.5); }
+    o.stun = 0;
+  } else if (dt0 > (lying ? 3.2 : 3.6)) {
+    // still stuck: put them back on their feet on the nearest clear spot, a little toward the middle
+    let tx = clamp(tp.x * 0.85, -HL + 0.8, HL - 0.8), tz = clamp(tp.z * 0.5, -HW + 0.7, HW - 0.7);
+    for (let i = 0; i < 6; i++) { if (!CHARS.some(x => x !== o && !x.out && Math.hypot(x.parts.torso.position.x - tx, x.parts.torso.position.z - tz) < 0.6)) break; tx = clamp(tx + rnd(-0.9, 0.9), -HL + 0.8, HL - 0.8); tz = clamp(tz + rnd(-0.6, 0.6), -HW + 0.7, HW - 0.7); }
+    releaseGrab(o); for (const x of CHARS) if (x.grab && x.grab.ch === o) releaseGrab(x);
+    shiftChar(o, tx - tp.x, 1.12 - tp.y, tz - tp.z); o.stun = 0; o.outT = 0;
+    puff(tx, 0.7, tz, 6, 0xfff3d6, 1.6); o.stk = null; GAME.unstuck = (GAME.unstuck || 0) + 1;
+  }
+}
 function rescueMe(ch) {
   const tp = ch.parts.torso.position, tx = clamp(tp.x, -5.5, 5.5), tz = 0;
   releaseGrab(ch); for (const x of CHARS) if (x.grab && x.grab.ch === ch) releaseGrab(x);
@@ -4772,10 +4826,19 @@ function totalStars() { return PROF.lines.reduce((a, o) => a + o.stars.reduce((x
 function lineOn() { return GAME.mode === 'line' && GAME.state === 'play' && !NET.role && !GAME.tutorial && !GAME.ride && !!PROF.line.run; }
 function perkN(ch, k) { if (!ch || !ch.isMe || !lineOn()) return 0; let n = 0; for (const x of PROF.line.run.perks) if (x === k) n++; return n; }
 function lineSt() { return LINE[PROF.line.run ? PROF.line.run.i : 0]; }
+// RIDER POWER: one number for how strong you are (combat upgrades + moves) and how strong a station's bots are.
+const POW_KEYS = ['power', 'gt', 'wt', 'chg', 'thr', 'grab', 'super', 'kick', 'bag', 'counter', 'hook', 'tiffin', 'charge', 'feet', 'grip'];
+function myPow() { return POW_KEYS.reduce((a, k) => a + tapLv(k), 0); }
+function stTier(i) { const R = PROF.line.run, k = PROF.line.k || 0; return (k === 0 ? 0 : 7) + (i ?? (R ? R.i : 0)) + ((R && R.rush) || 0); }
+function stNeed(i) { return Math.round(stTier(i) * 1.6); }
+// hidden helping hand: every miss eases the bots a little for the next tries, wins take it back slowly
+function ddaEase() { return clamp(PROF.dda || 0, 0, 6); }
+function botTier() { if (!lineOn()) return 0; const gap = Math.max(0, stNeed() - myPow()); return Math.max(0, stTier() - ddaEase() * 0.9) * (gap > 0 ? 1 : 0.85); }
 function newbie() { const R = PROF.line.run; return !!R && (R.k || 0) === 0 && R.i < 3 && PROF.line.runs <= 3; }
 function lineSkill() { const S = lineSt(), d = GAME.skill / 0.7, R = PROF.line.run; let s = S.sk * (0.85 + 0.15 * d) + (LS().clears > 0 ? 0.06 : 0) + 0.05 * ((R && R.rush) || 0); if (PROF.matches === 0) s = Math.min(s, 0.3 + S.sk * 0.3);
   if (newbie()) s *= 0.75;
-  if (R && R.miss) s -= 0.08 * (R.miss[R.i] || 0); return clamp(s, 0.18, 0.95); }
+  if (R && R.miss) s -= 0.08 * (R.miss[R.i] || 0);
+  s -= 0.045 * ddaEase(); return clamp(s, 0.18, 0.95); }
 function newRun() {
   const R = PROF.line.run = {i: 0, k: PROF.line.k || 0, rush: 0, hearts: 3 + tapLv('tix') + (albumDone(2) ? 1 : 0), perks: [], got: [], km: 0, coins: 0, outs: 0, rr: tapLv('rr'), cash0: PROF.cash};
   // Head start (Tapri): a free common perk to begin with
@@ -4802,7 +4865,7 @@ function lineBoard() {
 // called from startRound once the train is set up
 function lineRoundSetup() {
   const S = lineSt(), R = PROF.line.run;
-  GAME.skillEff = GAME.tryIt ? Math.min(lineSkill(), 0.25) : lineSkill();
+  GAME.skillEff = GAME.tryIt ? Math.min(lineSkill(), 0.25) : lineSkill(); GAME.botTier = GAME.tryIt ? 0 : botTier();
   GAME.lineEndT = 0; GAME.lineSaves = perkN({isMe: true}, 'bless') + perkN({isMe: true}, 'vip') + (newbie() ? 1 : 0); GAME.bossBeat = false; GAME.lineDoorT = null; GAME.lineTw = {t: 0, next: S.tw === 'poles' ? 4 : 5};
   const si = STATIONS.indexOf(S.n);
   TR.station = si;
@@ -4886,12 +4949,14 @@ function lineRoundOver(w) {
     R.got[R.i] = Math.max(R.got[R.i] || 0, J.stars); R.km += gain;
     LS().stars[R.i] = Math.max(LS().stars[R.i] || 0, J.stars); LS().best = Math.max(LS().best, R.i);
     R.gain = gain; PROF.km += 25 + 10 * J.stars; addCoins(gain);
+    PROF.dda = Math.max(0, (PROF.dda || 0) - (J.stars >= 3 ? 1 : J.stars === 2 ? 0.6 : 0.35));
     { const yk = PROF.yatri || 'me'; PROF.ym = PROF.ym || {}; PROF.ym[yk] = (PROF.ym[yk] || 0) + 1; }
     if (S.boss || Math.random() < 0.22) { R.stk = R.stk || []; R.stk.push(dropSticker()); }
     idleStart();
     lineResCard(S, J, '+' + gain + ' 🪙');
   } else {
     R.hearts--; R.gain = 0; R.miss = R.miss || {}; R.miss[R.i] = (R.miss[R.i] || 0) + 1;
+    PROF.dda = Math.min(6, (PROF.dda || 0) + (myPow() < stNeed() ? 0.8 : 1.1));
     lineResCard(S, J, R.hearts > 0 ? '❤️'.repeat(R.hearts) + '🖤 · try again' : 'Out of tickets');
   }
   saveProf(true);
@@ -5142,6 +5207,12 @@ function lineStationCard() {
       pl.onclick = () => { if ((R.rush || 0) >= top) { mapToast('Clear Rush ' + top + ' to open the next one'); sfx('tired'); return; } R.rush = (R.rush || 0) + 1; saveProf(); sfx('ui'); lineStationCard(); };
       rr.append(mi, lab, pl, bon); E.append(rr);
     }
+  }
+  if (stNeed(i) > 0) { // rider power: yours against what this station's bots bring
+    const need = stNeed(i), mine = myPow(), ok = mine >= need, pw = add('button', 'lc-pow' + (ok ? ' ok' : ''));
+    const bar = add('i'); bar.style.width = Math.min(100, need ? mine / need * 100 : 100) + '%';
+    pw.append(add('span', '', '💪'), add('b', '', mine + ' / ' + need), add('em', '', ok ? 'strong enough' : 'bots are stronger'), add('u', ''));
+    pw.lastChild.append(bar); pw.onclick = () => openTapri(); E.prepend(pw);
   }
   const ready = tapReady();
   if (ready) { const tb = add('button', 'lc-tap', '☕ Tapri · ' + ready + ' ready'); tb.onclick = () => openTapri(); E.append(tb); }
