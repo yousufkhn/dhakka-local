@@ -692,44 +692,140 @@ body.vet #keys{opacity:.75}
 @media (max-width:600px) and (orientation:portrait){ .lm-goals{max-width:70%} }
 @media (prefers-reduced-motion: reduce){ .plane{animation:none} .boat,.bird,.cloud,.nk,.wv,.smoke circle,.ln-pulse,.lm-go{animation:none!important} #wipe i{transition:none} }
 
-/* ===== home screen polish: glossy chunky buttons, title ribbon, side dock, shiny BOARD ===== */
-#lmap{background:radial-gradient(130% 95% at 50% -10%,#3b4fa8 0%,#1d2a6b 42%,#130c35 100%)}
-#lmap::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,#ffffff07 0 16px,transparent 16px 32px)}
+/* ===== HOME (the line map is the main menu): one clean system ===== */
+#lmap{--ink:#1b0b00;--cream:#fffaf0;--cream2:#f6e7c6;--pink:#e8456b;--gold:#ffc61a;background:radial-gradient(130% 100% at 50% -20%,#3c56b8 0%,#1d2b70 45%,#120c35 100%);gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#lmap::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 110%,#e8456b22,transparent 40%),radial-gradient(circle at 90% 0%,#ffc61a14,transparent 35%)}
 #lmap>.lm-top,#lmap>.lm-mid{position:relative;z-index:1}
-.lm-top{gap:8px}
-.lm-back,.lm-arr,.lm-dock button,.lm-me{background:linear-gradient(#fffdf6,#f1d9a6);color:#2a1300;border:3px solid #1b0b00;box-shadow:0 4px 0 #1b0b00,inset 0 -3px 0 #0000001c,inset 0 2px 0 #fff}
-.lm-back{border-radius:50%;font-size:24px}
-.lm-me{display:flex;align-items:center;gap:7px;width:auto;margin:0;padding:3px 12px 3px 3px;border-radius:999px;text-align:left;line-height:1.05;flex:0 0 auto}
-.lm-me>span{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffb21a 70%);border:2px solid #1b0b00;display:grid;place-items:center;font-size:21px}
-.lm-me b{display:block;font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lm-me i{font-style:normal;font-size:13px;font-weight:900;color:#b3123a}.lm-me em{font-style:normal}
-.lm-ribbon{display:flex;align-items:center;gap:6px;padding:3px 6px;background:linear-gradient(#f0587c,#b3123a);border:3px solid #1b0b00;border-radius:16px;box-shadow:0 4px 0 #1b0b00,inset 0 2px 0 #ffffff60;flex:0 1 auto;min-width:0}
-.lm-ribbon .lm-title{padding:0 4px;min-width:0}
-.lm-ribbon .lm-title b{color:#ffe14d;text-shadow:2px 2px 0 #1b0b00;font-size:26px;white-space:nowrap}
-.lm-ribbon .lm-title span{color:#fff;white-space:nowrap}
-.lm-ribbon .lm-arr{width:28px;height:34px;border-radius:10px;font-size:14px}
-.lm-stat>span{background:linear-gradient(#45285a,#1f1030);border:3px solid #1b0b00;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #1b0b00,inset 0 2px 0 #ffffff26;color:#fff7e6}
-.lm-art svg{border:3px solid #1b0b00;border-radius:20px;box-shadow:0 6px 0 #1b0b00,0 14px 34px #0007}
-.lm-dock{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:9px;z-index:3}
-.lm-dock button{position:relative;width:64px;height:58px;margin:0;padding:3px 0 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.lm-dock button span{font-size:25px;line-height:1.05;filter:drop-shadow(0 2px 0 #0003)}
-.lm-dock button small{font-size:9.5px;font-weight:900;letter-spacing:.4px}
+#lmap button{font-family:inherit}
+.lm-top{display:flex;align-items:center;gap:10px;padding-right:52px;min-height:50px}
+.lm-me{display:flex;align-items:center;gap:8px;width:auto;margin:0;padding:4px 14px 4px 4px;border-radius:999px;background:var(--cream);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);text-align:left;line-height:1.05;flex:0 0 auto}
+.lm-me>span{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffb21a 72%);border:2px solid var(--ink);display:grid;place-items:center;font-size:22px}
+.lm-me b{display:block;font-size:14px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm-me i{font-style:normal;font-size:13px;font-weight:900;color:var(--pink)}.lm-me em{font-style:normal}
+.lm-ribbon{margin:0 auto;display:flex;align-items:center;gap:4px;padding:4px;background:linear-gradient(#f0587c,#c21844);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #ffffff55;min-width:0}
+.lm-ribbon .lm-title{align-items:center;padding:0 10px;min-width:0;text-shadow:none}
+.lm-ribbon .lm-title b{color:#fff;-webkit-text-stroke:0;text-shadow:0 3px 0 #7a0a28;font-size:26px;letter-spacing:2px;white-space:nowrap}
+.lm-ribbon .lm-title span{color:#ffe3ea;font-size:11px;letter-spacing:1.5px;white-space:nowrap}
+.lm-ribbon .lm-arr{width:30px;height:38px;border-radius:12px;background:#ffffff26;border:0;box-shadow:none;color:#fff;font-size:15px}
+.lm-ribbon .lm-arr.new{background:var(--gold);color:var(--ink)}
+.lm-stat{margin-left:0;gap:8px;flex-wrap:nowrap}
+.lm-stat>span{background:#0d0826b3;border:2px solid #ffffff2e;border-radius:999px;padding:5px 14px;box-shadow:none;color:#fff;font-size:16px;font-weight:900}
+.lm-stat .lm-coins{color:#ffd84d!important}.lm-stat .lm-stars{color:#ffd84d!important}
+.lm-mid{gap:12px}
+.lm-artw{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex}
+.lm-art svg{border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink),0 18px 40px #0008}
+/* side dock: secondary stuff, quiet until it has news */
+.lm-dock{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:10px;z-index:3}
+.lm-dock button{position:relative;width:60px;height:60px;margin:0;padding:4px 0 0;border-radius:18px;background:var(--cream);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lm-dock button span{font-size:24px;line-height:1.05}
+.lm-dock button small{font-size:9px;font-weight:900;letter-spacing:.5px;margin-top:1px}
 .lm-dock button.tap{background:linear-gradient(#ffe66b,#ffb21a)}
-.lm-dock button b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;background:linear-gradient(#ff6b8b,#d61a4a);color:#fff;font-size:12px;border-radius:11px;border:2px solid #1b0b00;line-height:18px;padding:0 4px;animation:badgeBob 1.5s ease-in-out infinite}
+.lm-dock #lMoreB span{font-size:26px;font-weight:900;line-height:.8}
+.lm-dock button b{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;background:var(--pink);color:#fff;font-size:12px;border-radius:11px;border:2px solid var(--ink);line-height:18px;padding:0 5px;animation:badgeBob 1.5s ease-in-out infinite}
 .lm-dock button b:empty{display:none}
 @keyframes badgeBob{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
-.lm-card{background:linear-gradient(#fffbf2,#f5e3bd);border:3px solid #1b0b00;border-radius:20px;box-shadow:0 6px 0 #1b0b00,0 14px 34px #0007;overflow:hidden}
-.lm-card::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(90deg,#e8456b 0 18px,#ffd23f 18px 36px)}
-.lm-card.boss::before{background:repeating-linear-gradient(90deg,#1b0b00 0 18px,#e8456b 18px 36px)}
-.lm-go{background:linear-gradient(#fff07a,#ffc61a 55%,#f39c00);border:3px solid #1b0b00;box-shadow:0 6px 0 #1b0b00,inset 0 3px 0 #fffb,inset 0 -5px 0 #0000001f;position:relative;overflow:hidden;border-radius:18px}
+/* today's goals: one tidy card */
+.lm-goals{left:14px;bottom:14px;gap:0;max-width:260px;background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:6px 10px 8px;pointer-events:auto}
+.lm-goals::before{content:"TODAY'S GOALS";font-size:10px;font-weight:900;letter-spacing:1px;color:var(--pink);margin-bottom:2px}
+.lm-goals .lg-r{background:none;border:0;border-radius:0;color:var(--ink);padding:3px 0;font-size:12px}
+.lm-goals .lg-r+.lg-r{border-top:1px dashed #1b0b0026}
+.lm-goals .lg-r i{background:#1b0b0018}.lm-goals .lg-r u{background:var(--gold)}
+.lm-goals .lg-r s{color:#b3123a}
+/* station card: the progression, front and centre */
+#lmap .lm-card{flex:0 0 clamp(250px,27vw,320px);display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;position:relative;background:var(--cream);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink),0 18px 40px #0008;padding:14px 14px 14px;overflow:hidden}
+#lmap .lm-card::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--pink) 0 16px,var(--gold) 16px 32px)}
+#lmap .lm-card.boss{background:#fff0f3}
+#lmap .lm-card.boss::before{background:repeating-linear-gradient(90deg,var(--ink) 0 16px,var(--pink) 16px 32px)}
+.sc-head{display:flex;align-items:center;gap:10px;margin-top:2px}
+.sc-ic{flex:0 0 auto;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:radial-gradient(circle at 35% 30%,#fff,#ffe3b0 75%);border:3px solid var(--ink)}
+.lm-card.boss .sc-ic{background:radial-gradient(circle at 35% 30%,#fff,#ffb3c2 75%)}
+.sc-t{display:flex;flex-direction:column;min-width:0;line-height:1}
+.sc-t small{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#8a6a4a}
+.lm-card.boss .sc-t small{color:var(--pink)}
+.sc-t b{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:30px;letter-spacing:1px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-tag{align-self:flex-start;background:var(--ink);color:#fff;font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px;letter-spacing:.3px}
+.lm-card.boss .sc-tag{background:var(--pink)}
+.sc-goal{margin:0;font-size:14px;font-weight:700;line-height:1.3;color:#4a3320}
+.sc-stars{display:flex;align-items:center;gap:2px}
+.sc-stars i{font-style:normal;font-size:24px;line-height:1;color:#e4d3b0;-webkit-text-stroke:1.5px #c9b48d}
+.sc-stars i.on{color:var(--gold);-webkit-text-stroke:1.5px #a36b00}
+.sc-stars small{margin-left:8px;font-size:12px;font-weight:800;color:#8a6a4a}
+.sc-run{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.sc-pow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 8px;width:100%;margin:0;padding:7px 12px;background:#fff;border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);color:var(--ink);text-align:left}
+.sc-pow span{font-size:20px;grid-row:span 2}.sc-pow b{font-size:14px}
+.sc-pow em{font-style:normal;font-weight:900;font-size:12px;color:#fff;background:var(--pink);padding:2px 8px;border-radius:999px}
+.sc-pow u{grid-column:2/4;height:8px;background:#1b0b0018;border-radius:4px;overflow:hidden}.sc-pow u i{display:block;height:100%;background:var(--pink);border-radius:4px}
+.sc-pow.ok em{background:#3a9a2a}.sc-pow.ok u i{background:#4caf50}
+.sc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:14px}
+.sc-hearts{font-size:15px;letter-spacing:1px}
+.sc-c{color:#a36b00}
+.sc-perks{display:flex;gap:3px;margin-left:auto;font-size:17px}.sc-perks .cmb{background:#ff9f1c;border-radius:8px;padding:0 3px}
+.sc-opts{display:flex;gap:8px}
+.sc-yat{flex:1 1 auto;display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);font-weight:900;font-size:14px;text-align:left;width:auto}
+.sc-yat span{font-size:20px}.sc-yat i{margin-left:auto;font-style:normal}
+.sc-rush{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:3px}
+.sc-rush button{width:28px;height:28px;margin:0;padding:0;border-radius:10px;font-size:16px;background:var(--cream2);color:var(--ink);border:0;box-shadow:none}
+.sc-rush b{min-width:52px;text-align:center;font-size:13px;color:#c2410c}
+#lmap .lm-go{margin-top:auto;width:100%;min-width:0;padding:10px 16px 8px;background:linear-gradient(#fff07a,#ffc61a 55%,#f39c00);border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink),inset 0 3px 0 #fffb,inset 0 -5px 0 #0000001f;position:relative;overflow:hidden;border-radius:18px;color:var(--ink)}
+#lmap .lm-go b{font-size:38px;letter-spacing:4px}
+#lmap .lm-go small{color:#7a3a00}
 .lm-go::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,#ffffffb0,transparent);transform:skewX(-12deg);animation:goShine 3s ease-in-out infinite;pointer-events:none}
+#lmap .lm-go:disabled{background:#e9dcc3;color:#8a6a4a;box-shadow:0 4px 0 var(--ink);animation:none}
 .lm-go:disabled::after{display:none}
 @keyframes goShine{0%,55%{left:-60%}100%{left:130%}}
-.lc-tap{background:linear-gradient(#ffc163,#ff8a00);border-color:#1b0b00;box-shadow:0 4px 0 #1b0b00,inset 0 2px 0 #fff8}
-.lc-yat{background:linear-gradient(#fff6de,#efd7a5);border-color:#1b0b00;border-width:3px}
-.lm-goals>*{border-radius:999px!important}
-@media (max-height:520px){ .lm-dock{left:8px;top:8px;gap:6px;flex-direction:row} .lm-dock button{width:44px;height:42px;border-radius:13px} .lm-dock button span{font-size:19px} .lm-dock button small{display:none} .lm-me b{display:none} .lm-me{padding:2px 9px 2px 2px} .lm-me>span{width:30px;height:30px;font-size:17px} .lm-ribbon .lm-title b{font-size:20px} .lm-ribbon .lm-title span{font-size:10px} .lm-ribbon .lm-arr{width:24px;height:28px} .lm-stat>span{padding:1px 8px;font-size:14px} }
-@media (max-width:600px) and (orientation:portrait){ .lm-top{flex-wrap:wrap;padding-right:44px;row-gap:8px} .lm-ribbon{order:5;flex:1 1 100%;justify-content:space-between} .lm-me b{display:none} .lm-ribbon .lm-title b{font-size:20px} .lm-stat{font-size:13px;flex-wrap:nowrap} .lm-stat>span{padding:1px 7px} .lm-dock{flex-direction:row;left:8px;top:8px;gap:6px} .lm-dock button{width:44px;height:42px} .lm-dock button small{display:none} .lg-r em{display:none} .lg-r{grid-template-columns:18px auto;font-size:10px;padding:2px 6px} .lm-goals{left:6px;bottom:6px} }
+/* More sheet */
+.lm-sheet{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0d0826b8;padding:16px}
+.ms-card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink),0 18px 40px #0009;padding:14px 16px 16px}
+.ms-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ms-head b{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:28px;letter-spacing:2px}
+.ms-head button{width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+.ms-name{display:flex;align-items:center;gap:10px;font-weight:900;font-size:13px;color:#8a6a4a;margin-bottom:10px}
+.ms-name input{flex:1 1 auto;font:inherit;font-weight:800;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;padding:7px 10px;width:100%}
+.ms-name span{flex:1 1 auto;display:flex}
+.ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ms-grid button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;margin:0;padding:10px 12px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:16px;box-shadow:0 3px 0 var(--ink)}
+.ms-grid button span{grid-row:span 2;font-size:26px}.ms-grid button b{font-size:15px}.ms-grid button i{font-style:normal;font-size:12px;font-weight:700;color:#8a6a4a}
+.ms-grid button[data-mo=friends]{background:linear-gradient(#7fd3ff,#3aa7f0);grid-column:1/-1}.ms-grid button[data-mo=friends] i{color:#0b3a5c}
+.sc-next{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto auto;column-gap:10px;row-gap:1px;align-items:center;width:100%;margin:0;padding:8px 12px;text-align:left;background:linear-gradient(#fff8e0,#ffecb8);color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+.sc-next span{grid-row:1/4;font-size:28px}.sc-next small{font-size:9.5px;font-weight:900;letter-spacing:1px;color:#8a6a4a;grid-column:2/4}
+.sc-next b{font-size:15px}.sc-next em{font-style:normal;font-weight:900;font-size:13px;color:#a36b00}
+.sc-next u{grid-column:2/4;height:7px;background:#1b0b0018;border-radius:4px;overflow:hidden;margin-top:3px}.sc-next u i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.sc-next.can{background:linear-gradient(#ffe66b,#ffb21a);animation:tapglow 1.4s ease-in-out infinite}.sc-next.can small{color:#7a3a00}
+.sc-yat i{font-size:11px;color:#8a6a4a}
+.lm-goals{left:auto;right:14px}
+@media (max-height:520px){ .sc-next{padding:4px 8px}.sc-next span{font-size:20px}.sc-next b{font-size:12px}.sc-next small{font-size:8px}.lm-goals{left:auto;right:8px} }
+@media (max-width:600px) and (orientation:portrait){ .lm-goals{display:none} }
+/* phones, landscape */
+@media (max-height:520px){
+  #lmap{gap:6px;padding:6px 8px}
+  .lm-top{min-height:40px;padding-right:44px;gap:6px}
+  .lm-me{padding:2px 10px 2px 2px}.lm-me>span{width:32px;height:32px;font-size:18px}.lm-me b{display:none}
+  .lm-ribbon{padding:2px}.lm-ribbon .lm-title b{font-size:20px}.lm-ribbon .lm-title span{font-size:9px}.lm-ribbon .lm-arr{width:24px;height:30px}
+  .lm-stat>span{padding:2px 10px;font-size:14px}
+  .lm-dock{left:8px;top:8px;gap:6px;flex-direction:row}
+  .lm-dock button{width:42px;height:42px;border-radius:13px;padding:0}.lm-dock button span{font-size:19px}.lm-dock button small{display:none}
+  .lm-goals{left:auto;right:8px;bottom:8px;padding:3px 8px 4px;max-width:120px}.lm-goals::before{font-size:8px}
+  .lm-goals .lg-r{grid-template-columns:18px auto;font-size:10px;padding:1px 0}.lm-goals .lg-r em{display:none}.lm-goals .lg-r span{font-size:13px}
+  #lmap .lm-card{flex-basis:clamp(220px,30vw,270px);padding:10px 10px 10px;gap:5px;border-radius:18px}
+  .sc-ic{width:38px;height:38px;font-size:21px}.sc-t b{font-size:23px}.sc-tag{font-size:10px;padding:2px 8px}
+  .sc-goal{font-size:11.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sc-stars i{font-size:17px}.sc-stars small{font-size:10px}
+  .sc-run{gap:5px}.sc-pow{padding:4px 8px}.sc-pow b{font-size:12px}.sc-pow span{font-size:16px}.sc-pow u{height:6px}
+  .sc-row{font-size:12px}.sc-hearts{font-size:12px}.sc-perks{font-size:14px}
+  .sc-yat{padding:3px 8px;font-size:12px}.sc-yat span{font-size:16px}.sc-rush button{width:22px;height:22px}
+  #lmap .lm-go{padding:6px 10px 5px}#lmap .lm-go b{font-size:28px}#lmap .lm-go small{font-size:9px}
+  .ms-grid{grid-template-columns:1fr 1fr 1fr}.ms-grid button{padding:6px 8px}.ms-grid button span{font-size:20px}.ms-grid button i{display:none}
+}
+/* phones, portrait */
+@media (max-width:600px) and (orientation:portrait){
+  .lm-top{flex-wrap:wrap;padding-right:44px;row-gap:8px}
+  .lm-ribbon{order:5;flex:1 1 100%;justify-content:space-between}.lm-ribbon .lm-title b{font-size:22px}
+  .lm-me b{display:none}
+  .lm-dock{flex-direction:row;left:8px;top:8px;gap:6px}.lm-dock button{width:44px;height:44px;padding:0}.lm-dock button small{display:none}
+  .lm-goals{left:8px;bottom:8px;max-width:170px}.lm-goals .lg-r em{display:none}.lm-goals .lg-r{grid-template-columns:18px auto;font-size:11px}
+  #lmap .lm-card{flex-basis:auto}
+  .ms-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -803,16 +899,24 @@ body.vet #keys{opacity:.75}
 
 <div id="lmap" class="hidden">
   <div class="lm-top">
-    <button id="lBack" class="lm-back" aria-label="Menu: other modes and friends" title="Menu">☰</button>
     <button id="lMe" class="lm-me" aria-label="Your yatri"><span id="lMeIc">🧑</span><div><b id="lMeName">You</b><i>💪 <em id="lMePow">0</em></i></div></button>
     <div class="lm-ribbon"><button id="lPrev" class="lm-arr" aria-label="Previous stretch">◀</button><div class="lm-title"><b>WESTERN LINE</b><span>CHURCHGATE → DADAR</span></div><button id="lNext" class="lm-arr" aria-label="Next stretch">▶</button></div>
-    <div class="lm-stat"><span id="lIdle" class="lm-idle hidden" title="Your dabba network: tap to collect"></span><span id="lCoins" class="lm-coins" title="Coins: spend them at the Chai Tapri"></span><span id="lHearts" title="Tickets left this run"></span><span id="lPerks" class="lm-perks"></span><span id="lStars" class="lm-stars"></span></div>
+    <div class="lm-stat"><span id="lIdle" class="lm-idle hidden" title="Your dabba network: tap to collect"></span><span id="lStars" class="lm-stars" title="Stars on this stretch"></span><span id="lCoins" class="lm-coins" title="Coins: spend them at the Chai Tapri"></span></div>
   </div>
-  <div class="lm-mid"><div class="lm-artw"><div id="lmapArt" class="lm-art"></div><div class="lm-dock"><button id="lCar" aria-label="Chai Tapri: upgrades" class="tap"><span>☕</span><small>TAPRI</small><b id="lLv"></b></button><button id="lWar" aria-label="Wardrobe"><span>👕</span><small>WARDROBE</small></button><button id="lAlb" aria-label="Mumbai Album"><span>📒</span><small>ALBUM</small></button><button id="lSet" aria-label="Settings"><span>⚙️</span><small>SETTINGS</small></button></div><div id="lGoals" class="lm-goals" title="Daily goals"></div></div>
+  <div class="lm-mid"><div class="lm-artw"><div id="lmapArt" class="lm-art"></div>
+    <div class="lm-dock"><button id="lCar" aria-label="Chai Tapri: upgrades" class="tap"><span>☕</span><small>TAPRI</small><b id="lLv"></b></button><button id="lWar" aria-label="Wardrobe"><span>👕</span><small>WARDROBE</small></button><button id="lAlb" aria-label="Mumbai Album"><span>📒</span><small>ALBUM</small></button><button id="lMoreB" aria-label="More"><span>⋯</span><small>MORE</small></button></div>
+    <div id="lGoals" class="lm-goals" title="Today's goals"></div></div>
   <div id="lcard" class="lm-card">
-    <div class="lc-ic" id="lcIc"></div>
-    <div class="lc-tx"><small id="lcNum"></small><b id="lcName"></b><em id="lcTw"></em><span id="lcGoal"></span><i id="lcStars"></i><div id="lcRun" class="lc-run"></div></div>
+    <div class="sc-head"><div class="sc-ic" id="lcIc"></div><div class="sc-t"><small id="lcNum"></small><b id="lcName"></b></div></div>
+    <div class="sc-tag" id="lcTw"></div>
+    <p class="sc-goal" id="lcGoal"></p>
+    <div class="sc-stars" id="lcStars"></div>
+    <div id="lcRun" class="sc-run"></div>
     <button id="lGo" class="lm-go"></button>
+  </div></div>
+  <div id="lmore" class="lm-sheet hidden"><div class="ms-card"><div class="ms-head"><b>MORE</b><button id="lMoreX" aria-label="Close">✕</button></div>
+    <label class="ms-name">Your name<span id="lNameSlot"></span></label>
+    <div class="ms-grid"><button data-mo="friends"><span>👫</span><b>Play with friends</b><i>Invite link, play online</i></button><button data-mo="quick"><span>🔀</span><b>Quick match</b><i>5 mixed rounds vs bots</i></button><button data-mo="practice"><span>🎓</span><b>Practice</b><i>Learn the moves</i></button><button data-mo="tasks"><span>✅</span><b>Daily tasks</b><i>Coins for today's goals</i></button><button data-mo="record"><span>📊</span><b>Your record</b><i>Wins, outs, best runs</i></button><button data-mo="settings"><span>⚙️</span><b>Settings</b><i>Sound, controls, buttons</i></button></div>
   </div></div>
   <div id="lperk" class="lm-perk hidden"></div>
   <div id="lpanel" class="hidden"></div>
@@ -4233,7 +4337,7 @@ function menuFit() {
 addEventListener('resize', () => setTimeout(menuFit, 60));
 function openMenu(force) {
   // the Western line map is home; the old menu is one tap away (☰) for other modes and friends
-  if (!force && GAME.mode === 'line' && !NET.role) { openLineMap(); return; }
+  if (!NET.role) { GAME.mode = 'line'; openLineMap(); return; }
   $('lmap').classList.add('hidden');
   $('menu').classList.remove('hidden'); renderMenu(); menuFit();
   if (!GAME.preview) enterPreview();
@@ -5051,10 +5155,9 @@ function lineEndRun(cleared) {
   if (ready) {
     const tb = add('button', 'lp-go lp-tap', '☕ TAPRI · ' + ready + ' READY'); tb.onclick = () => openTapri(); row.append(tb);
   } else { const g = tapGoal(); if (g) P.append(add('p', 'lp-goal', 'Next at the Tapri: ' + TAP[g.k][2] + ' ' + TAP[g.k][3] + ' · 🪙 ' + Math.max(0, g.c - PROF.cash) + ' to go')); }
-  const again = add('button', ready ? 'alt' : 'lp-go', 'RIDE AGAIN ▶'), menu = add('button', 'alt', 'Menu');
+  const again = add('button', ready ? 'alt' : 'lp-go', 'RIDE AGAIN ▶');
   again.onclick = () => { newRun(); LR.sel = 0; P.classList.add('hidden'); renderLineMap(); lineStationCard(); };
-  menu.onclick = () => closeLineMap();
-  row.append(again, menu); P.append(row); P.classList.remove('hidden');
+  row.append(again); P.append(row); P.classList.remove('hidden');
   sfx(cleared ? 'win' : 'out'); if (cleared) setTimeout(() => sfx('levelup'), 600);
 }
 
@@ -5162,7 +5265,7 @@ function lineTour() {
 // the first time you can afford something: point at the Tapri once
 function tapTip() {
   if (PROF.tapTip || !tapReady() || $('lmap').classList.contains('hidden') || !$('lperk').classList.contains('hidden') || !$('lpanel').classList.contains('hidden')) return;
-  const el = document.querySelector('.lc-tap'); if (!el) return;
+  const el = $('lCar'); if (!el) return;
   PROF.tapTip = 1; saveProf(true);
   const T = $('ltour'), hole = T.querySelector('.lt-hole'), tip = T.querySelector('.lt-tip'), r = el.getBoundingClientRect(), pad = 8, W = innerWidth, H = innerHeight;
   Object.assign(hole.style, {left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px'});
@@ -5173,7 +5276,7 @@ function tapTip() {
   T.onclick = () => { T.classList.add('hidden'); openTapri(); };
   sfx('chime');
 }
-function closeLineMap() { $('lmap').classList.add('hidden'); hideLinePanels(); openMenu(true); }
+function closeLineMap() { $('lmap').classList.add('hidden'); hideLinePanels(); }
 function hideLinePanels() { $('lperk').classList.add('hidden'); $('lpanel').classList.add('hidden'); }
 function renderLineMap(moveFrom) {
   const R = PROF.line.run, cur = R ? R.i : Math.min(LS().best + 1, LINE.length - 1), P = LMAP_PTS, svg = $('lsvg'); if (!svg) return;
@@ -5212,51 +5315,65 @@ function renderLineMap(moveFrom) {
   } else tr.setAttribute('transform', lineParkAt(Math.min(cur, P.length - 1)));
   // header: tickets, perks, stars
   const tot = LS().stars.reduce((a, b) => a + b, 0);
-  $('lHearts').textContent = R ? '❤️'.repeat(Math.max(0, R.hearts)) + '🤍'.repeat(Math.max(0, 3 - R.hearts)) : '';
   $('lStars').textContent = '★ ' + tot + '/' + LINE.length * 3; $('lCoins').textContent = '🪙 ' + PROF.cash; $('lLv').textContent = tapReady() || ''; idleChip(); renderGoals();
   { const Y = YAT[PROF.yatri || 'me'] || YAT.me; $('lMeIc').textContent = Y.ic; $('lMeName').textContent = (PROF.name || 'You'); $('lMePow').textContent = myPow(); }
-  const pk = $('lPerks'); pk.innerHTML = '';
-  if (R) { const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1; for (const k in cnt) { const s = document.createElement('span'); s.title = PERKS[k][1] + ': ' + PERKS[k][2]; s.textContent = PERKS[k][0] + (cnt[k] > 1 ? cnt[k] : ''); pk.appendChild(s); } for (const k in COMBOS) if (comboLive(R, k)) { const s = document.createElement('span'); s.className = 'cmb'; s.title = COMBOS[k][3] + ': ' + COMBOS[k][4]; s.textContent = COMBOS[k][2]; pk.appendChild(s); } }
+  const pk = $('lPerks'); if (pk) { pk.innerHTML = '';
+  if (R) { const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1; for (const k in cnt) { const s = document.createElement('span'); s.title = PERKS[k][1] + ': ' + PERKS[k][2]; s.textContent = PERKS[k][0] + (cnt[k] > 1 ? cnt[k] : ''); pk.appendChild(s); } for (const k in COMBOS) if (comboLive(R, k)) { const s = document.createElement('span'); s.className = 'cmb'; s.title = COMBOS[k][3] + ': ' + COMBOS[k][4]; s.textContent = COMBOS[k][2]; pk.appendChild(s); } } }
 }
 function lineStationCard() {
   const R = PROF.line.run, i = LR.sel, S = LINE[i], cur = R ? R.i : 0, st = LS().stars[i] || 0;
   const C = $('lcard'); C.classList.remove('pop'); void C.offsetWidth; C.classList.add('pop');
   $('lLv').textContent = tapReady() || '';
-  $('lcIc').textContent = S.ic; $('lcNum').textContent = 'STATION ' + (i + 1) + '/' + LINE.length + (S.boss ? ' · BOSS' : '');
+  const add = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  $('lcIc').textContent = S.ic; $('lcNum').textContent = (S.boss ? 'BOSS · ' : '') + 'STATION ' + (i + 1) + ' OF ' + LINE.length;
   $('lcName').textContent = S.n; $('lcTw').textContent = S.twn; $('lcGoal').textContent = S.goal;
-  $('lcStars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st) + (st < 3 ? '  ·  3★: win in ' + (S.rt === 'stop' ? 'the first ' + S.par + ' s of the doors opening' : S.par + ' s') : '  ·  perfect!');
+  { const el = $('lcStars'); el.innerHTML = ''; for (let k = 0; k < 3; k++) el.append(add('i', k < st ? 'on' : '', '★'));
+    el.append(add('small', '', st >= 3 ? 'Perfect!' : '3★ ' + (S.rt === 'stop' ? 'off within ' + S.par + ' s' : 'win within ' + S.par + ' s'))); }
   const go = $('lGo');
-  if (i === cur) { go.disabled = false; go.innerHTML = '<b>BOARD ▶</b><small>' + (R && R.i ? 'NEXT STOP · ' : 'START AT ') + S.n.toUpperCase() + '</small>'; }
-  else { go.disabled = true; go.innerHTML = '<b>' + (i < cur ? '✓ DONE' : '🔒') + '</b><small>' + (i < cur ? 'ALREADY PASSED THIS RUN' : 'CLEAR ' + LINE[cur].n.toUpperCase() + ' FIRST') + '</small>'; }
+  if (i === cur) { go.disabled = false; go.innerHTML = '<b>BOARD</b><small>' + (R && R.i ? 'NEXT STOP · ' : 'START AT ') + S.n.toUpperCase() + '</small>'; }
+  else { go.disabled = true; go.innerHTML = '<b>' + (i < cur ? '✓ DONE' : '🔒 LOCKED') + '</b><small>' + (i < cur ? 'ALREADY PASSED THIS RUN' : 'CLEAR ' + LINE[cur].n.toUpperCase() + ' FIRST') + '</small>'; }
   C.classList.toggle('boss', !!S.boss);
   const E = $('lcRun'); E.innerHTML = '';
-  const add = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
-  if (R) {
-    E.append(add('h4', '', 'THIS RUN'), add('p', '', '❤️ ' + R.hearts + ' ticket' + (R.hearts === 1 ? '' : 's') + ' · 🪙 +' + (R.coins || 0)));
-    const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1;
-    const ks = Object.keys(cnt), cs = Object.keys(COMBOS).filter(k => comboLive(R, k));
-    E.append(add('p', '', ks.length ? ks.map(k => PERKS[k][0] + ' ' + PERKS[k][1] + (cnt[k] > 1 ? ' Lv' + cnt[k] : '')).join(' · ') : 'Clear a station to pick your first perk.'));
-    if (cs.length) E.append(add('p', 'lc-cmb', cs.map(k => COMBOS[k][2] + ' ' + COMBOS[k][3]).join(' · ')));
+  // rider power: yours against what this station's bots bring
+  if (stNeed(i) > 0) {
+    const need = stNeed(i), mine = myPow(), ok = mine >= need, pw = add('button', 'sc-pow' + (ok ? ' ok' : ''));
+    const bar = add('i'); bar.style.width = Math.min(100, need ? mine / need * 100 : 100) + '%';
+    pw.append(add('span', '', '💪'), add('b', '', 'Power ' + mine + ' / ' + need), add('em', '', ok ? 'Ready' : 'Upgrade ›'), add('u', ''));
+    pw.lastChild.append(bar); pw.onclick = () => openTapri(); E.append(pw);
   }
+  // this run: tickets, coins, perks (icons only)
+  const row = add('div', 'sc-row'), hs = add('span', 'sc-hearts'); hs.id = 'lHearts';
+  const h = R ? R.hearts : 3 + tapLv('tix'); hs.textContent = '❤️'.repeat(Math.max(0, h)) + (R ? '🤍'.repeat(Math.max(0, 3 - h)) : '');
+  row.append(hs);
+  if (R && R.coins) row.append(add('span', 'sc-c', '🪙 +' + R.coins));
+  const pk = add('span', 'sc-perks'); pk.id = 'lPerks';
+  if (R) { const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1;
+    for (const k in cnt) { const e = add('span', '', PERKS[k][0] + (cnt[k] > 1 ? cnt[k] : '')); e.title = PERKS[k][1] + ': ' + PERKS[k][2]; pk.append(e); }
+    for (const k in COMBOS) if (comboLive(R, k)) { const e = add('span', 'cmb', COMBOS[k][2]); e.title = COMBOS[k][3] + ': ' + COMBOS[k][4]; pk.append(e); } }
+  row.append(pk); E.append(row);
   if (R && R.i === 0 && i === 0) {
-    const Y = YAT[PROF.yatri || 'me'] || YAT.me, yb = add('button', 'lc-yat'); yb.append(add('span', '', Y.ic), add('b', '', Y.n), add('i', '', YATRIS.some(y => y.k !== 'me' && yatOpen(y.k)) ? 'change ▾' : '🔒 ★' + YATRIS[1].need)); yb.onclick = () => openYatri(); E.append(yb);
+    const opts = add('div', 'sc-opts');
+    const Y = YAT[PROF.yatri || 'me'] || YAT.me, yb = add('button', 'sc-yat');
+    yb.append(add('span', '', Y.ic), add('b', '', Y.n), add('i', '', YATRIS.some(y => y.k !== 'me' && yatOpen(y.k)) ? 'Change ▾' : '🔒 more at ★' + YATRIS[1].need));
+    yb.onclick = () => openYatri(); opts.append(yb);
     const top = Math.min(10, (LS().rush || 0) + 1);
     if (LS().clears > 0) {
-      const rr = add('div', 'lc-rush'), mi = add('button', 'alt', '−'), pl = add('button', 'alt', '+'), lab = add('b', '', R.rush ? '🔥 RUSH ' + R.rush : 'NORMAL'), bon = add('small', '', R.rush ? '+' + R.rush * 25 + '% 🪙' : '');
+      const rr = add('div', 'sc-rush'), mi = add('button', '', '−'), pl = add('button', '', '+'), lab = add('b', '', R.rush ? '🔥 ' + R.rush : 'Normal');
+      lab.title = R.rush ? 'Rush ' + R.rush + ': +' + R.rush * 25 + '% coins' : 'Clear a stretch to unlock harder, richer Rush rides';
       mi.onclick = () => { R.rush = Math.max(0, (R.rush || 0) - 1); saveProf(); sfx('ui'); lineStationCard(); };
       pl.onclick = () => { if ((R.rush || 0) >= top) { mapToast('Clear Rush ' + top + ' to open the next one'); sfx('tired'); return; } R.rush = (R.rush || 0) + 1; saveProf(); sfx('ui'); lineStationCard(); };
-      rr.append(mi, lab, pl, bon); E.append(rr);
+      rr.append(mi, lab, pl); opts.append(rr);
     }
+    E.append(opts);
   }
-  if (stNeed(i) > 0) { // rider power: yours against what this station's bots bring
-    const need = stNeed(i), mine = myPow(), ok = mine >= need, pw = add('button', 'lc-pow' + (ok ? ' ok' : ''));
-    const bar = add('i'); bar.style.width = Math.min(100, need ? mine / need * 100 : 100) + '%';
-    pw.append(add('span', '', '💪'), add('b', '', mine + ' / ' + need), add('em', '', ok ? 'strong enough' : 'bots are stronger'), add('u', ''));
-    pw.lastChild.append(bar); pw.onclick = () => openTapri(); E.prepend(pw);
+  // what the next coins buy: a new move first, else the cheapest upgrade
+  const mv = TAPRI.find(r => r[1] === 'moves' && tapOpen(r[0]) && !tapMax(r[0])), g = mv ? {k: mv[0], c: tapCost(mv[0])} : tapGoal();
+  if (g) {
+    const T = TAP[g.k], can = PROF.cash >= g.c, nx = add('button', 'sc-next' + (can ? ' can' : '')), bar = add('i');
+    bar.style.width = Math.min(100, PROF.cash / g.c * 100) + '%';
+    nx.append(add('span', '', T[2]), add('small', '', can ? 'READY AT THE TAPRI' : 'NEXT AT THE TAPRI'), add('b', '', T[3]), add('em', '', '🪙 ' + g.c), add('u', ''));
+    nx.lastChild.append(bar); nx.onclick = () => { TP.sel = g.k; openTapri(); }; E.append(nx);
   }
-  const ready = tapReady();
-  if (ready) { const tb = add('button', 'lc-tap', '☕ Tapri · ' + ready + ' ready'); tb.onclick = () => openTapri(); E.append(tb); }
-  if (LS().best >= 0) E.append(add('p', 'lc-best', '🏁 Furthest: ' + LINE[Math.min(LS().best + 1, LINE.length - 1)].n + (LS().clears ? ' · ' + STRETCHES[PROF.line.k || 0].end + ' cleared ×' + LS().clears : '')));
 }
 const PERK_NEEDS = {charge: 'super', throw: 'grab'};
 function ownsMove(k) { const Y = YAT[PROF.yatri] && yatOpen(PROF.yatri) ? YAT[PROF.yatri] : null; return hasMove(k) || !!(Y && Y.moves && Y.moves.includes(k)); }
@@ -5446,10 +5563,20 @@ function showLvPop(ups) {
   P.classList.remove('hidden'); sfx('levelup'); buzz([40, 40, 90]);
 }
 $('lGo').onclick = () => { if (LR.busy || $('lGo').disabled) return; if (!PROF.line.run) newRun(); audioInit(); doorWipe(lineBoard); };
-$('lBack').onclick = () => { if (!PROF.line.run) newRun(); closeLineMap(); };
+$('lMoreB').onclick = () => { audioInit(); sfx('ui'); const slot = $('lNameSlot'); if (!slot.firstChild) slot.append($('name')); $('lmore').classList.remove('hidden'); };
+$('lMoreX').onclick = () => { $('lmore').classList.add('hidden'); sfx('ui'); renderLineMap(); };
+$('lmore').addEventListener('click', e => { if (e.target.id === 'lmore') $('lMoreX').onclick(); });
+document.querySelectorAll('#lmore [data-mo]').forEach(b => b.onclick = () => {
+  const k = b.dataset.mo; $('lmore').classList.add('hidden'); audioInit();
+  if (k === 'friends') { $('lmap').classList.add('hidden'); openLobby(); }
+  else if (k === 'quick') { $('lmap').classList.add('hidden'); GAME.mode = 'commute'; $('bPlay').onclick(); }
+  else if (k === 'practice') { $('lmap').classList.add('hidden'); startTutorial(); }
+  else if (k === 'tasks') openAlmari('daily');
+  else if (k === 'record') openAlmari('stats');
+  else if (k === 'settings') openSettings();
+});
 $('lWar').onclick = () => { audioInit(); openAlmari('wear'); };
 $('lCar').onclick = () => { audioInit(); openTapri(); };
-$('lSet').onclick = () => openSettings();
 $('lAlb').onclick = () => { audioInit(); openAlmari('pass'); };
 $('lMe').onclick = () => { audioInit(); openYatri(); };
 // switch stretch on the map (only between runs, or on a fresh run that hasn't left its first station)
