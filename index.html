@@ -661,6 +661,31 @@ body.vet #keys{opacity:.75}
 .ya-c.lock{opacity:.7}.ya-c.lock .ya-ic{filter:grayscale(1)}
 .ya-bar{width:80%;height:8px;border-radius:6px;background:#e0cfae;overflow:hidden}.ya-bar i{display:block;height:100%;background:#ffd23f}
 @media (max-height:460px){ .lm-arr{height:34px;width:26px} .ya-c .ya-ic{font-size:32px} .ya-c b{font-size:18px} .ya-c{padding:6px} }
+
+.lm-artw{flex:1 1 auto;min-height:0;min-width:0;display:flex;position:relative}
+.lm-goals{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:46%}
+.lg-r{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto 5px;column-gap:6px;align-items:center;background:#2a1300d0;border:2px solid #000;border-radius:10px;padding:3px 8px;color:#fff7e6;font-size:12px;font-weight:800}
+.lg-r span{grid-row:span 2;font-size:16px}
+.lg-r i{display:block;height:5px;border-radius:3px;background:#5a3a2a;overflow:hidden}.lg-r u{display:block;height:100%;background:#ffd23f}
+.lg-r em{font-style:normal}.lg-r s{text-decoration:none;color:#ffd23f}
+.lg-r.done{opacity:.65}.lg-r.done i{display:none}
+.lm-idle{cursor:pointer;color:#fff7e6!important}
+.lm-idle.ready{background:#ff9f1c!important;color:#2a1300!important;animation:tapglow 1.4s ease-in-out infinite}
+.dd-row{display:flex;gap:6px;justify-content:center;margin:8px auto;max-width:560px}
+.dd-t{flex:1 1 0;display:flex;flex-direction:column;align-items:center;padding:6px 2px;background:#fff7e6;color:#2a1300;border:3px solid #2a1300;border-radius:10px;box-shadow:0 3px 0 #2a1300}
+.dd-t small{font-size:9px;font-weight:900;color:#7a1f3d}.dd-t b{font-size:20px;line-height:1.1}.dd-t span{font-weight:900;font-size:13px}
+.dd-t.got{background:#d9f5d0;opacity:.8}
+.dd-t.now{background:#ffd23f;transform:scale(1.1);animation:tapglow 1.2s ease-in-out infinite}
+.lp-daily .dd-box{animation:ddbox 1.2s ease-in-out infinite}
+@keyframes ddbox{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(0)}}
+.lp-haul.done{font-family:Bangers,"Baloo 2",sans-serif;font-size:44px;color:#ffd23f;text-shadow:3px 3px 0 #000}
+.stk-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.stk{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border:2px dashed #b89a70;border-radius:10px;background:#efe2c4;color:#8a6a50}
+.stk b{font-size:26px;line-height:1.1}.stk span{font-size:11px;font-weight:800;text-align:center}
+.stk.got{border:2px solid #2a1300;background:#fff7e6;color:#2a1300;box-shadow:0 2px 0 #2a1300}
+.stk i{position:absolute;top:2px;right:4px;font-style:normal;font-size:10px;font-weight:900;color:#7a1f3d}
+@media (max-height:460px){ .lp-daily .lp-ic{display:none} .lg-r em{display:none} .lg-r{grid-template-columns:18px auto} .lm-goals{left:6px;bottom:6px} .lg-r{font-size:10px;padding:2px 6px} .lg-r span{font-size:13px} .dd-t b{font-size:16px} .dd-row{margin:4px auto} }
+@media (max-width:600px) and (orientation:portrait){ .lm-goals{max-width:70%} }
 @media (prefers-reduced-motion: reduce){ .plane{animation:none} .boat,.bird,.cloud,.nk,.wv,.smoke circle,.ln-pulse,.lm-go{animation:none!important} #wipe i{transition:none} }
 </style>
 </head>
@@ -738,9 +763,9 @@ body.vet #keys{opacity:.75}
     <button id="lBack" class="lm-back" aria-label="Menu: other modes and friends" title="Menu">☰</button>
     <button id="lPrev" class="lm-arr" aria-label="Previous stretch">◀</button><div class="lm-title"><b>WESTERN LINE</b><span>CHURCHGATE → DADAR</span></div><button id="lNext" class="lm-arr" aria-label="Next stretch">▶</button>
     <div class="lm-btns"><button id="lWar" aria-label="Wardrobe" title="Wardrobe">👕</button><button id="lCar" aria-label="Chai Tapri: upgrades" title="Chai Tapri: upgrades">☕<b id="lLv"></b></button><button id="lSet" aria-label="Settings" title="Settings">⚙️</button></div>
-    <div class="lm-stat"><span id="lCoins" class="lm-coins" title="Coins: spend them at the Chai Tapri"></span><span id="lHearts" title="Tickets left this run"></span><span id="lPerks" class="lm-perks"></span><span id="lStars" class="lm-stars"></span></div>
+    <div class="lm-stat"><span id="lIdle" class="lm-idle hidden" title="Your dabba network: tap to collect"></span><span id="lCoins" class="lm-coins" title="Coins: spend them at the Chai Tapri"></span><span id="lHearts" title="Tickets left this run"></span><span id="lPerks" class="lm-perks"></span><span id="lStars" class="lm-stars"></span></div>
   </div>
-  <div class="lm-mid"><div id="lmapArt" class="lm-art"></div>
+  <div class="lm-mid"><div class="lm-artw"><div id="lmapArt" class="lm-art"></div><div id="lGoals" class="lm-goals" title="Daily goals"></div></div>
   <div id="lcard" class="lm-card">
     <div class="lc-ic" id="lcIc"></div>
     <div class="lc-tx"><small id="lcNum"></small><b id="lcName"></b><em id="lcTw"></em><span id="lcGoal"></span><i id="lcStars"></i><div id="lcRun" class="lc-run"></div></div>
@@ -789,7 +814,7 @@ body.vet #keys{opacity:.75}
   <div class="alm-panel">
     <div class="alm-head"><div><b id="almName"></b> <span id="almTitle"></span></div><button id="bAlmClose" aria-label="Close">✕</button></div>
     <div class="kmbar"><div class="kmtxt" id="kmTxt"></div><div class="kmtrack"><i id="kmFill"></i></div></div>
-    <div class="alm-tabs"><button data-t="career">☕ Tapri</button><button data-t="wear" class="sel">Wardrobe</button><button data-t="pass">Monthly Pass</button><button data-t="daily">Daily tasks</button><button data-t="stats">Record</button></div>
+    <div class="alm-tabs"><button data-t="career">☕ Tapri</button><button data-t="wear" class="sel">Wardrobe</button><button data-t="pass">📒 Album</button><button data-t="daily">Daily tasks</button><button data-t="stats">Record</button></div>
     <div id="almBody"></div>
   </div>
 </div>
@@ -967,7 +992,8 @@ const TAPRI = [
   ['rr', 'hustle', '🔄', 'Reroll', 3, 120, 'One more perk reroll every run.'],
   ['lk', 'hustle', '🍀', 'Lucky charm', 3, 150, 'Rare and legendary perks show up more.'],
   ['sp', 'hustle', '🎁', 'Head start', 1, 250, 'Start every run with a free perk.'],
-  ['pc', 'hustle', '🃏', 'Fourth card', 1, 500, 'Choose from 4 perks instead of 3.', 'rr']
+  ['pc', 'hustle', '🃏', 'Fourth card', 1, 500, 'Choose from 4 perks instead of 3.', 'rr'],
+  ['dn', 'hustle', '🍱', 'Dabba network', 5, 100, 'Your dabbawalas earn 25% more and work 2 h longer.']
 ];
 const TAP = Object.fromEntries(TAPRI.map(r => [r[0], r]));
 const TAP_MOVES = ['grab', 'super', 'kick', 'bag', 'counter', 'hook', 'tiffin', 'charge', 'feet', 'grip'];
@@ -1867,7 +1893,7 @@ function doShove(ch) {
   const range = (1.15 + ch.charge * 0.4 + (bag ? 0.25 : 0)) * (1 + 0.12 * perkN(ch, 'reach'));
   if (!ch.isNpc && !bag) aimAssist(ch, range + 0.45, 0.25);
   const f = facing(ch), tp = ch.parts.torso.position;
-  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.08 * upg(ch, 'power')) * (1 + 0.15 * perkN(ch, 'power')) * (bag ? 0.85 : 1) * (ch.isMe && comboOn('fuse') ? 1.3 : 1) * yv(ch, 'pow', 1) * (ch.isMe && yat() ? 1 + 0.02 * yatMast(PROF.yatri) : 1);
+  const p = (3.4 + Math.pow(ch.charge, 1.25) * 11) * (ch.power > 0 ? 1.6 : 1) * ch.basePower * (1 + 0.08 * upg(ch, 'power')) * (1 + 0.15 * perkN(ch, 'power')) * (bag ? 0.85 : 1) * (ch.isMe && comboOn('fuse') ? 1.3 : 1) * yv(ch, 'pow', 1) * (ch.isMe && yat() ? 1 + 0.02 * yatMast(PROF.yatri) : 1) * (ch.isMe && careerOn() && albumDone(1) ? 1.05 : 1);
   let hit = 0, countered = false; const hitSet = new Set();
   for (const o of CHARS) {
     if (o === ch || o.out || o.safe) continue;
@@ -4205,12 +4231,20 @@ function renderAlmari() {
     }
     B.appendChild(add('div', 'kmtxt', 'Play matches to earn km. Every ' + STAMP_KM + ' km gets a new Monthly Pass stamp.'));
   } else if (PREV.tab === 'pass') {
-    B.appendChild(add('div', 'kmtxt', 'Each match: 30 km + 8 km per point + 60 km for a win. Daily tasks: ' + DAILY_KM + ' km each.'));
+    B.appendChild(add('div', 'kmtxt', '📒 ' + albumCount() + '/' + Object.keys(STK).length + ' stickers. Bosses always drop one, other stations sometimes, and the day-7 dabba too. Fill a page for a bonus that lasts forever.'));
+    ALBUM.forEach((pg, pi) => {
+      const have = pg.s.filter(x => PROF.album[x[0]]).length;
+      B.appendChild(add('h4', '', pg.n + ' · ' + have + '/' + pg.s.length + ' · ' + (have === pg.s.length ? '✅ ' : '🔒 ') + pg.b));
+      const g2 = add('div', 'stk-g');
+      for (const [id, ic, nm] of pg.s) { const got = PROF.album[id], c = add('div', 'stk' + (got ? ' got' : '')); c.append(add('b', '', got ? ic : '?'), add('span', '', got ? nm : '???')); if (got > 1) c.append(add('i', '', '×' + got)); g2.appendChild(c); }
+      B.appendChild(g2);
+    });
+    B.appendChild(add('h4', '', 'Outfit stamps · one every ' + STAMP_KM + ' km'));
     const g = add('div', 'stamps');
     PASS.forEach((key, i) => { const c = add('div', 'stamp' + (i < st ? ' got' : '')); c.appendChild(add('b', '', '#' + (i + 1))); c.appendChild(add('div', '', itemName(key))); c.appendChild(add('div', '', (i + 1) * STAMP_KM + ' km')); g.appendChild(c); });
     B.appendChild(g);
   } else if (PREV.tab === 'daily') {
-    B.appendChild(add('div', 'kmtxt', '3 new tasks every day. Each task = ' + DAILY_KM + ' km. Bots or friends, both count.'));
+    B.appendChild(add('div', 'kmtxt', '3 new goals every day. Each one = ' + DAILY_KM + ' 🪙. Bots or friends, both count.'));
     for (const it of D.list) { const [k, n, txt] = DAILY_POOL[it.i]; const c = add('div', 'dly' + (it.done ? ' done' : '')); c.appendChild(add('div', '', (it.done ? '✅ ' : '⬜ ') + txt + '  (' + it.p + '/' + n + ')')); const bar = add('div', 'bar'), fi = add('i'); fi.style.width = (it.p / n * 100) + '%'; bar.appendChild(fi); c.appendChild(bar); B.appendChild(c); }
   } else {
     const L = PROF.life, rows = [['Matches played', PROF.matches], ['Matches won', PROF.mwins], ['Rounds won', L.wins || 0], ['People pushed out', L.outs || 0], ['Dropkick outs', L.kicks || 0], ['Throw outs', L.throws || 0], ['Clutch saves', L.saves || 0], ['Things knocked loose', L.props || 0], ['Pole hits taken', L.khamba || 0], ['Total travelled', PROF.km + ' km']];
@@ -4573,7 +4607,7 @@ const LINE1 = [
   {n: 'Churchgate', g: '👊 Be one of the last two inside', ic: '🏛️', rt: 'classic', tw: 'first', twn: 'First train', goal: 'Stay inside till the last two.', riders: 3, sk: 0.28, tod: 0, par: 45},
   {n: 'Marine Lines', g: '🌊 Wind! Hold a strap', ic: '🌊', rt: 'classic', tw: 'breeze', twn: 'Sea breeze', goal: 'Wind off the sea blows you to the doors. Hold a strap!', riders: 4, sk: 0.38, tod: 0, par: 45},
   {n: 'Charni Road', g: '🍱 Grab the dabba, keep it', ic: '🍱', rt: 'dabba', tw: 'dabba', twn: 'Chowpatty lunch', goal: 'Grab the dabba and keep it. Top two pass.', riders: 4, sk: 0.44, tod: 1, par: 32},
-  {n: 'Grant Road', g: '🌧️ Wet floor. Stay inside', ic: '🌧️', rt: 'monsoon', tw: 'leak', twn: 'Leaky roof', goal: 'The floor is soaked. Slide, but stay inside till the last two.', riders: 4, sk: 0.5, tod: 1, par: 45},
+  {n: 'Grant Road', g: '🌧️ Wet floor. Stay inside', ic: '🌧️', rt: 'monsoon', tw: 'leak', twn: 'Leaky roof', goal: 'The floor is soaked. Slide, but stay inside till the last two.', riders: 3, sk: 0.5, tod: 1, par: 45},
   {n: 'Mumbai Central', g: '🚪 Get off at the platform', ic: '🚉', rt: 'stop', tw: 'stop', twn: 'Your stop', goal: 'Get off on the right side before the train leaves.', riders: 4, sk: 0.56, tod: 2, par: 2.5},
   {n: 'Mahalaxmi', g: '🪑 Hold the seat', ic: '🏇', rt: 'seat', tw: 'race', twn: 'Race day seat', goal: 'One free seat on race day. Hold it, top two pass.', riders: 4, sk: 0.62, tod: 2, par: 30},
   {n: 'Lower Parel', g: '🪧 Dodge the poles', ic: '🏭', rt: 'classic', tw: 'poles', twn: 'Pole alley', goal: 'Signal poles fly past the doors all ride. Stay away from the edge!', riders: 4, sk: 0.68, tod: 3, par: 45},
@@ -4669,7 +4703,7 @@ function lineBotLv() { const R = PROF.line.run; return Math.min(12, LINE[Math.mi
 
 // ---------------- coins and combos in a fight ----------------
 const COIN = {list: [], combo: 0, lastT: -99, sfxT: 0, geo: new THREE.CylinderGeometry(0.12, 0.12, 0.04, 14), mat: new THREE.MeshToonMaterial({color: 0xffc83d, gradientMap: grad, emissive: 0x5a3a00})};
-function coinMult() { const me = {isMe: true}, R = PROF.line.run; return (1 + 0.25 * ((R && R.rush) || 0)) * (1 + 0.15 * tapLv('cv')) * (1 + 0.25 * perkN(me, 'coin')) * (perkN(me, 'gold') ? 2 : 1) * (comboOn('jackpot') ? 2 : 1); }
+function coinMult() { const me = {isMe: true}, R = PROF.line.run; return (albumDone(0) ? 1.05 : 1) * (1 + 0.25 * ((R && R.rush) || 0)) * (1 + 0.15 * tapLv('cv')) * (1 + 0.25 * perkN(me, 'coin')) * (perkN(me, 'gold') ? 2 : 1) * (comboOn('jackpot') ? 2 : 1); }
 function comboWin() { return 3.5 + 0.75 * tapLv('cw') + 1.5 * perkN({isMe: true}, 'streak'); }
 function comboMult(n) { return [1, 1, 2, 3, 4, 5][Math.min(n, 5)]; }
 // you pushed someone out: coins pop out of the door and fly into your pocket. Quick outs in a row multiply them.
@@ -4738,12 +4772,15 @@ function totalStars() { return PROF.lines.reduce((a, o) => a + o.stars.reduce((x
 function lineOn() { return GAME.mode === 'line' && GAME.state === 'play' && !NET.role && !GAME.tutorial && !GAME.ride && !!PROF.line.run; }
 function perkN(ch, k) { if (!ch || !ch.isMe || !lineOn()) return 0; let n = 0; for (const x of PROF.line.run.perks) if (x === k) n++; return n; }
 function lineSt() { return LINE[PROF.line.run ? PROF.line.run.i : 0]; }
-function lineSkill() { const S = lineSt(), d = GAME.skill / 0.7, R = PROF.line.run; let s = S.sk * (0.85 + 0.15 * d) + (LS().clears > 0 ? 0.06 : 0) + 0.05 * ((R && R.rush) || 0); if (PROF.matches === 0) s = Math.min(s, 0.3 + S.sk * 0.3); return clamp(s, 0.18, 0.95); }
+function newbie() { const R = PROF.line.run; return !!R && (R.k || 0) === 0 && R.i < 3 && PROF.line.runs <= 3; }
+function lineSkill() { const S = lineSt(), d = GAME.skill / 0.7, R = PROF.line.run; let s = S.sk * (0.85 + 0.15 * d) + (LS().clears > 0 ? 0.06 : 0) + 0.05 * ((R && R.rush) || 0); if (PROF.matches === 0) s = Math.min(s, 0.3 + S.sk * 0.3);
+  if (newbie()) s *= 0.75;
+  if (R && R.miss) s -= 0.08 * (R.miss[R.i] || 0); return clamp(s, 0.18, 0.95); }
 function newRun() {
-  const R = PROF.line.run = {i: 0, k: PROF.line.k || 0, rush: 0, hearts: 3 + tapLv('tix'), perks: [], got: [], km: 0, coins: 0, outs: 0, rr: tapLv('rr'), cash0: PROF.cash};
+  const R = PROF.line.run = {i: 0, k: PROF.line.k || 0, rush: 0, hearts: 3 + tapLv('tix') + (albumDone(2) ? 1 : 0), perks: [], got: [], km: 0, coins: 0, outs: 0, rr: tapLv('rr'), cash0: PROF.cash};
   // Head start (Tapri): a free common perk to begin with
   if (tapLv('sp')) R.perks.push(pick(Object.keys(PERKS).filter(k => PERKS[k][3] === 0)));
-  R.best0 = LS().best; PROF.line.runs++; saveProf(true);
+  R.best0 = LS().best; R.dw0 = dabbawalas(); PROF.line.runs++; saveProf(true);
 }
 
 // a station's round: roster, train, twist
@@ -4766,7 +4803,7 @@ function lineBoard() {
 function lineRoundSetup() {
   const S = lineSt(), R = PROF.line.run;
   GAME.skillEff = GAME.tryIt ? Math.min(lineSkill(), 0.25) : lineSkill();
-  GAME.lineEndT = 0; GAME.lineSaves = perkN({isMe: true}, 'bless') + perkN({isMe: true}, 'vip'); GAME.bossBeat = false; GAME.lineDoorT = null; GAME.lineTw = {t: 0, next: S.tw === 'poles' ? 4 : 5};
+  GAME.lineEndT = 0; GAME.lineSaves = perkN({isMe: true}, 'bless') + perkN({isMe: true}, 'vip') + (newbie() ? 1 : 0); GAME.bossBeat = false; GAME.lineDoorT = null; GAME.lineTw = {t: 0, next: S.tw === 'poles' ? 4 : 5};
   const si = STATIONS.indexOf(S.n);
   TR.station = si;
   if (S.tw === 'first') TR.nextEvt = 99;
@@ -4850,9 +4887,11 @@ function lineRoundOver(w) {
     LS().stars[R.i] = Math.max(LS().stars[R.i] || 0, J.stars); LS().best = Math.max(LS().best, R.i);
     R.gain = gain; PROF.km += 25 + 10 * J.stars; addCoins(gain);
     { const yk = PROF.yatri || 'me'; PROF.ym = PROF.ym || {}; PROF.ym[yk] = (PROF.ym[yk] || 0) + 1; }
+    if (S.boss || Math.random() < 0.22) { R.stk = R.stk || []; R.stk.push(dropSticker()); }
+    idleStart();
     lineResCard(S, J, '+' + gain + ' 🪙');
   } else {
-    R.hearts--; R.gain = 0;
+    R.hearts--; R.gain = 0; R.miss = R.miss || {}; R.miss[R.i] = (R.miss[R.i] || 0) + 1;
     lineResCard(S, J, R.hearts > 0 ? '❤️'.repeat(R.hearts) + '🖤 · try again' : 'Out of tickets');
   }
   saveProf(true);
@@ -4885,7 +4924,7 @@ function lineEndRun(cleared) {
   const starsRun = R.got.reduce((a, b) => a + (b || 0), 0), coins = R.coins || 0;
   PROF.matches++; addLife('matches', 1); if (cleared) PROF.mwins++;
   PROF.recent = [...(PROF.recent || []), cleared ? 1 : reached >= 4 ? 2 : 3].slice(-5); vetCheck();
-  const newBest = reached - 1 > (R.best0 ?? -1) && reached > 1;
+  const newBest = reached - 1 > (R.best0 ?? -1) && reached > 1, dw0 = R.dw0 ?? 0, dw1 = dabbawalas();
   PROF.line.run = null; saveProf(true);
   openLineMap(true); LR.sel = Math.min(reached, LINE.length - 1); renderLineMap();
   const P = $('lpanel'); P.innerHTML = ''; P.className = 'lp-end';
@@ -4898,6 +4937,8 @@ function lineEndRun(cleared) {
   const wal = add('p', 'lp-best', 'Wallet: 🪙 ' + PROF.cash); P.append(wal);
   { const t0 = performance.now(), dur = Math.min(1600, 400 + coins * 4); let lastS = 0; const tick = now => { const k = Math.min(1, (now - t0) / dur), v = Math.round(coins * (1 - Math.pow(1 - k, 3))); hn.textContent = '+' + v; if (now - lastS > 70 && k < 1) { lastS = now; sfx('coin'); } if (k < 1) requestAnimationFrame(tick); else { haul.classList.add('done'); sfx('pickup'); } }; setTimeout(() => requestAnimationFrame(tick), 500); }
   for (const Y of yatNews()) P.append(add('p', 'lp-soon', '👤 New yatri unlocked: ' + Y.ic + ' ' + Y.n + '!'));
+  if (R.stk && R.stk.length) P.append(add('p', 'lp-soon', '📒 ' + R.stk.map(stickerTxt).join(' · ')));
+  if (dw1 > dw0) P.append(add('p', 'lp-best', '🍱 ' + (dw0 === 0 ? 'Your first dabbawala works for you now. Coins pile up while you\'re away!' : '+' + (dw1 - dw0) + ' dabbawala' + (dw1 - dw0 > 1 ? 's' : '') + ' · ' + dw1 + ' earn 🪙 ' + Math.round(idleRate()) + '/hour for you')));
   if (cleared && STRETCHES[(R.k || 0) + 1] && LS().clears === 1) P.append(add('p', 'lp-soon', '🔓 New stretch open: ' + STRETCHES[(R.k || 0) + 1].name + '! And 🔥 Rush 1 is open here.'));
   else if (cleared && R.rushNew) P.append(add('p', 'lp-soon', '🔥 Rush ' + (R.rush + 1) + ' is open!'));
   else if (cleared && !STRETCHES[(R.k || 0) + 1]) P.append(add('p', 'lp-soon', '🚧 Andheri to Virar is coming soon. Try 🔥 Rush hour for bigger coins!'));
@@ -4993,6 +5034,7 @@ function openLineMap(keep) {
   const so = $('lSoon'); if (so && !so.dataset.on) { so.dataset.on = 1; so.style.cursor = 'pointer'; so.addEventListener('click', () => goStretch(1)); }
   const tr = $('ltrain'); if (tr && !tr.dataset.on) { tr.dataset.on = 1; tr.addEventListener('click', () => { audioInit(); sfx('horn'); tr.classList.remove('toot'); void tr.getBBox(); tr.classList.add('toot'); }); }
   if (!PROF.line.tour && !keep) setTimeout(lineTour, 500);
+  else if (!keep && ddDue() && !PROF.line.run?.i && !window.__noDaily) setTimeout(() => { if (!$('lmap').classList.contains('hidden')) showDaily(); }, 400);
 }
 // first time on the map: three taps that show the train, the tickets and BOARD
 function lineTour() {
@@ -5053,7 +5095,7 @@ function renderLineMap(moveFrom) {
   // header: tickets, perks, stars
   const tot = LS().stars.reduce((a, b) => a + b, 0);
   $('lHearts').textContent = R ? '❤️'.repeat(Math.max(0, R.hearts)) + '🤍'.repeat(Math.max(0, 3 - R.hearts)) : '';
-  $('lStars').textContent = '★ ' + tot + '/' + LINE.length * 3; $('lCoins').textContent = '🪙 ' + PROF.cash; $('lLv').textContent = tapReady() || '';
+  $('lStars').textContent = '★ ' + tot + '/' + LINE.length * 3; $('lCoins').textContent = '🪙 ' + PROF.cash; $('lLv').textContent = tapReady() || ''; idleChip(); renderGoals();
   const pk = $('lPerks'); pk.innerHTML = '';
   if (R) { const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1; for (const k in cnt) { const s = document.createElement('span'); s.title = PERKS[k][1] + ': ' + PERKS[k][2]; s.textContent = PERKS[k][0] + (cnt[k] > 1 ? cnt[k] : ''); pk.appendChild(s); } for (const k in COMBOS) if (comboLive(R, k)) { const s = document.createElement('span'); s.className = 'cmb'; s.title = COMBOS[k][3] + ': ' + COMBOS[k][4]; s.textContent = COMBOS[k][2]; pk.appendChild(s); } }
 }
@@ -5151,6 +5193,74 @@ function showComboPop(k) {
   P.classList.remove('hidden'); sfx('levelup'); buzz([40, 40, 120]);
 }
 
+// ================= coming back: the daily dabba, your dabba network, the Mumbai Album =================
+// DAILY DABBA: open it once a day. Come back the next day and the streak grows; day 7 is the big one (and a sticker).
+const DD_REWARD = [50, 75, 100, 150, 200, 250, 400];
+PROF.dd = Object.assign({last: null, streak: 0}, PROF.dd);
+function dayN(k) { const [y, m, d] = k.split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); }
+function ddDue() { return PROF.dd.last !== todayKey(); }
+function ddNext() { const t = todayKey(); return PROF.dd.last && dayN(t) - dayN(PROF.dd.last) === 1 ? PROF.dd.streak + 1 : 1; }
+// DABBA NETWORK: every station you have cleared at least once puts a dabbawala to work. They earn coins while you're away.
+const IDLE_RATE = 4;
+function dabbawalas() { return PROF.lines.reduce((a, o) => a + o.stars.filter(x => x > 0).length, 0); }
+function idleRate() { return dabbawalas() * IDLE_RATE * (1 + 0.25 * tapLv('dn')); }
+function idleCap() { return 8 + 2 * tapLv('dn'); }
+function idleNow() { if (!PROF.idleT) return 0; return Math.floor(Math.min(idleCap(), (Date.now() - PROF.idleT) / 36e5) * idleRate()); }
+function idleStart() { if (!PROF.idleT && dabbawalas() > 0) { PROF.idleT = Date.now(); saveProf(); } }
+function idleCollect() { const v = idleNow(); PROF.idleT = Date.now(); if (v > 0) PROF.cash += v; saveProf(true); return v; }
+function idleChip() { const e = $('lIdle'); if (!e) return; const n = dabbawalas(), v = idleNow(); e.classList.toggle('hidden', !n); setT(e, '🍱 ' + (v > 0 ? '+' + v : '×' + n)); setC(e, 'ready', v >= 10); }
+setInterval(() => { if (!$('lmap').classList.contains('hidden')) idleChip(); }, 15000);
+// MUMBAI ALBUM: stickers drop from bosses, from stations now and then, and from the day-7 dabba. A full page = a permanent bonus.
+const ALBUM = [
+  {n: 'Local people', b: '+5% coins', s: [['uncle', '🧓', 'Uncle'], ['aunty', '👵', 'Aunty'], ['kid', '🎒', 'College Kid'], ['dabba', '🍱', 'Dabbawala'], ['cop', '👮', 'Havaldar'], ['tc', '🎫', 'Ticket Checker'], ['bhau', '💼', 'Office Bhau'], ['koli', '🐟', 'Koli Tai']]},
+  {n: 'Station food', b: '+5% push power', s: [['vada', '🍔', 'Vada Pav'], ['samosa', '🥟', 'Samosa'], ['chai', '☕', 'Cutting Chai'], ['bhutta', '🌽', 'Bhutta'], ['ganna', '🥤', 'Sugarcane Juice'], ['bhaji', '🍛', 'Pav Bhaji'], ['parle', '🍪', 'Parle-G'], ['mango', '🥭', 'Alphonso']]},
+  {n: 'Train life', b: '+1 ticket every run', s: [['door', '🚪', 'Door Hanger'], ['seat', '🪑', 'Window Seat'], ['umb', '☂️', 'Umbrella'], ['bhajan', '🪘', 'Bhajan Group'], ['rack', '🧳', 'Luggage Rack'], ['rain', '🌧️', 'Monsoon'], ['signal', '🚦', 'Red Signal'], ['mic', '📢', 'Announcement']]}
+];
+const STK = Object.fromEntries(ALBUM.flatMap((p, pi) => p.s.map(x => [x[0], {ic: x[1], n: x[2], p: pi}])));
+PROF.album = PROF.album || {};
+function albumDone(i) { return ALBUM[i].s.every(x => PROF.album[x[0]]); }
+function albumCount() { return Object.keys(STK).filter(k => PROF.album[k]).length; }
+// a new sticker is likelier than a duplicate; a duplicate turns into 20 coins
+function dropSticker() {
+  const all = Object.keys(STK), fresh = all.filter(k => !PROF.album[k]);
+  const k = fresh.length && Math.random() < 0.7 ? pick(fresh) : pick(all), dup = !!PROF.album[k];
+  PROF.album[k] = (PROF.album[k] || 0) + 1; if (dup) PROF.cash += 20; saveProf(true);
+  return {k, dup, page: !dup && albumDone(STK[k].p) ? STK[k].p : -1};
+}
+function stickerTxt(d) { const S = STK[d.k]; return S.ic + ' ' + S.n + (d.dup ? ' (again: +20 🪙)' : '') + (d.page >= 0 ? ' · PAGE DONE: ' + ALBUM[d.page].b + '!' : ''); }
+// the welcome card: daily dabba + what your dabbawalas earned
+function showDaily() {
+  const P = $('lpanel'); if (!P.classList.contains('hidden')) return;
+  P.innerHTML = ''; P.className = 'lp-end lp-daily';
+  const add = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const day = ddNext(), di = (day - 1) % 7, idle = idleNow(), n = dabbawalas();
+  P.append(add('div', 'lp-ic dd-box', '🍱'), add('h2', '', 'DAILY DABBA'), add('p', '', day > 1 ? '🔥 ' + day + ' days in a row!' : 'Come back tomorrow and it gets bigger.'));
+  const row = add('div', 'dd-row');
+  DD_REWARD.forEach((v, i) => { const t = add('div', 'dd-t' + (i < di ? ' got' : '') + (i === di ? ' now' : '')); t.append(add('small', '', 'DAY ' + (i + 1)), add('b', '', i === 6 ? '🎁' : '🪙'), add('span', '', i < di ? '✓' : String(v))); row.appendChild(t); });
+  P.append(row);
+  if (idle > 0) P.append(add('p', 'lp-best', '🍱 Your ' + n + ' dabbawala' + (n > 1 ? 's' : '') + ' earned 🪙 ' + idle + ' while you were away'));
+  const go = add('button', 'lp-go', 'OPEN DABBA');
+  go.onclick = () => {
+    if (go.dataset.done) { P.classList.add('hidden'); renderLineMap(); lineStationCard(); return; }
+    go.dataset.done = 1;
+    const v = DD_REWARD[di]; PROF.cash += v; PROF.dd = {last: todayKey(), streak: day}; const got = idleCollect();
+    let extra = ''; if (di === 6) { const d = dropSticker(); extra = ' · 📒 ' + stickerTxt(d); }
+    saveProf(true); sfx('buy'); buzz([30, 30, 80]);
+    row.children[di].classList.add('got'); row.children[di].lastChild.textContent = '✓';
+    P.querySelector('.dd-box').textContent = '🪙';
+    P.insertBefore(add('div', 'lp-haul done', '+' + (v + got) + ' 🪙'), go);
+    if (extra) P.insertBefore(add('p', 'lp-soon', extra.slice(3)), go);
+    go.textContent = 'LET\'S RIDE ▶'; renderLineMap();
+  };
+  P.append(go); P.classList.remove('hidden'); sfx('chime');
+}
+// three daily goals, right on the map
+const GOAL_IC = {outs: '🚪', kicks: '🦶', throws: '✊', saves: '🙌', wins: '🏆', props: '👟', seatwins: '🪑', matches: '🎫'};
+function renderGoals() {
+  const el = $('lGoals'); if (!el) return; const D = ensureDaily(); el.innerHTML = '';
+  for (const it of D.list) { const [k, n, txt] = DAILY_POOL[it.i], r = document.createElement('div'); r.className = 'lg-r' + (it.done ? ' done' : ''); r.title = txt + ' · +' + DAILY_KM + ' 🪙'; r.innerHTML = '<span></span><b><em></em> <s></s></b><i><u></u></i>'; r.children[0].textContent = it.done ? '✅' : GOAL_IC[k] || '⭐'; r.querySelector('em').textContent = txt; r.querySelector('s').textContent = it.done ? '' : it.p + '/' + n; r.querySelector('u').style.width = (it.p / n * 100) + '%'; el.appendChild(r); }
+}
+
 // ================= the Chai Tapri screen =================
 const TP = {sel: null, from: null};
 function openTapri() {
@@ -5222,6 +5332,7 @@ function goStretch(d) {
   setStretch(k); if (R) PROF.line.run = null; newRun(); saveProf(true);
   openLineMap(true); LR.sel = 0; renderLineMap(); lineStationCard(); sfx('horn');
 }
+$('lIdle').onclick = () => { const v = idleCollect(); if (v > 0) { sfx('buy'); mapToast('🍱 +' + v + ' 🪙 from your dabbawalas'); } else { sfx('ui'); mapToast('🍱 ' + dabbawalas() + ' dabbawalas earn 🪙 ' + Math.round(idleRate()) + '/hour, up to ' + idleCap() + ' h'); } renderLineMap(); lineStationCard(); };
 $('lPrev').onclick = () => goStretch(-1); $('lNext').onclick = () => goStretch(1);
 let mapToastT = 0;
 function mapToast(t) { const e = $('ltoast'); e.textContent = t; e.classList.remove('hidden'); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); clearTimeout(mapToastT); mapToastT = setTimeout(() => e.classList.add('hidden'), 2200); }
