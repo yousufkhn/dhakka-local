@@ -691,6 +691,45 @@ body.vet #keys{opacity:.75}
 @media (max-height:460px){ .lp-daily .lp-ic{display:none} .lg-r em{display:none} .lg-r{grid-template-columns:18px auto} .lm-goals{left:6px;bottom:6px} .lg-r{font-size:10px;padding:2px 6px} .lg-r span{font-size:13px} .dd-t b{font-size:16px} .dd-row{margin:4px auto} }
 @media (max-width:600px) and (orientation:portrait){ .lm-goals{max-width:70%} }
 @media (prefers-reduced-motion: reduce){ .plane{animation:none} .boat,.bird,.cloud,.nk,.wv,.smoke circle,.ln-pulse,.lm-go{animation:none!important} #wipe i{transition:none} }
+
+/* ===== home screen polish: glossy chunky buttons, title ribbon, side dock, shiny BOARD ===== */
+#lmap{background:radial-gradient(130% 95% at 50% -10%,#3b4fa8 0%,#1d2a6b 42%,#130c35 100%)}
+#lmap::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,#ffffff07 0 16px,transparent 16px 32px)}
+#lmap>.lm-top,#lmap>.lm-mid{position:relative;z-index:1}
+.lm-top{gap:8px}
+.lm-back,.lm-arr,.lm-dock button,.lm-me{background:linear-gradient(#fffdf6,#f1d9a6);color:#2a1300;border:3px solid #1b0b00;box-shadow:0 4px 0 #1b0b00,inset 0 -3px 0 #0000001c,inset 0 2px 0 #fff}
+.lm-back{border-radius:50%;font-size:24px}
+.lm-me{display:flex;align-items:center;gap:7px;width:auto;margin:0;padding:3px 12px 3px 3px;border-radius:999px;text-align:left;line-height:1.05;flex:0 0 auto}
+.lm-me>span{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffb21a 70%);border:2px solid #1b0b00;display:grid;place-items:center;font-size:21px}
+.lm-me b{display:block;font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm-me i{font-style:normal;font-size:13px;font-weight:900;color:#b3123a}.lm-me em{font-style:normal}
+.lm-ribbon{display:flex;align-items:center;gap:6px;padding:3px 6px;background:linear-gradient(#f0587c,#b3123a);border:3px solid #1b0b00;border-radius:16px;box-shadow:0 4px 0 #1b0b00,inset 0 2px 0 #ffffff60;flex:0 1 auto;min-width:0}
+.lm-ribbon .lm-title{padding:0 4px;min-width:0}
+.lm-ribbon .lm-title b{color:#ffe14d;text-shadow:2px 2px 0 #1b0b00;font-size:26px;white-space:nowrap}
+.lm-ribbon .lm-title span{color:#fff;white-space:nowrap}
+.lm-ribbon .lm-arr{width:28px;height:34px;border-radius:10px;font-size:14px}
+.lm-stat>span{background:linear-gradient(#45285a,#1f1030);border:3px solid #1b0b00;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #1b0b00,inset 0 2px 0 #ffffff26;color:#fff7e6}
+.lm-art svg{border:3px solid #1b0b00;border-radius:20px;box-shadow:0 6px 0 #1b0b00,0 14px 34px #0007}
+.lm-dock{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:9px;z-index:3}
+.lm-dock button{position:relative;width:64px;height:58px;margin:0;padding:3px 0 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lm-dock button span{font-size:25px;line-height:1.05;filter:drop-shadow(0 2px 0 #0003)}
+.lm-dock button small{font-size:9.5px;font-weight:900;letter-spacing:.4px}
+.lm-dock button.tap{background:linear-gradient(#ffe66b,#ffb21a)}
+.lm-dock button b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;background:linear-gradient(#ff6b8b,#d61a4a);color:#fff;font-size:12px;border-radius:11px;border:2px solid #1b0b00;line-height:18px;padding:0 4px;animation:badgeBob 1.5s ease-in-out infinite}
+.lm-dock button b:empty{display:none}
+@keyframes badgeBob{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.lm-card{background:linear-gradient(#fffbf2,#f5e3bd);border:3px solid #1b0b00;border-radius:20px;box-shadow:0 6px 0 #1b0b00,0 14px 34px #0007;overflow:hidden}
+.lm-card::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(90deg,#e8456b 0 18px,#ffd23f 18px 36px)}
+.lm-card.boss::before{background:repeating-linear-gradient(90deg,#1b0b00 0 18px,#e8456b 18px 36px)}
+.lm-go{background:linear-gradient(#fff07a,#ffc61a 55%,#f39c00);border:3px solid #1b0b00;box-shadow:0 6px 0 #1b0b00,inset 0 3px 0 #fffb,inset 0 -5px 0 #0000001f;position:relative;overflow:hidden;border-radius:18px}
+.lm-go::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,#ffffffb0,transparent);transform:skewX(-12deg);animation:goShine 3s ease-in-out infinite;pointer-events:none}
+.lm-go:disabled::after{display:none}
+@keyframes goShine{0%,55%{left:-60%}100%{left:130%}}
+.lc-tap{background:linear-gradient(#ffc163,#ff8a00);border-color:#1b0b00;box-shadow:0 4px 0 #1b0b00,inset 0 2px 0 #fff8}
+.lc-yat{background:linear-gradient(#fff6de,#efd7a5);border-color:#1b0b00;border-width:3px}
+.lm-goals>*{border-radius:999px!important}
+@media (max-height:520px){ .lm-dock{left:8px;top:8px;gap:6px;flex-direction:row} .lm-dock button{width:44px;height:42px;border-radius:13px} .lm-dock button span{font-size:19px} .lm-dock button small{display:none} .lm-me b{display:none} .lm-me{padding:2px 9px 2px 2px} .lm-me>span{width:30px;height:30px;font-size:17px} .lm-ribbon .lm-title b{font-size:20px} .lm-ribbon .lm-title span{font-size:10px} .lm-ribbon .lm-arr{width:24px;height:28px} .lm-stat>span{padding:1px 8px;font-size:14px} }
+@media (max-width:600px) and (orientation:portrait){ .lm-top{flex-wrap:wrap;padding-right:44px;row-gap:8px} .lm-ribbon{order:5;flex:1 1 100%;justify-content:space-between} .lm-me b{display:none} .lm-ribbon .lm-title b{font-size:20px} .lm-stat{font-size:13px;flex-wrap:nowrap} .lm-stat>span{padding:1px 7px} .lm-dock{flex-direction:row;left:8px;top:8px;gap:6px} .lm-dock button{width:44px;height:42px} .lm-dock button small{display:none} .lg-r em{display:none} .lg-r{grid-template-columns:18px auto;font-size:10px;padding:2px 6px} .lm-goals{left:6px;bottom:6px} }
 </style>
 </head>
 <body>
@@ -765,11 +804,11 @@ body.vet #keys{opacity:.75}
 <div id="lmap" class="hidden">
   <div class="lm-top">
     <button id="lBack" class="lm-back" aria-label="Menu: other modes and friends" title="Menu">☰</button>
-    <button id="lPrev" class="lm-arr" aria-label="Previous stretch">◀</button><div class="lm-title"><b>WESTERN LINE</b><span>CHURCHGATE → DADAR</span></div><button id="lNext" class="lm-arr" aria-label="Next stretch">▶</button>
-    <div class="lm-btns"><button id="lWar" aria-label="Wardrobe" title="Wardrobe">👕</button><button id="lCar" aria-label="Chai Tapri: upgrades" title="Chai Tapri: upgrades">☕<b id="lLv"></b></button><button id="lSet" aria-label="Settings" title="Settings">⚙️</button></div>
+    <button id="lMe" class="lm-me" aria-label="Your yatri"><span id="lMeIc">🧑</span><div><b id="lMeName">You</b><i>💪 <em id="lMePow">0</em></i></div></button>
+    <div class="lm-ribbon"><button id="lPrev" class="lm-arr" aria-label="Previous stretch">◀</button><div class="lm-title"><b>WESTERN LINE</b><span>CHURCHGATE → DADAR</span></div><button id="lNext" class="lm-arr" aria-label="Next stretch">▶</button></div>
     <div class="lm-stat"><span id="lIdle" class="lm-idle hidden" title="Your dabba network: tap to collect"></span><span id="lCoins" class="lm-coins" title="Coins: spend them at the Chai Tapri"></span><span id="lHearts" title="Tickets left this run"></span><span id="lPerks" class="lm-perks"></span><span id="lStars" class="lm-stars"></span></div>
   </div>
-  <div class="lm-mid"><div class="lm-artw"><div id="lmapArt" class="lm-art"></div><div id="lGoals" class="lm-goals" title="Daily goals"></div></div>
+  <div class="lm-mid"><div class="lm-artw"><div id="lmapArt" class="lm-art"></div><div class="lm-dock"><button id="lCar" aria-label="Chai Tapri: upgrades" class="tap"><span>☕</span><small>TAPRI</small><b id="lLv"></b></button><button id="lWar" aria-label="Wardrobe"><span>👕</span><small>WARDROBE</small></button><button id="lAlb" aria-label="Mumbai Album"><span>📒</span><small>ALBUM</small></button><button id="lSet" aria-label="Settings"><span>⚙️</span><small>SETTINGS</small></button></div><div id="lGoals" class="lm-goals" title="Daily goals"></div></div>
   <div id="lcard" class="lm-card">
     <div class="lc-ic" id="lcIc"></div>
     <div class="lc-tx"><small id="lcNum"></small><b id="lcName"></b><em id="lcTw"></em><span id="lcGoal"></span><i id="lcStars"></i><div id="lcRun" class="lc-run"></div></div>
@@ -5175,6 +5214,7 @@ function renderLineMap(moveFrom) {
   const tot = LS().stars.reduce((a, b) => a + b, 0);
   $('lHearts').textContent = R ? '❤️'.repeat(Math.max(0, R.hearts)) + '🤍'.repeat(Math.max(0, 3 - R.hearts)) : '';
   $('lStars').textContent = '★ ' + tot + '/' + LINE.length * 3; $('lCoins').textContent = '🪙 ' + PROF.cash; $('lLv').textContent = tapReady() || ''; idleChip(); renderGoals();
+  { const Y = YAT[PROF.yatri || 'me'] || YAT.me; $('lMeIc').textContent = Y.ic; $('lMeName').textContent = (PROF.name || 'You'); $('lMePow').textContent = myPow(); }
   const pk = $('lPerks'); pk.innerHTML = '';
   if (R) { const cnt = {}; for (const k of R.perks) if (k !== 'ticket') cnt[k] = (cnt[k] || 0) + 1; for (const k in cnt) { const s = document.createElement('span'); s.title = PERKS[k][1] + ': ' + PERKS[k][2]; s.textContent = PERKS[k][0] + (cnt[k] > 1 ? cnt[k] : ''); pk.appendChild(s); } for (const k in COMBOS) if (comboLive(R, k)) { const s = document.createElement('span'); s.className = 'cmb'; s.title = COMBOS[k][3] + ': ' + COMBOS[k][4]; s.textContent = COMBOS[k][2]; pk.appendChild(s); } }
 }
@@ -5410,6 +5450,8 @@ $('lBack').onclick = () => { if (!PROF.line.run) newRun(); closeLineMap(); };
 $('lWar').onclick = () => { audioInit(); openAlmari('wear'); };
 $('lCar').onclick = () => { audioInit(); openTapri(); };
 $('lSet').onclick = () => openSettings();
+$('lAlb').onclick = () => { audioInit(); openAlmari('pass'); };
+$('lMe').onclick = () => { audioInit(); openYatri(); };
 // switch stretch on the map (only between runs, or on a fresh run that hasn't left its first station)
 function goStretch(d) {
   const k = (PROF.line.k || 0) + d, R = PROF.line.run;
