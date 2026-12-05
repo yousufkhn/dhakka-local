@@ -71,3 +71,29 @@ Phase 3 (2026-11-27): online with friends
 - Online: the host picks Daily Commute in the lobby. Guests get the round type, the next round, the dabba and who got off from the host's snapshots (`m.G`, `m.db`, roster field 12).
 - Bots know every round type: they line up at the right door and shove through it, and they hunt whoever has the dabba or run away with it.
 - Test hook: `window.__PLAN = ['stop', 'dabba', ...]` before a match picks the rounds.
+
+## Line Run: the Western line map (2026-12-02)
+- **New default mode, Line Run.** PLAY opens a map of the Western line, Churchgate to Dadar (8 stations, `LINE`). Your train waits before the next station; tap BOARD to ride it. Later stretches (Bandra, Andheri, Virar) show as "coming soon".
+- **Every station is one round with its own twist:** Churchgate first train (3 riders), Marine Lines sea breeze (gusts toward a door), Charni Road dabba chase, Grant Road leaky roof (wet floor), Mumbai Central your stop, Mahalaxmi race-day seat, Lower Parel pole alley (poles every 6-7 s), Dadar boss.
+- **Pass rules:** push-out rounds: be one of the last two inside; seat/dabba: top two; your stop: get off. Win for 2★, win under par time for 3★ (`par`). Once you are out the station ends at once.
+- **Run:** 3 tickets (❤️). Miss a station, lose one and retry it; no tickets left, the run is over. Clear a station and pick 1 of 3 perks for the rest of the run (`PERKS`: power, kb, grip, charge, speed, chai, bless, ticket; `perkN(ch, k)`).
+- **Boss: Dada 👑 at Dadar.** Heavier (`o.boss`: mass x1.35, takes 70% knockback, shorter stuns), hits 30% harder, knows moves up to counter-shove, hunts you, other bots mostly leave him to you. Push him out while you're still in and you clear the line.
+- **Saved:** `PROF.line` = stars per station, best, runs, clears, and the run in progress (so you can leave and continue). km and ₹ are paid per cleared station (25 + 10/star, +60 boss); level-ups show on the map.
+- **Ragdoll feel:** light shoves (power < 6) make you stagger on your feet instead of flopping (`stunPose`), big hits knock you down and you scramble back up near the end of the stun, and you windmill your arms in the air.
+- Online and the old modes are unchanged (opening the friends lobby switches Line Run to Daily Commute, and back when you leave). Test hooks: `window.__LINE`.
+
+### Map as home + polish (2026-12-02, later)
+- **The map is the home screen.** The game opens on the Western line map (`openMenu()` redirects there while the mode is Line Run; `openMenu(true)` shows the old menu). Top bar: ☰ menu (other modes, friends), wardrobe, career (shows your level), settings, tickets, stars.
+- **Living, tappable map:** boats, birds and clouds drift; stations bounce on hover; a locked station shakes; tap the train to hear the horn.
+- **First-time walkthrough** (`lineTour`, saved as `PROF.line.tour`): three taps that show your train, the tickets and BOARD.
+- **Train doors close over the screen** (`doorWipe`) between the map and a ride.
+- **Every ride starts at the platform** (except Your Stop): doors open, whistle, horn, then a jolt as the train pulls out (`TR.phase = 'accel'` with a short hold).
+- **Less text:** a yellow station board (`stBoard`) with one short goal line replaces the big headlines; the result is a small card where the stars pop in one by one (`lineResCard`); twist banners are one or two words.
+- **Bots** have a temper (`PERS`): bully (shoves more), sneak (hunts riders standing near a door), steady (holds on, hits back). All bots hold grudges against whoever just hit them, grab straps harder near a door when the train lurches, and back off for a moment after being knocked about.
+
+### Fight pass + tougher bots (2026-12-02, evening)
+Measured with bot-only rounds first (`window.__FIGHT` counts shoves, hits and supers). Before: a round lasted about 11 s, throws caused 2 of 3 outs and there was almost no shoving. After: about 25 s rounds with 7 shoves a round and push-outs as the main way out.
+- **Break free** (`struggleTick`, `breakFree`): when someone carries you, mash PUSH or GRAB (or wriggle the stick) to slip out; the carrier stumbles. Bots struggle too, faster the better they are. A grab on a person lasts at most 2.8 s and carrying slows you down.
+- **Throws finish at the door.** In the middle of the coach a throw only tosses someone into the crowd.
+- **Bots end their idling at the coach ends:** they no longer chase the NPC uncle into the end bays, their spot behind a target never sits against an end wall, and they only hold a strap when the train really lurches.
+- **Bots are tougher:** they shove as soon as they are lined up, shove harder and more often when you stand at a door or the train lurches, step aside from a wound-up shove, counter wound-up shoves more often, grab you mainly to finish you at a door, and no more than two of them pile on one rider. Station difficulty climbs from 0.28 at Churchgate to 0.74 at Dadar.
