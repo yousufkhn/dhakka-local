@@ -508,8 +508,8 @@ body.vet #keys{opacity:.75}
 .lc-run h4{margin:2px 0;font-size:11px;letter-spacing:1px;color:#7a1f3d}
 .lc-run p{margin:2px 0}
 .lc-run .lc-best{color:#a37a00}
-@media (max-height:520px){ .lc-run{display:none} }
-@media (orientation:portrait){ .lc-run{display:none} }
+@media (max-height:520px){ .lc-run{border:0;margin:0;padding:0} .lc-run h4,.lc-run p{display:none} .lc-yat,.lc-tap{padding:2px 8px;font-size:12px;margin-top:4px;box-shadow:0 2px 0 #2a1300} .lc-yat span{font-size:16px} .lc-rush{margin-top:4px;font-size:12px} .lc-rush button{width:26px;height:26px} }
+@media (orientation:portrait){ .lc-run{border:0;margin:0;padding:0} .lc-run h4,.lc-run p{display:none} }
 
 /* ===== map home buttons ===== */
 .lm-btns{display:flex;gap:6px}
@@ -4915,7 +4915,7 @@ function lineAfterRound2() {
   coinHudShow(false);
   if (J.pass && R.i === LINE.length - 1) { LS().clears++; if (R.rush > (LS().rush || 0)) { LS().rush = R.rush; R.rushNew = true; } lineEndRun(true); return; }
   if (!J.pass && R.hearts <= 0) { lineEndRun(false); return; }
-  openLineMap();
+  openLineMap(true);
   if (J.pass) { const from = R.i; R.i++; saveProf(true); LR.sel = R.i; renderLineMap(from); lineStationCard(); showPerkPick(); }
   else { LR.sel = R.i; renderLineMap(); }
 }
@@ -5034,7 +5034,7 @@ function openLineMap(keep) {
   const so = $('lSoon'); if (so && !so.dataset.on) { so.dataset.on = 1; so.style.cursor = 'pointer'; so.addEventListener('click', () => goStretch(1)); }
   const tr = $('ltrain'); if (tr && !tr.dataset.on) { tr.dataset.on = 1; tr.addEventListener('click', () => { audioInit(); sfx('horn'); tr.classList.remove('toot'); void tr.getBBox(); tr.classList.add('toot'); }); }
   if (!PROF.line.tour && !keep) setTimeout(lineTour, 500);
-  else if (!keep && ddDue() && !PROF.line.run?.i && !window.__noDaily) setTimeout(() => { if (!$('lmap').classList.contains('hidden')) showDaily(); }, 400);
+  else if (!keep && ddDue() && !window.__noDaily) setTimeout(() => { if (!$('lmap').classList.contains('hidden')) showDaily(); }, 400);
 }
 // first time on the map: three taps that show the train, the tickets and BOARD
 function lineTour() {
@@ -5054,6 +5054,20 @@ function lineTour() {
   const end = () => { T.classList.add('hidden'); PROF.line.tour = 1; saveProf(true); removeEventListener('resize', show); };
   T.onclick = e => { if (k === steps.length - 1) { end(); $('lGo').onclick(); return; } k++; show(); };
   T.classList.remove('hidden'); show(); addEventListener('resize', show);
+}
+// the first time you can afford something: point at the Tapri once
+function tapTip() {
+  if (PROF.tapTip || !tapReady() || $('lmap').classList.contains('hidden') || !$('lperk').classList.contains('hidden') || !$('lpanel').classList.contains('hidden')) return;
+  const el = document.querySelector('.lc-tap'); if (!el) return;
+  PROF.tapTip = 1; saveProf(true);
+  const T = $('ltour'), hole = T.querySelector('.lt-hole'), tip = T.querySelector('.lt-tip'), r = el.getBoundingClientRect(), pad = 8, W = innerWidth, H = innerHeight;
+  Object.assign(hole.style, {left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px'});
+  $('ltTxt').textContent = '☕ You have coins! Buy upgrades and new moves at the Chai Tapri.'; $('ltStep').textContent = 'TAP THE TAPRI';
+  const tw = Math.min(300, W - 24), below = r.bottom + 14 + 90 < H;
+  tip.style.left = clamp(r.left + r.width / 2 - tw / 2, 12, W - tw - 12) + 'px'; tip.style.width = tw + 'px';
+  T.classList.remove('hidden'); tip.style.top = (below ? r.bottom + 14 : Math.max(12, r.top - 14 - tip.offsetHeight)) + 'px';
+  T.onclick = () => { T.classList.add('hidden'); openTapri(); };
+  sfx('chime');
 }
 function closeLineMap() { $('lmap').classList.add('hidden'); hideLinePanels(); openMenu(true); }
 function hideLinePanels() { $('lperk').classList.add('hidden'); $('lpanel').classList.add('hidden'); }
@@ -5133,7 +5147,9 @@ function lineStationCard() {
   if (ready) { const tb = add('button', 'lc-tap', '☕ Tapri · ' + ready + ' ready'); tb.onclick = () => openTapri(); E.append(tb); }
   if (LS().best >= 0) E.append(add('p', 'lc-best', '🏁 Furthest: ' + LINE[Math.min(LS().best + 1, LINE.length - 1)].n + (LS().clears ? ' · ' + STRETCHES[PROF.line.k || 0].end + ' cleared ×' + LS().clears : '')));
 }
-function perkPool(R) { return Object.keys(PERKS).filter(k => runPerkN(R, k) < PERKS[k][4] && !(k === 'ticket' && R.hearts >= 5)); }
+const PERK_NEEDS = {charge: 'super', throw: 'grab'};
+function ownsMove(k) { const Y = YAT[PROF.yatri] && yatOpen(PROF.yatri) ? YAT[PROF.yatri] : null; return hasMove(k) || !!(Y && Y.moves && Y.moves.includes(k)); }
+function perkPool(R) { return Object.keys(PERKS).filter(k => runPerkN(R, k) < PERKS[k][4] && !(k === 'ticket' && R.hearts >= 5) && (!PERK_NEEDS[k] || ownsMove(PERK_NEEDS[k]))); }
 // 3 cards (4 with the Tapri's Fourth card). Commons are most likely; perks you already have, and combo partners, come up more
 function rollPerks(R, n) {
   const pool = perkPool(R), luck = tapLv('lk'), picks = [];
@@ -5174,7 +5190,7 @@ function showPerkPick() {
         R.perks.push(k); saveProf(true); sfx('pickup'); buzz(30);
         el.classList.add('hidden'); renderLineMap(); lineStationCard();
         const fresh = Object.keys(COMBOS).filter(c => comboLive(R, c) && !before.includes(c));
-        if (fresh.length) showComboPop(fresh[0]);
+        if (fresh.length) showComboPop(fresh[0]); else setTimeout(tapTip, 300);
       };
       row.appendChild(b);
     }
@@ -5230,7 +5246,7 @@ function dropSticker() {
 function stickerTxt(d) { const S = STK[d.k]; return S.ic + ' ' + S.n + (d.dup ? ' (again: +20 🪙)' : '') + (d.page >= 0 ? ' · PAGE DONE: ' + ALBUM[d.page].b + '!' : ''); }
 // the welcome card: daily dabba + what your dabbawalas earned
 function showDaily() {
-  const P = $('lpanel'); if (!P.classList.contains('hidden')) return;
+  const P = $('lpanel'); if (!P.classList.contains('hidden') || !$('lperk').classList.contains('hidden') || GAME.state === 'play') return;
   P.innerHTML = ''; P.className = 'lp-end lp-daily';
   const add = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const day = ddNext(), di = (day - 1) % 7, idle = idleNow(), n = dabbawalas();
