@@ -853,6 +853,25 @@ body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:
 #rpick .lk-card{cursor:pointer;color:#2a1300}
 #rpick .lk-card.rp-ab{background:#fff4c2;border-color:#a35d00;box-shadow:0 6px 0 #a35d00}
 #rpReroll{font-size:14px;padding:7px 14px}
+#rhome{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a0a0088 0%,#0000 35%,#0000 50%,#1a0a00dd 100%);color:#fff}#rhome.hidden{display:none}
+.rh-top{display:flex;justify-content:flex-end;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0}
+.rh-top button{width:44px;height:44px;border-radius:50%;font-size:20px;padding:0;background:#fff8;border:2px solid #2a1300;box-shadow:0 3px 0 #2a1300}
+.rh-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 16px max(26px,env(safe-area-inset-bottom));text-align:center}
+.rh-logo{margin:0;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:clamp(46px,11vh,96px);line-height:.86;letter-spacing:3px;color:#ffd23f;text-shadow:4px 4px 0 #e8456b,7px 7px 0 #2a1300;transform:rotate(-3deg)}
+.rh-tag{margin:10px 0 0;font-weight:900;font-size:15px;letter-spacing:3px;text-transform:uppercase;text-shadow:1px 1px 0 #000}
+.rh-line{position:relative;display:flex;justify-content:space-between;width:min(520px,86vw);margin:16px 0 18px}
+.rh-line:before{content:"";position:absolute;left:6px;right:6px;top:6px;height:4px;border-radius:2px;background:#fff6}
+.rh-line .rs{position:relative;display:flex;flex-direction:column;align-items:center;width:0;white-space:nowrap}
+.rh-line .rs i{width:16px;height:16px;border-radius:50%;background:#2a1300;border:3px solid #fff9;box-sizing:border-box}
+.rh-line .rs span{margin-top:4px;font-size:11px;font-weight:800;opacity:.75;text-shadow:1px 1px 0 #000}
+.rh-line .rs.got i{background:#ffd23f;border-color:#fff}.rh-line .rs.got span{opacity:1}
+.rh-line .rs.boss i{width:20px;height:20px;margin-top:-2px;border-color:#e8456b}
+#rhRide{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:34px;letter-spacing:2px;padding:10px 46px;border-radius:16px;background:#ffd23f;color:#2a1300;border:3px solid #2a1300;box-shadow:0 7px 0 #2a1300;animation:fgP 1.4s ease-in-out infinite;cursor:pointer}
+#rhRide:active{transform:translateY(5px);box-shadow:0 2px 0 #2a1300}
+.rh-stats{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}.rh-stats:empty{display:none}
+.rh-stats div{background:#0007;border:1px solid #fff4;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}.rh-stats b{color:#ffd23f}
+@media (max-height:460px){ .rh-logo{font-size:44px} .rh-tag{margin-top:6px;font-size:12px} .rh-line{margin:10px 0 12px} #rhRide{font-size:28px;padding:6px 38px} .rh-stats{margin-top:10px} }
+#fgate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0006;cursor:pointer}#fgate.hidden{display:none}#fgate>div{text-align:center;color:#fff;pointer-events:none}#fgate b{display:block;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:54px;letter-spacing:2px;text-shadow:3px 3px 0 #000;animation:fgP 1.2s ease-in-out infinite}#fgate span{font-size:15px;font-weight:700;opacity:.9;text-shadow:1px 1px 0 #000}@keyframes fgP{50%{transform:scale(1.06)}}
 #rfb{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:8;text-align:center;pointer-events:none}
 #rfb b{display:block;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:34px;letter-spacing:2px;color:#ffd23f;text-shadow:3px 3px 0 #000;animation:rhshake .3s linear infinite}
 #rfb span{display:block;font-weight:900;font-size:15px;color:#fff;text-shadow:1px 1px 0 #000;margin-bottom:6px}
@@ -913,9 +932,14 @@ body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:
   <div id="rhBoss"></div>
   <div id="rhAb"></div>
 </div>
+<div id="rhome" class="hidden"><div class="rh-top"><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div>
+<div class="rh-mid"><h1 class="rh-logo">DHAKKA<br>LOCAL</h1><p class="rh-tag">Rush Hour Run</p>
+<div class="rh-line" id="rhLine"></div>
+<button id="rhRide">RIDE ▶</button><div class="rh-stats" id="rhStats"></div></div></div>
+<div id="fgate" class="hidden"><div><b>Click to play</b><span>WASD move · J push · K grab · Space jump</span></div></div>
 <div id="rfb" class="hidden"><b>FOOTBOARD!</b><span>Tap PUSH to climb back in</span><div class="rh-bar"><i id="rfbBar"></i></div></div>
 <div id="rpick" class="hidden"><div class="lk-top" id="rpLv">LEVEL 2</div><h3>Pick one</h3><div class="lk-row" id="rpRow"></div><button id="rpReroll" class="alt">🔄 Reroll</button></div>
-<div id="rend" class="hidden"><div class="re-card"><h2 id="reT">RUN OVER</h2><div id="reBody"></div><div class="re-btns"><button id="reAgain">RIDE AGAIN ▶</button><button id="reMenu" class="alt">Menu</button></div></div></div>
+<div id="rend" class="hidden"><div class="re-card"><h2 id="reT">RUN OVER</h2><div id="reBody"></div><div class="re-btns"><button id="reAgain">RIDE AGAIN ▶</button><button id="reMenu" class="alt">Home</button></div></div></div>
 <div id="coinHud" class="hidden"><b id="coinN">0</b><i id="comboX"></i></div>
 <div id="topbtns" class="hidden"><button id="bPause" aria-label="Pause" title="Pause (Esc)"><i></i><i></i></button></div>
 <div id="pause" class="overlay hidden">
@@ -3772,6 +3796,15 @@ function openPause() {
 }
 function closePause() { $('pause').classList.add('hidden'); $('settings').classList.add('hidden'); GAME.paused = false; }
 $('bPause').onclick = openPause; $('bResume').onclick = closePause;
+// In a frame (claude.ai viewer, portals) the keyboard goes to the page around the game until the game is clicked.
+// On a computer: while the game has no focus, pause and show "Click to play"; one click gives the keys to the game.
+const FG = {on: false, was: false};
+function fgShow() { if (!IS_PC || FG.on || GAME.state !== 'play' || !soloGame() || !$('pause').classList.contains('hidden')) return; FG.on = true; FG.was = GAME.paused; GAME.paused = true; LOCAL.push = LOCAL.grab = LOCAL.jump = false; LOCAL.mx = LOCAL.mz = 0; $('fgate').classList.remove('hidden'); }
+function fgHide() { if (!FG.on) return; FG.on = false; try { window.focus(); } catch (_) {} $('fgate').classList.add('hidden'); if (!FG.was && !RUN.picking) GAME.paused = false; }
+$('fgate').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); fgHide(); });
+$('fgate').addEventListener('mousedown', e => e.stopPropagation());
+addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) fgShow(); }, 150));
+addEventListener('focus', fgHide);
 addEventListener('keydown', e => { if (e.code !== 'Escape' || GAME.state !== 'play') return; if (!$('settings').classList.contains('hidden')) { $('settings').classList.add('hidden'); return; } $('pause').classList.contains('hidden') ? openPause() : closePause(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && GAME.state === 'play' && soloGame() && !GAME.tutorial) openPause(); });
 document.addEventListener('fullscreenchange', () => { fsIcon(); resize(); }); document.addEventListener('webkitfullscreenchange', () => { fsIcon(); resize(); });
@@ -4398,6 +4431,7 @@ function menuFit() {
 }
 addEventListener('resize', () => setTimeout(menuFit, 60));
 function openMenu(force) {
+  if (!NET.role && rushHomeOn()) { openRushHome(); return; }
   // the Western line map is home; the old menu is one tap away (☰) for other modes and friends
   if (!NET.role) { GAME.mode = 'line'; openLineMap(); return; }
   $('lmap').classList.add('hidden');
@@ -5893,6 +5927,7 @@ function startRush() {
   audioInit(); netLeave(); tutCleanup(); rideCleanup();
   document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'));
   $('lmap').classList.add('hidden'); $('menu').classList.add('hidden'); $('rend').classList.add('hidden'); $('rpick').classList.add('hidden');
+  $('rhome').classList.add('hidden');
   if (typeof hideLinePanels === 'function') hideLinePanels();
   GAME.mode = 'rush'; GAME.rush = true; GAME.plan = ['classic']; GAME.rt = 'classic'; GAME.dabba = null; GAME.paused = false;
   const nm = ($('name').value || '').trim().slice(0, 12) || RIDE.nm || pick(['Rahul', 'Priya', 'Aditya', 'Sneha', 'Vikram', 'Neha']);
@@ -6286,6 +6321,25 @@ function rushEnd() {
 }
 $('reAgain').onclick = () => { $('rend').classList.add('hidden'); rushCleanup(); startRush(); try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {} };
 $('reMenu').onclick = () => { $('rend').classList.add('hidden'); rushCleanup(); $('bQuit').onclick(); };
+// ---- home: the Rush Hour Run title screen (the old map and menus stay out of this build; ?map brings them back) ----
+function rushHomeOn() { const q = new URLSearchParams(location.search); return !q.has('map') && !q.get('room'); }
+function openRushHome() {
+  $('lmap').classList.add('hidden'); $('menu').classList.add('hidden');
+  if (typeof hideLinePanels === 'function') hideLinePanels();
+  const R = PROF.rush || {runs: 0, best: 0, clears: 0}, line = $('rhLine'); line.innerHTML = '';
+  const stops = ['Churchgate', ...RSTOPS.map(r => r.n)];
+  stops.forEach((n, i) => { const d = document.createElement('div'); d.className = 'rs' + (i <= (R.best || 0) ? ' got' : '') + (i === stops.length - 1 ? ' boss' : ''); d.innerHTML = '<i></i><span></span>'; d.lastChild.textContent = n; line.appendChild(d); });
+  const st = $('rhStats'); st.innerHTML = '';
+  if (R.runs) { const far = R.clears ? 'Dadar ✔' : stops[R.best || 0]; for (const [l, v] of [['Best', far], ['Rides', R.runs], ['Cleared', R.clears]]) { const d = document.createElement('div'); d.append(l + ' '); const b = document.createElement('b'); b.textContent = v; d.appendChild(b); st.appendChild(d); } }
+  $('rhSnd').textContent = AU.muted ? '🔇' : '🔊';
+  $('rhome').classList.remove('hidden');
+  if (!GAME.preview) enterPreview();
+  PREV.frame = 'map';
+}
+$('rhRide').onclick = () => { audioInit(); $('rhome').classList.add('hidden'); startRush(); try { window.focus(); } catch (_) {} try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {} };
+$('rhSnd').onclick = () => { audioInit(); $('bMute').onclick(); $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; };
+$('rhFS').onclick = () => goFull(!isFull());
+addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !$('rhome').classList.contains('hidden')) { e.preventDefault(); $('rhRide').click(); } });
 
 // ---- HUD: Grip, crowd meter, Dhakka bar, abilities ----
 const RH = {k: ''};
@@ -6376,7 +6430,7 @@ $('loading').remove();
 const FIRST_VISIT = PROF.matches === 0 && !PROF.trained && !PROF.firstGo && !new URLSearchParams(location.search).get('room') && !window.__noAutoStart;
 // Rush Hour Run: every visit lands straight in the ride (?map opens the old line map)
 const RUSH_BOOT = !new URLSearchParams(location.search).get('room') && !window.__noAutoStart && !new URLSearchParams(location.search).has('map');
-if (RUSH_BOOT) { if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); } const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); startRush(); }
+if (RUSH_BOOT) { if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); } const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); startRush(); try { window.focus(); } catch (_) {} setTimeout(() => { if (!document.hasFocus()) fgShow(); }, 400); }
 else if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); startFirstRide(); }
 else openMenu();
 requestAnimationFrame(frame);
