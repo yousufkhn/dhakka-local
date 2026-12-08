@@ -3635,8 +3635,46 @@ const mLead = M((t, deg, d, kind, v) => {
   }
 });
 const mStab = M((t, root, d) => { for (const k of [0, 2, 4]) for (const dt of [-7, 7]) tone('sawtooth', hz(root + k, 0), 0, d, 0.028, 0, {at: t, bus: AU.duck, lp: 2400, lp1: 900, det: dt, wet: 0.3}); });
+// ---- new look music: an electronic rush-hour beat (four-on-the-floor kick, claps, offbeat hats, pluck arps, sub bass)
+// in a Bhairav-like scale, with a dhol crack for flavour. Three intensities: calm ride, packed coach, boss. Same tempo, so changes are seamless.
+const BV = [0, 1, 4, 5, 7, 8, 10];
+const hzB = (deg, oct) => { const o = Math.floor(deg / 7), d = ((deg % 7) + 7) % 7; return 146.83 * Math.pow(2, (BV[d] + 12 * (o + (oct || 0))) / 12); };
+const RMUS = {
+  home: {kick: '................', clap: '................', hat: '................', bass: 'x.......x.......', arp: 'x..x..x.x..x..x.', til: '................', lead: true, v: 1.8},
+  calm: {kick: 'x...x...x...x...', clap: '................', hat: '..x...x...x...x.', bass: '..x...x...x...x.', arp: 'x.x.x.x.x.x.x.x.', til: '................', lead: false, v: 1.3},
+  busy: {kick: 'x...x...x...x...', clap: '....x.......x...', hat: '..x.x.x...x.xxx.', bass: '..x...x...x.x.x.', arp: 'xxxxxxxxxxxxxxxx', til: '.......x......x.', lead: true, v: 1.35},
+  boss: {kick: 'x...x...x...x.x.', clap: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx', bass: 'x.x.x.x.x.x.x.x.', arp: 'xxxxxxxxxxxxxxxx', til: '...x...x...x.x.x', lead: true, v: 1.4}
+};
+const RCH = [0, 0, 5, 4], RARP = [0, 2, 4, 7, 4, 2, 4, 9];
+const RLEAD = [[0, 7, 2], [2, 8, 2], [4, 7, 2], [6, 4, 2], [8, 5, 4], [16, 4, 2], [18, 5, 2], [20, 4, 2], [22, 1, 2], [24, 0, 6]];
+const mKick = M((t, v) => { tone('sine', 150, 48, 0.2, 0.2 * v, 0, {at: t, bus: AU.duck, wet: 0}); tone('triangle', 260, 120, 0.07, 0.3 * v, 0, {at: t, bus: AU.duck, wet: 0}); });
+const mClap = M((t, v) => { for (const d of [0, 0.011, 0.023]) noise(0.09, 1500, 1.1, 0.3 * v, d, 'bandpass', {at: t, bus: AU.duck, wet: 0.3}); });
+const mHat = M((t, v) => noise(0.045, 6500, 0.9, 0.1 * v, 0, 'highpass', {at: t, bus: AU.duck, wet: 0.05}));
+const mSub = M((t, deg, d) => { tone('sawtooth', hzB(deg, -1), 0, d, 0.08, 0, {at: t, bus: AU.duck, lp: 1100, lp1: 380, a: 0.01, wet: 0}); tone('triangle', hzB(deg, 0), 0, d * 0.8, 0.07, 0, {at: t, bus: AU.duck, wet: 0}); });
+const mPluck = M((t, deg, v) => { tone('square', hzB(deg, 1), 0, 0.16, 0.075 * v, 0, {at: t, bus: AU.duck, lp: 3800, lp1: 900, a: 0.002, wet: 0.4}); tone('triangle', hzB(deg, 2), 0, 0.12, 0.04 * v, 0, {at: t, bus: AU.duck, wet: 0.3}); });
+const mSynLead = M((t, deg, d, v) => { for (const dt of [-10, 10]) tone('sawtooth', hzB(deg, 1), 0, d, 0.06 * v, 0, {at: t, bus: AU.duck, lp: 3200, lp1: 1500, a: 0.01, hold: d * 0.5, det: dt, wet: 0.35}); });
+function rushMusicOn() { return newLook() && !NET.role && (GAME.rush || !$('rhome').classList.contains('hidden')); }
+function rushMood() { if (GAME.state !== 'play') return 'home'; if (RUN.boss) return 'boss'; if ((RUN.crowd || 0) >= 0.6 || TR.phase === 'stop') return 'busy'; return 'calm'; }
+function rushMusicTick(c) {
+  const m = rushMood(), Mo = RMUS[m], s16 = 60 / 124 / 4;
+  if (m !== MUS.mood) MUS.mood = m;
+  if (!MUS.next || MUS.next < c.currentTime - 0.25) { MUS.next = c.currentTime + 0.06; MUS.step = 0; MUS.bar = 0; }
+  while (MUS.next < c.currentTime + 0.2) {
+    const i = MUS.step % 16, t = MUS.next, root = RCH[MUS.bar % 4], v = Mo.v;
+    if (Mo.kick[i] === 'x') mKick(t, v);
+    if (Mo.clap[i] === 'x') mClap(t, v);
+    if (Mo.hat[i] === 'x') mHat(t, i % 4 === 2 ? 1 : 0.55);
+    if (Mo.til[i] === 'x') mTil(t, 0.8 * v);
+    if (Mo.bass[i] === 'x') mSub(t, root, s16 * 1.6);
+    if (Mo.arp[i] === 'x') mPluck(t, root + RARP[i % 8], i % 4 === 0 ? 1 : 0.7);
+    if (Mo.lead && MUS.bar % 4 >= 2) { const pos = (MUS.bar % 2) * 16 + i; for (const [at, deg, len] of RLEAD) if (at === pos) mSynLead(t, deg, s16 * len * 0.95, v); }
+    MUS.next += s16; MUS.step++;
+    if (MUS.step % 16 === 0) MUS.bar++;
+  }
+}
 function musicTick() {
   const c = AU.ctx; if (!c || !AU.duck || SET.music <= 0.001 || AU.muted || c.state !== 'running') { MUS.next = 0; return; }
+  if (rushMusicOn()) { rushMusicTick(c); return; }
   const m = mood();
   if (m !== MUS.mood) { const was = MUS.mood; MUS.mood = m; if (was) { MUS.fill = true; MUS.step = MUS.step - (MUS.step % 16) + 8; } }
   const Mo = MOODS[m], s16 = 60 / Mo.bpm / 4;
