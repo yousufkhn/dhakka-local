@@ -901,7 +901,12 @@ body.rush #pill{display:none!important}
 .rh-stats div{background:#0007;border:1px solid #fff4;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}.rh-stats b{color:#ffd23f}
 @media (max-height:460px){ .rh-logo{font-size:44px} .rh-tag{margin-top:6px;font-size:12px} .rh-line{margin:10px 0 12px} #rhRide{font-size:28px;padding:6px 38px} .rh-stats{margin-top:10px} }
 #fgate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0006;cursor:pointer}#fgate.hidden{display:none}#fgate>div{text-align:center;color:#fff;pointer-events:none}#fgate b{display:block;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:54px;letter-spacing:2px;text-shadow:3px 3px 0 #000;animation:fgP 1.2s ease-in-out infinite}#fgate span{font-size:15px;font-weight:700;opacity:.9;text-shadow:1px 1px 0 #000}@keyframes fgP{50%{transform:scale(1.06)}}
-#rfb{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:8;text-align:center;pointer-events:none}
+.fb-meter{position:relative;width:min(340px,70vw);height:28px;margin:8px auto 6px;border-radius:14px;background:#1d1b52e8;border:3px solid #fff;box-shadow:0 4px 0 #000a;overflow:hidden}
+#fbZone{position:absolute;top:0;bottom:0;left:40%;width:20%;background:linear-gradient(180deg,#6bf178,#2fbf5a);box-shadow:inset 0 0 0 2px #c9ff9e}#fbZone.hit{background:#fff}
+#fbMark{position:absolute;top:0;bottom:0;left:0;width:8px;margin-left:-4px;background:#ffd23f;border-left:2px solid #000;border-right:2px solid #000;text-decoration:none}
+.fb-pips{display:flex;justify-content:center;gap:16px;font-size:20px;font-weight:900;color:#ffd23f;text-shadow:1px 1px 0 #000}
+#rfb.slip{animation:rhshake .12s linear 3}#rfb.win b{color:#6bf178;animation:none}#rfb.lose b{color:#ff4d6d;animation:none}#rfb.win .fb-meter,#rfb.lose .fb-meter,#rfb.win .fb-pips,#rfb.lose .fb-pips{opacity:.4}
+#rfb{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:8;text-align:center;pointer-events:none}
 #rfb b{display:block;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:34px;letter-spacing:2px;color:#ffd23f;text-shadow:3px 3px 0 #000;animation:rhshake .3s linear infinite}
 #rfb span{display:block;font-weight:900;font-size:15px;color:#fff;text-shadow:1px 1px 0 #000;margin-bottom:6px}
 #rfb .rh-bar{width:230px;height:16px;margin:0 auto}#rfb .rh-bar i{background:#6bf178;transition:none}
@@ -966,7 +971,7 @@ body.rush #pill{display:none!important}
 <div class="rh-line" id="rhLine"></div>
 <button id="rhRide">RIDE ▶</button><div class="rh-cam"><button data-cam="action">🎥 Action cam</button><button data-cam="chase">🏃 Behind you</button></div><div class="rh-stats" id="rhStats"></div></div></div>
 <div id="fgate" class="hidden"><div><b>Click to play</b><span>WASD move · J push · K grab · Space jump</span></div></div>
-<div id="rfb" class="hidden"><b>FOOTBOARD!</b><span>Tap PUSH to climb back in</span><div class="rh-bar"><i id="rfbBar"></i></div></div>
+<div id="rfb" class="hidden"><b id="rfbT">HOLD ON!</b><div class="fb-meter"><i id="fbZone"></i><s id="fbMark"></s></div><div class="fb-pips"><span id="fbPulls"></span><span id="fbHands"></span></div><span id="rfbHint"></span></div>
 <div id="rpick" class="hidden"><div class="lk-top" id="rpLv">LEVEL 2</div><h3>Pick one</h3><div class="lk-row" id="rpRow"></div><button id="rpReroll" class="alt">🔄 Reroll</button></div>
 <div id="rend" class="hidden"><div class="re-card"><h2 id="reT">RUN OVER</h2><div id="reBody"></div><div class="re-btns"><button id="reAgain">RIDE AGAIN ▶</button><button id="reMenu" class="alt">Home</button></div></div></div>
 <div id="coinHud" class="hidden"><b id="coinN">0</b><i id="comboX"></i></div>
@@ -5909,6 +5914,11 @@ const camTarget = new THREE.Vector3(0, 0.6, 0.25);
 // camera views for the new look: 'action' follows you up close from above, 'chase' sits behind your head and turns with you
 const CAMV = {mode: store.get('dl_cam2', 'chase') === 'action' ? 'action' : 'chase', yaw: Math.PI / 2};
 function setCamMode(m) { chaseOff(); CAMV.mode = m; store.set('dl_cam2', m); CAM.d = 0; document.body.classList.toggle('camchase', m === 'chase'); CAMV.yaw = Math.PI / 2; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m)); }
+// phones: swipe on the open screen (not the stick or buttons) to turn the behind-you camera
+{ const SW = {id: null, x: 0}; const cv = $('c');
+  cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && rChase()) { SW.id = e.pointerId; SW.x = e.clientX; } });
+  addEventListener('pointermove', e => { if (e.pointerId !== SW.id) return; CAMV.yaw -= (e.clientX - SW.x) * 0.007; SW.x = e.clientX; }, {passive: true});
+  const end = e => { if (e.pointerId === SW.id) SW.id = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end); }
 addEventListener('keydown', e => { if (e.code === 'KeyC' && GAME.rush && newLook() && !(e.target && e.target.tagName === 'INPUT')) setCamMode(CAMV.mode === 'chase' ? 'action' : 'chase'); });
 function chaseCam(dt, aspect) {
   const port = aspect < 0.85; camera.aspect = aspect; camera.fov = port ? 70 : 60;
@@ -5926,7 +5936,11 @@ function chaseCam(dt, aspect) {
   CAMV.yaw += ((KEYS.KeyE ? 1 : 0) - (KEYS.KeyQ ? 1 : 0)) * dt * 2.4;
   if (CAM.focus) { CAM.focus.t -= dt; if (CAM.focus.t <= 0) CAM.focus = null; }
   fx = Math.sin(CAMV.yaw); fz = Math.cos(CAMV.yaw);
-  const back = port ? 1.7 : 1.9, hgt = port ? 3.1 : 2.95;
+  // auto-crane: when a rider stands between the camera and you, rise up and look down more steeply
+  let block = 0; const bx0 = tp.x - fx * 1.9, bz0 = tp.z - fz * 1.9;
+  for (const q of CHARS) { if (q === me || q.out) continue; const qp = q.parts.torso.position, ax = qp.x - tp.x, az = qp.z - tp.z, along = -(ax * fx + az * fz); if (along < 0.2 || along > 2.2) continue; const side = Math.abs(ax * fz - az * fx); if (side < 0.5) block = Math.max(block, 1 - side / 0.5); }
+  CAMV.crane = lerpTo(CAMV.crane || 0, block, dt * (block > (CAMV.crane || 0) ? 5 : 1.5));
+  const back = (port ? 1.7 : 1.9) - CAMV.crane * 0.6, hgt = (port ? 3.1 : 2.95) + CAMV.crane * 0.75;
   let cx = tp.x - fx * back, cz = tp.z - fz * back;
   cx = clamp(cx, -HL + 0.2, HL - 0.2); cz = clamp(cz, -HW + 0.15, HW - 0.15 + (me.out ? 2.5 : 0));
   const k = CAM.d ? Math.min(1, dt * 7) : 1; CAM.d = 1;
@@ -5964,8 +5978,23 @@ function rushCam(dt, aspect) {
   camera.lookAt(v3b.set(camTarget.x + FX.kick.x * 0.5, camTarget.y, camTarget.z + FX.kick.z * 0.5));
   camera.updateProjectionMatrix();
 }
+const FBC = {p: new THREE.Vector3(), l: new THREE.Vector3(), w: new THREE.Vector3(), on: false};
+function fbCam(dt, aspect) {
+  const F = RUN.fb || RUN.fbFall, s = F.side, me = rMe(); camera.aspect = aspect; camera.fov = aspect < 0.85 ? 64 : 46;
+  const tp = me ? me.parts.torso.position : {x: F.x, y: 1, z: s * (HW + 0.5)};
+  const fall = !RUN.fb;
+  FBC.w.set(F.x + (fall ? 2.8 : 2.1), fall ? 2.5 : 1.55, s * (HW + (fall ? 3.4 : 2.5)));
+  if (!FBC.on) { FBC.on = true; FBC.p.copy(camera.position); FBC.l.set(tp.x, tp.y, tp.z); }
+  FBC.p.lerp(FBC.w, Math.min(1, dt * 5)); FBC.l.lerp(v3b.set(tp.x - 0.15, Math.max(-0.5, tp.y + 0.15), tp.z), Math.min(1, dt * 8));
+  CAM.shake = Math.max(0, CAM.shake - dt * 1.5); const sh = CAM.shake * 0.12;
+  camera.position.set(FBC.p.x + rnd(-sh, sh), FBC.p.y + rnd(-sh, sh), FBC.p.z);
+  camera.lookAt(FBC.l); camera.updateProjectionMatrix();
+  camTarget.x = camera.position.x; camTarget.z = clamp(camera.position.z, -HW, HW); camTarget.y = 1;
+}
 function updateCamera(dt) {
   if (SKY) SKY.position.copy(camera.position);
+  if (GAME.rush && GAME.state === 'play' && !GAME.preview && (RUN.fb || (RUN.fbFall && RUN.fbFall.t < 2.4))) { fbCam(dt, innerWidth / innerHeight); return; }
+  FBC.on = false;
   if (GAME.rush && newLook() && !GAME.preview && GAME.state === 'play') { rushCam(dt, innerWidth / innerHeight); return; }
   const aspect = innerWidth / innerHeight, port = aspect < 0.85 && GAME.state === 'play';
   camera.aspect = aspect; camera.fov = port ? 55 : 38;
@@ -6084,7 +6113,7 @@ function startRush() {
   const first = PROF.rush.runs === 0;
   Object.assign(RUN, {on: true, si: 0, t: 0, hp: 100, hpMax: 100, lv: 1, xp: 0, outs: 0, myOuts: 0, combo: 0, comboT: 0, best: 0, coins: 0, ab: {}, kit: {}, picks: 0, pend: 0, rerolls: 1,
     fb: null, outT: 0, shield: first ? 60 : 0, first, seq: 0, cd: {tiffin: 2, speaker: 3, lure: 3}, lures: [], tiffs: [], later: [], boss: null, over: false, overT: 0, won: false,
-    trickleT: 5, phase: 'run', boarded: false, safeT: 0, crushT: 0, hint: 0, evDone: false, footboards: 0, picking: false, stopIdx: -1});
+    trickleT: 5, phase: 'run', boarded: false, safeT: 0, crushT: 0, hint: 0, evDone: false, footboards: 0, fbFall: null, picking: false, stopIdx: -1});
   $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
   document.body.classList.add('rush');
   rotDismissed = true; checkRotate();
@@ -6228,40 +6257,84 @@ function rushLure(lv, second) {
 }
 
 // ---- the footboard: pushed out is not the end ----
+// ---- the footboard: knocked out of the door, you hang on by one hand. A timing mini-game decides if you climb back in. ----
+// Three pulls: a marker sweeps a grip meter; tap any button while it's in the green. Two misses and you let go.
+// Fair, not rigged: the green zone shrinks after each save and grows after each fall (PROF.fbd), so most players save about half.
 function rushToFootboard(me) {
   const tp = me.parts.torso.position, side = Math.sign(tp.z) || 1, dx = nearestDoor(clamp(tp.x, -HL, HL));
   releaseGrab(me); for (const x of CHARS) if (x.grab && x.grab.ch === me) releaseGrab(x);
   const cost = RUN.shield > 0 ? 0 : Math.max(5, 12 - 2.5 * rKit('grip'));
-  RUN.footboards++;
-  if (RUN.hp - cost <= 0) { RUN.hp = 0; rushDie(); return; }
-  RUN.hp -= cost; RUN.fb = {t: 0, side, x: dx, prog: 0, held: false, cost};
-  $('rfb').classList.remove('hidden'); sfx('fall'); buzz([40, 30, 60]); hurtFlash(0.6);
-  say(me, pick(['Hold oooon!', 'Just hanging! 😅', 'Not my station!']), 1.6);
+  RUN.footboards++; RUN.hp = Math.max(1, RUN.hp - cost);
+  RUN.fb = {t: 0, side, x: dx, stage: 'cut', held: true, cost, pulls: 0, miss: 0, lift: 0, slipT: 0, ph: 0, m: -1, c: 0, w: 0.3, sp: 3, pt: 0, flash: 0};
+  const el = $('rfb'); el.classList.remove('hidden', 'win', 'lose'); setT($('rfbT'), 'HOLD ON!'); setT($('rfbHint'), kt('Tap when it\'s green!')); fbPips(RUN.fb);
+  GAME.slow = 0.7; sfx('fall'); buzz([40, 30, 60]); hurtFlash(0.6);
+  say(me, pick(['Hold oooon!', 'Not my station!', 'Mummyyy! 😱']), 1.6);
 }
+function fbZone(F) {
+  const d = clamp(PROF.fbd ?? 0.3, 0, 1), hp = RUN.hp / RUN.hpMax;
+  F.w = RUN.shield > 0 ? 0.62 : (0.34 - 0.22 * d) * (0.75 + 0.25 * hp) + 0.03 * rKit('grip');
+  F.sp = RUN.shield > 0 ? 2.2 : 2.4 + 2.2 * d + 0.25 * F.pulls;
+  F.c = rnd(-0.6, 0.6); F.ph = rnd(0, Math.PI * 2); F.pt = 0;
+  const z = $('fbZone'); z.style.left = ((F.c - F.w + 1) / 2 * 100).toFixed(1) + '%'; z.style.width = (F.w * 100).toFixed(1) + '%';
+}
+function fbPips(F) { setT($('fbPulls'), '●'.repeat(F.pulls) + '○'.repeat(3 - F.pulls)); setT($('fbHands'), '✋'.repeat(2 - F.miss) + '💥'.repeat(F.miss)); }
 function rushFootboardTick(me, dt) {
   const F = RUN.fb; F.t += dt;
   const press = !!(LOCAL.push || LOCAL.jump || LOCAL.grab), edge = press && !F.held; F.held = press;
-  F.prog += dt * (0.42 + 0.12 * rKit('grip')) + (edge ? 0.2 : 0);
-  // hang on the door edge, legs dangling outside
-  const tp = me.parts.torso.position, tx = F.x + Math.sin(F.t * 5) * 0.08, ty = 0.95, tz = F.side * (HW + 0.42);
+  // hang by one hand from the door pole, body swinging in the wind, legs dangling over the track
+  F.slipT = Math.max(0, F.slipT - dt); F.flash = Math.max(0, F.flash - dt);
+  const tp = me.parts.torso.position, sway = Math.sin(F.t * 4.2) * 0.12, tx = F.x + sway, ty = 0.72 + F.lift * 0.45 - F.slipT * 0.9, tz = F.side * (HW + 0.5);
   const ddx = tx - tp.x, ddy = ty - tp.y, ddz = tz - tp.z;
-  for (const b of me.list) { b.position.x += ddx; b.position.y += ddy; b.position.z += ddz; b.velocity.set(-TR.speed * 0.6, 0, 0); b.angularVelocity.scale(0.5, b.angularVelocity); }
+  for (const b of me.list) { b.position.x += ddx; b.position.y += ddy; b.position.z += ddz; b.velocity.set(-TR.speed * 1.2, 0, F.side * 0.4); b.angularVelocity.scale(0.6, b.angularVelocity); }
+  const hand = me.parts.faR; if (hand) { hand.position.set(F.x + 0.18, ty + 0.78, F.side * (HW + 0.18)); hand.velocity.set(0, 0, 0); }
+  for (const k of ['thL', 'thR', 'shL', 'shR']) { const b = me.parts[k]; if (b && Math.random() < dt * 6) b.angularVelocity.set(rnd(-9, 9), rnd(-4, 4), rnd(-9, 9)); }
   me.stun = 0.2; me.outT = 0;
-  setS($('rfbBar'), 'width', Math.min(100, F.prog * 100).toFixed(0) + '%');
-  if (F.prog >= 1) {
-    const ix = F.x, iz = F.side * (HW - 0.75);
-    for (const b of me.list) { b.position.x += ix - tp.x; b.position.y += 1.05 - tp.y; b.position.z += iz - tp.z; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
-    me.stun = 0; me.flying = false; me.trail = 0; me.lastHitCh = null;
-    RUN.fb = null; RUN.safeT = 1.3; me.safe = true; $('rfb').classList.add('hidden');
-    shockwave(ix, 0.1, iz, 1.2, 0x6bf178); puff(ix, 0.6, iz, 8, 0xfff3d6, 2); sfx('grab'); buzz(30);
-    say(me, pick(['I\'m back! 😤', 'Still here!', 'You can\'t get rid of me!']), 1.6);
-    if (RUN.footboards === 1 && RUN.first) banner('Pushed out? Climb back in. Keep your Grip up! 💪', 3);
+  if (F.stage === 'cut') { if (F.t > 0.75) { F.stage = 'pull'; fbZone(F); } }
+  else if (F.stage === 'pull') {
+    F.ph += dt * F.sp; F.m = Math.asin(Math.sin(F.ph)) / (Math.PI / 2); F.pt += dt;
+    if (edge || F.pt > 3.4) {
+      if (edge && Math.abs(F.m - F.c) <= F.w) {
+        F.pulls++; F.lift = F.pulls / 3; F.flash = 0.25; sfx('grab'); buzz(25); CAM.shake = Math.max(CAM.shake, 0.25);
+        say(me, pick(['Hnnngh!', 'Almost!', 'Come ON!', '💪']), 0.8);
+        if (F.pulls >= 3) { fbPips(F); fbWin(me); return; }
+      } else {
+        F.miss++; F.slipT = 0.35; CAM.shake = Math.max(CAM.shake, 0.7); sfx('fall'); buzz([60, 40, 60]); hurtFlash(0.45);
+        const el = $('rfb'); el.classList.remove('slip'); void el.offsetWidth; el.classList.add('slip');
+        say(me, pick(['Aaaah!', 'My hand! 😱', 'Slipping!']), 0.9);
+        if (F.miss >= 2) { fbPips(F); fbFall(me); return; }
+      }
+      fbPips(F); fbZone(F);
+    }
+    setS($('fbMark'), 'left', ((F.m + 1) / 2 * 100).toFixed(1) + '%'); setC($('fbZone'), 'hit', F.flash > 0);
   }
 }
-function rushDie() {
-  RUN.over = true; RUN.overT = 0; RUN.won = false; $('rfb').classList.add('hidden');
+function fbWin(me) {
+  const F = RUN.fb, tp = me.parts.torso.position, ix = F.x, iz = F.side * (HW - 0.75);
+  PROF.fbd = clamp((PROF.fbd ?? 0.3) + 0.14, 0, 1); PROF.fbW = (PROF.fbW || 0) + 1; PROF.fbN = (PROF.fbN || 0) + 1; saveProf();
+  for (const b of me.list) { b.position.x += ix - tp.x; b.position.y += 1.05 - tp.y; b.position.z += iz - tp.z; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); }
+  me.stun = 0; me.flying = false; me.trail = 0; me.lastHitCh = null;
+  RUN.fb = null; RUN.safeT = 1.5; me.safe = true;
+  const el = $('rfb'); el.classList.add('win'); setT($('rfbT'), 'SAVED!'); setT($('rfbHint'), ''); setTimeout(() => { if (!RUN.fb) el.classList.add('hidden'); }, 900);
+  shockwave(ix, 0.1, iz, 1.9, 0x6bf178); puff(ix, 0.6, iz, 10, 0xfff3d6, 2); sfx('save'); sfx('crowd'); buzz(40);
+  // swinging back in knocks the riders by the door flying
+  for (const q of CHARS) { if (q.isMe || q.out || q.safe || q.boss) continue; const qp = q.parts.torso.position, dx = qp.x - ix, dz = qp.z - iz, d = Math.hypot(dx, dz) || 1; if (d < 2) hitChar(q, {x: dx / d, z: dz / d - F.side * 0.3}, 6, me); }
+  rushXp(1);
+  say(me, pick(['I\'m back! 😤', 'Still here!', 'You can\'t get rid of me!']), 1.6);
+  if (RUN.footboards === 1 && RUN.first) banner('Knocked out? Win the climb to get back in! 💪', 3);
+}
+function fbFall(me) {
+  const F = RUN.fb;
+  PROF.fbd = clamp((PROF.fbd ?? 0.3) - 0.18, 0, 1); PROF.fbN = (PROF.fbN || 0) + 1; saveProf();
+  RUN.fb = null; RUN.fbFall = {t: 0, x: F.x, side: F.side};
+  for (const b of me.list) { b.velocity.set(-2.5, 3.2, F.side * 3.5); b.angularVelocity.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)); }
+  me.stun = 4;
+  const el = $('rfb'); el.classList.add('lose'); setT($('rfbT'), 'LET GO!'); setT($('rfbHint'), '');
+  rushDie(true);
+}
+function rushDie(fell) {
+  RUN.over = true; RUN.overT = 0; RUN.won = false; if (!fell) $('rfb').classList.add('hidden'); else setTimeout(() => $('rfb').classList.add('hidden'), 1400);
   const me = rMe(); if (me) { me.out = true; me.outAt = T_now; say(me, pick(['Noooo!', 'My statioooon!', 'Mummyyy!']), 2); camFocus(me.parts.torso.position.x, Math.sign(me.parts.torso.position.z) * (HW + 0.6), 1.6); }
-  GAME.slow = 1.2; sfx('out'); bigText('OUT OF GRIP!', 'You fell off the footboard.', 2.4);
+  GAME.slow = 1.2; sfx('out'); if (!fell) bigText('OUT OF GRIP!', 'You fell off the footboard.', 2.4); else setTimeout(() => banner('🚉 Next train in 3 minutes...', 2.2), 900);
 }
 
 // ---- levels and card picks ----
@@ -6315,7 +6388,7 @@ $('rpReroll').onclick = () => { if (RUN.rerolls > 0) { RUN.rerolls--; $('rpick')
 // ---- the station loop ----
 function rushStation() { return RSTOPS[Math.min(RUN.si, RSTOPS.length - 1)]; }
 function rushTick(dt) {
-  RUN.t += dt; TR.nextEvt = 1e9; GAME.rushOn = false;
+  RUN.t += dt; if (RUN.fbFall) RUN.fbFall.t += dt; TR.nextEvt = 1e9; GAME.rushOn = false;
   if (RUN.shield > 0) RUN.shield -= dt;
   if (RUN.safeT > 0) { RUN.safeT -= dt; if (RUN.safeT <= 0) { const m = rMe(); if (m) m.safe = false; } }
   for (const L of RUN.later) { L.t -= dt; if (L.t <= 0) { L.done = true; try { L.fn(); } catch (e) {} } }
@@ -6523,7 +6596,7 @@ function rushHudTick() {
   if (RH.k !== key) { RH.k = key; const a = $('rhAb'); a.innerHTML = ''; for (const k of Object.keys(RUN.ab)) { const s = document.createElement('span'); s.textContent = RAB[k][0]; const n = document.createElement('i'); n.textContent = RUN.ab[k]; s.appendChild(n); a.appendChild(s); } for (const k of Object.keys(RUN.kit)) { const s = document.createElement('span'); s.className = 'kit'; s.textContent = RKIT[k][0]; const n = document.createElement('i'); n.textContent = RUN.kit[k]; s.appendChild(n); a.appendChild(s); } }
 }
 $('lRush').onclick = () => { $('lmap').classList.add('hidden'); if (GAME.preview) leavePreview(); startRush(); };
-window.__RUSH = {RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, rushBossIn, hitChar};
+window.__RUSH = {RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, rushBossIn, hitChar, rushToFootboard, rMe, PROF};
 
 // ================= main loop =================
 let last = performance.now(), acc = 0;
