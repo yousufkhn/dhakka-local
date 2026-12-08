@@ -829,7 +829,8 @@ body.vet #keys{opacity:.75}
 /* ===== Rush Hour Run ===== */
 body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:none!important}
 .lab.crowd .nm,.lab.crowd .tt{display:none}
-#rhud{position:fixed;top:50px;left:max(10px,env(safe-area-inset-left));z-index:6;width:min(250px,36vw);display:flex;flex-direction:column;gap:5px;pointer-events:none;font-weight:900;color:#fff}
+body.rush #pill{display:none!important}
+#rhud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:6;width:min(250px,34vw);display:flex;flex-direction:column;gap:5px;pointer-events:none;font-weight:900;color:#fff}
 .rh-row{display:flex;align-items:center;gap:6px}
 .rh-ic{width:22px;text-align:center;font-size:16px;line-height:1}
 .rh-bar{flex:1;height:15px;background:rgba(20,8,18,.75);border:2px solid #000;border-radius:8px;overflow:hidden;position:relative}
@@ -847,12 +848,39 @@ body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:
 #rhAb span.kit{background:#e6f4ff;border-color:#1d5fa8}
 #rhAb span i{font-style:normal;font-size:10px;font-weight:900;margin-left:2px}
 @keyframes rhblink{50%{opacity:.45}}
+.rc-card{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#2a1748f0,#4a2470e0);border:2px solid #ffffff38;border-radius:18px;padding:6px 10px 7px 6px;box-shadow:0 4px 14px #0006}
+.rc-lv{--xp:0%;flex:none;width:50px;height:50px;border-radius:50%;background:conic-gradient(#ffd23f var(--xp),#ffffff26 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.rc-lv:before{content:"";position:absolute;inset:5px;border-radius:50%;background:#1d1b52}
+.rc-lv small,.rc-lv b{position:relative;line-height:1}.rc-lv small{font-size:9px;letter-spacing:1px;opacity:.75}
+.rc-lv b{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:24px;color:#ffd23f}
+.rc-lv.up{animation:rcUp .5s ease-out}@keyframes rcUp{40%{transform:scale(1.3)}}
+.rc-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rc-hp{position:relative;height:18px;border-radius:10px;background:#0009;overflow:hidden}
+.rc-hp i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#2fd27a,#b6ff6a);transition:width .15s}
+.rc-hp.low i{background:linear-gradient(90deg,#ff3b3b,#ff8a5c);animation:rhblink .5s steps(2) infinite}
+.rc-hp span{position:absolute;left:6px;top:0;font-size:11px;line-height:18px}.rc-hp b{position:absolute;right:8px;top:0;font-size:12px;line-height:18px;text-shadow:1px 1px 0 #000}
+.rc-cr{position:relative;height:9px;border-radius:5px;background:#0009;overflow:hidden}
+.rc-cr i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff7a3c);transition:width .2s}
+.rc-cr:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#2a1748 calc(10% - 2px) 10%)}
+.rc-cr.hot i{background:#ff3b3b}.rc-cr.hot{animation:rhshake .25s linear infinite}
+.rc-crl{display:flex;justify-content:space-between;font-size:9px;letter-spacing:1px;opacity:.85;line-height:1}
+.rc-sub{display:flex;align-items:center;gap:8px;padding-left:4px}
+#rroute{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;width:min(420px,40vw);pointer-events:none;text-align:center;color:#fff;font-weight:900}
+.rr-line{position:relative;height:8px;margin:12px 8px 0;border-radius:4px;background:#0008;box-shadow:0 0 0 2px #ffffff30}
+.rr-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:linear-gradient(90deg,#ffd23f,#ff8a5c)}
+.rr-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#1d1b52;border:3px solid #ffffffa0;box-sizing:border-box}
+.rr-dot.got{background:#ffd23f;border-color:#fff}.rr-dot.boss{width:18px;height:18px;margin:-9px 0 0 -9px;border-color:#ff4d6d}
+.rr-train{position:absolute;top:-17px;left:0;margin-left:-11px;font-size:20px;line-height:1;filter:drop-shadow(1px 2px 0 #000)}
+.rr-next{margin-top:9px;font-size:12px;letter-spacing:1px;text-shadow:1px 1px 0 #000}.rr-next b{color:#ffd23f}
+#rroute #rhBoss{margin-top:4px;font-size:15px}
+@media (max-height:460px){ .rc-lv{width:40px;height:40px}.rc-lv b{font-size:19px} .rc-hp{height:14px}.rc-hp b,.rc-hp span{line-height:14px;font-size:10px} #rroute{width:36vw} .rr-next{font-size:10px;margin-top:6px} }
 @keyframes rhshake{25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
 #rpick,#rend{position:fixed;inset:0;z-index:30;background:rgba(20,8,18,.74);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;overflow:auto}
 #rpick h3{margin:0;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:22px;letter-spacing:1px;color:#fff;text-shadow:2px 2px 0 #000}
 #rpick .lk-card{cursor:pointer;color:#2a1300}
 #rpick .lk-card.rp-ab{background:#fff4c2;border-color:#a35d00;box-shadow:0 6px 0 #a35d00}
 #rpReroll{font-size:14px;padding:7px 14px}
+#rhome button{width:auto;margin:0}body.home #keys,body.home #controls,body.home #hud,body.home #topbtns,body.home #rhud{display:none!important}
 #rhome{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a0a0088 0%,#0000 35%,#0000 50%,#1a0a00dd 100%);color:#fff}#rhome.hidden{display:none}
 .rh-top{display:flex;justify-content:flex-end;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0}
 .rh-top button{width:44px;height:44px;border-radius:50%;font-size:20px;padding:0;background:#fff8;border:2px solid #2a1300;box-shadow:0 3px 0 #2a1300}
@@ -868,6 +896,7 @@ body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:
 .rh-line .rs.boss i{width:20px;height:20px;margin-top:-2px;border-color:#e8456b}
 #rhRide{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:34px;letter-spacing:2px;padding:10px 46px;border-radius:16px;background:#ffd23f;color:#2a1300;border:3px solid #2a1300;box-shadow:0 7px 0 #2a1300;animation:fgP 1.4s ease-in-out infinite;cursor:pointer}
 #rhRide:active{transform:translateY(5px);box-shadow:0 2px 0 #2a1300}
+.rh-cam{display:flex;gap:6px;margin-top:14px}.rh-cam button{font-size:13px;padding:6px 12px;border-radius:20px;background:#0007;color:#fff;border:2px solid #fff5;box-shadow:none}.rh-cam button.on{background:#ffd23f;color:#2a1300;border-color:#2a1300}
 .rh-stats{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}.rh-stats:empty{display:none}
 .rh-stats div{background:#0007;border:1px solid #fff4;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}.rh-stats b{color:#ffd23f}
 @media (max-height:460px){ .rh-logo{font-size:44px} .rh-tag{margin-top:6px;font-size:12px} .rh-line{margin:10px 0 12px} #rhRide{font-size:28px;padding:6px 38px} .rh-stats{margin-top:10px} }
@@ -925,17 +954,17 @@ body.rush #chips,body.rush #route,body.rush #seatHud,body.rush #coinHud{display:
 </div>
 <button id="bFS" class="hidden" aria-label="Fullscreen" title="Fullscreen">⛶</button>
 <div id="rhud" class="hidden">
-  <div class="rh-row" id="rhHpRow"><span class="rh-ic">💪</span><div class="rh-bar" id="rhHpW"><i id="rhHp"></i><b id="rhHpN"></b></div></div>
-  <div class="rh-row"><span class="rh-ic">👥</span><div class="rh-bar" id="rhCrW"><i id="rhCr"></i><b id="rhCrN"></b></div></div>
-  <div class="rh-row"><span class="rh-lv" id="rhLv">Lv 1</span><div class="rh-bar" id="rhXpW"><i id="rhXp"></i></div></div>
-  <div class="rh-row"><span id="rhCoins"></span><span id="rhCombo"></span></div>
-  <div id="rhBoss"></div>
+  <div class="rc-card"><div class="rc-lv" id="rhLvW"><small>LV</small><b id="rhLv">1</b></div>
+    <div class="rc-bars"><div class="rc-hp" id="rhHpW"><i id="rhHp"></i><span>✋</span><b id="rhHpN"></b></div>
+      <div class="rc-cr" id="rhCrW"><i id="rhCr"></i></div><div class="rc-crl"><span>CROWD</span><b id="rhCrN"></b></div></div></div>
+  <div class="rc-sub"><span id="rhCoins"></span><span id="rhCombo"></span></div>
   <div id="rhAb"></div>
 </div>
+<div id="rroute" class="hidden"><div class="rr-line" id="rrLine"><div class="rr-fill" id="rrFill"></div><div class="rr-train" id="rrTrain">🚆</div></div><div class="rr-next" id="rrNext"></div><div id="rhBoss"></div></div>
 <div id="rhome" class="hidden"><div class="rh-top"><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div>
 <div class="rh-mid"><h1 class="rh-logo">DHAKKA<br>LOCAL</h1><p class="rh-tag">Rush Hour Run</p>
 <div class="rh-line" id="rhLine"></div>
-<button id="rhRide">RIDE ▶</button><div class="rh-stats" id="rhStats"></div></div></div>
+<button id="rhRide">RIDE ▶</button><div class="rh-cam"><button data-cam="action">🎥 Action cam</button><button data-cam="chase">🏃 Behind you</button></div><div class="rh-stats" id="rhStats"></div></div></div>
 <div id="fgate" class="hidden"><div><b>Click to play</b><span>WASD move · J push · K grab · Space jump</span></div></div>
 <div id="rfb" class="hidden"><b>FOOTBOARD!</b><span>Tap PUSH to climb back in</span><div class="rh-bar"><i id="rfbBar"></i></div></div>
 <div id="rpick" class="hidden"><div class="lk-top" id="rpLv">LEVEL 2</div><h3>Pick one</h3><div class="lk-row" id="rpRow"></div><button id="rpReroll" class="alt">🔄 Reroll</button></div>
@@ -1337,6 +1366,8 @@ const TODS = [
   {name: 'dusk', label: 'Dusk 7:02', sky: 0xd98a9c, sun: 0xff9a6a, sunI: 1.2, hs: 0xffd6e0, hg: 0x5a3a50, hI: 0.85, fillI: 0, glow: 0.6, pos: [-10, 9, 6]},
   {name: 'night', label: 'Night 10:47', sky: 0x141a36, sun: 0x8fa6ff, sunI: 0.35, hs: 0x8a96d0, hg: 0x2a2040, hI: 0.45, fillI: 0, glow: 1, pos: [4, 14, 6]}
 ];
+// the new look: rush hour at dusk, sky going purple, tube lights on
+const TOD_RUSH = {name: 'rush', label: 'Rush hour 6:40', sky: 0xd9728a, sun: 0xff9a5c, sunI: 1.8, hs: 0xffd9c8, hg: 0x4a3566, hI: 1.05, fillI: 0.15, glow: 0.6, pos: [-12, 9, 7]};
 const LIGHT = {tod: TODS[2], glow: 0, sky: new THREE.Color(0xffc48a), tmp: new THREE.Color(), tmp2: new THREE.Color()};
 
 const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -1350,6 +1381,9 @@ function mesh(geo, color, {cast = true, recv = false, outline = false, ol = 1.08
   return m;
 }
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t._g = g; return t; }
+// new look: a dusk sky dome (gradient), following the camera so it never gets closer
+const SKY = (() => { if (!newLook()) return null; const t = canvasTex(4, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d1b52'); g.addColorStop(0.28, '#4d3488'); g.addColorStop(0.42, '#b0568e'); g.addColorStop(0.5, '#ff8a5c'); g.addColorStop(0.56, '#ffb46e'); g.addColorStop(1, '#ffd08a'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.MeshBasicMaterial({map: t, side: THREE.BackSide, fog: false, depthWrite: false})); m.renderOrder = -10; m.frustumCulled = false; m.userData.shared = true; scene.add(m); return m; })();
 
 // ================= physics world =================
 let world;
@@ -1383,20 +1417,24 @@ function buildPhysics() {
 const ext = new THREE.Group(); scene.add(ext);
 const WHEELS = [], FANS = [], LED = {tex: null, text: '', x: 512};
 const TUBE_MAT = new THREE.MeshBasicMaterial({color: 0xcfd3cf});
-const NEAR_WALL = new THREE.MeshToonMaterial({color: 0xa9d6b5, gradientMap: grad, transparent: true, opacity: 0.45, depthWrite: false});
-const NEAR_STRIPE = new THREE.MeshToonMaterial({color: 0x7a1f3d, gradientMap: grad, transparent: true, opacity: 0.55, depthWrite: false});
+const NEAR_WALL = new THREE.MeshToonMaterial({color: newLook() ? 0xe4ebf2 : 0xa9d6b5, gradientMap: grad, transparent: true, opacity: 0.45, depthWrite: false});
+const NEAR_STRIPE = new THREE.MeshToonMaterial({color: newLook() ? 0x6a2c91 : 0x7a1f3d, gradientMap: grad, transparent: true, opacity: 0.55, depthWrite: false});
 const POSTERS = [['ONE PHONE CALL','Solves every problem!','#ffd1dc'],['SPEAK ENGLISH','In just 30 days','#fff4b0'],['LOVE GURU','Love, money, job','#d1f0ff'],['WORK FROM HOME','Earn lakhs!','#e6ffd1'],['DR. BENGALI','All problems solved in 24 hrs','#ffffff'],['HAIR OIL','Bald to Bollywood','#ffe0b8'],['LOST LOVE BACK','100% guarantee','#ffd1dc'],['GOVT JOB','Guaranteed coaching','#fff4b0']];
 const POSTER_TEX = POSTERS.map(([a, b, bg]) => canvasTex(256, 208, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#b00020'; c.font = '900 30px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(a, w / 2, 56, w - 16); c.fillStyle = '#222'; c.font = '700 24px system-ui,sans-serif'; c.fillText(b, w / 2, 110, w - 16); c.fillStyle = '#b00020'; c.font = '800 26px system-ui,sans-serif'; c.fillText('☎ 98XXX XXXXX', w / 2, 170); }));
 
+const RAILG = new THREE.Group(); scene.add(RAILG);
+const NEARUP = new THREE.Group(); NEARUP.visible = false; scene.add(NEARUP); // overhead strap rails (hidden in the behind-you camera)
 function buildCoach() {
+  NEARUP.clear();
+  const NL = newLook();
   const g = new THREE.Group(); scene.add(g);
-  const floorTex = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#6d6d6d'; c.fillRect(0, 0, w, h); c.fillStyle = '#5c5c5c'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 6, h); c.fillStyle = '#7a7a7a'; for (let i = 0; i < 120; i++) c.fillRect(Math.random() * w, Math.random() * h, 3, 2); });
+  const floorTex = canvasTex(512, 128, (c, w, h) => { c.fillStyle = NL ? '#39405a' : '#6d6d6d'; c.fillRect(0, 0, w, h); c.fillStyle = NL ? '#2f3550' : '#5c5c5c'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 6, h); c.fillStyle = NL ? '#4a5270' : '#7a7a7a'; for (let i = 0; i < 120; i++) c.fillRect(Math.random() * w, Math.random() * h, 3, 2); });
   const floor = new THREE.Mesh(new THREE.BoxGeometry(HL * 2, 0.2, HW * 2), new THREE.MeshToonMaterial({map: floorTex, gradientMap: grad}));
   floor.position.y = -0.1; floor.receiveShadow = true; g.add(floor);
   const under = mesh(new THREE.BoxGeometry(HL * 2 + 0.3, 0.5, HW * 2 + 0.1), 0x2a2a2a); under.position.y = -0.45; g.add(under);
   const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.18, 18); wheelGeo.rotateX(Math.PI / 2);
   for (const x of [-5.2, -4.2, 4.2, 5.2]) for (const s of [-1, 1]) { const w = mesh(wheelGeo, 0x151515); w.position.set(x, -0.65, s * (HW - 0.15)); g.add(w); WHEELS.push(w); }
-  const wallCol = 0xa9d6b5, extCol = 0x7a1f3d, cream = 0xefe2c0;
+  const wallCol = NL ? 0xe4ebf2 : 0xa9d6b5, extCol = NL ? 0x6a2c91 : 0x7a1f3d, cream = NL ? 0xf7f3ea : 0xefe2c0, frameCol = NL ? 0x3b1d5c : 0x5a1630, steel = NL ? 0xffc21a : 0xdedede;
   const segs = [[-HL, DOORX[0] - DOOR_HALF], [DOORX[0] + DOOR_HALF, DOORX[1] - DOOR_HALF], [DOORX[1] + DOOR_HALF, HL]];
   let pi = 0;
   for (const s of [-1, 1]) {
@@ -1413,10 +1451,17 @@ function buildCoach() {
         for (let i = 0; i < n; i++) for (let k = 1; k <= 4; k++) { const bx = a + len * (i + k / 5) / n; const bar = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 5), 0x8a9aa0, {cast: false}); bar.position.set(bx, 1.4, z + 0.02); g.add(bar); }
         for (let i = 0; i < n; i += 2) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.34), new THREE.MeshBasicMaterial({map: POSTER_TEX[(pi++) % POSTER_TEX.length]})); p.position.set(a + len * (i + 0.5) / n, 2.15, z + 0.065); p.rotation.z = rnd(-0.06, 0.06); g.add(p); }
       } else {
-        const cap = mesh(new THREE.BoxGeometry(len, 0.06, 0.18), 0x5a1630); cap.position.set(cx, lowH, z); g.add(cap);
+        const cap = mesh(new THREE.BoxGeometry(len, 0.06, 0.18), frameCol); cap.position.set(cx, lowH, z); g.add(cap);
+        // the behind-you camera stands inside the coach, so the near side gets its real upper wall too (shown only in that view)
+        if (NL) {
+          const top = mesh(new THREE.BoxGeometry(len, 0.55, 0.12), cream, {cast: false}); top.position.set(cx, 2.15, z); NEARUP.add(top);
+          const n = Math.max(1, Math.round(len / 1.15));
+          for (let i = 0; i <= n; i++) { const px = a + len * i / n; const pl = mesh(new THREE.BoxGeometry(0.16, 1.05, 0.12), wallCol, {cast: false}); pl.position.set(px, 1.4, z); NEARUP.add(pl); }
+          for (let i = 0; i < n; i++) for (let k = 1; k <= 4; k++) { const bx = a + len * (i + k / 5) / n; const bar = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 5), 0x8a9aa0, {cast: false}); bar.position.set(bx, 1.4, z - 0.02); NEARUP.add(bar); }
+        }
       }
     }
-    for (const dx of DOORX) for (const e of [-1, 1]) { const f = mesh(new THREE.BoxGeometry(0.1, s < 0 ? 2.4 : 0.85, 0.2), 0x5a1630); f.position.set(dx + e * DOOR_HALF, s < 0 ? 1.2 : 0.425, s * (HW + 0.06)); g.add(f); }
+    for (const dx of DOORX) for (const e of [-1, 1]) { const f = mesh(new THREE.BoxGeometry(0.1, s < 0 ? 2.4 : 0.85, 0.2), frameCol); f.position.set(dx + e * DOOR_HALF, s < 0 ? 1.2 : 0.425, s * (HW + 0.06)); g.add(f); if (s > 0 && NL) { const f2 = mesh(new THREE.BoxGeometry(0.1, 2.4, 0.2), frameCol, {cast: false}); f2.position.set(dx + e * DOOR_HALF, 1.2, HW + 0.06); NEARUP.add(f2); } }
     for (const dx of DOORX) { const st = mesh(new THREE.BoxGeometry(DOOR_HALF * 2, 0.08, 0.16), 0x9a9a9a, {recv: true}); st.position.set(dx, -0.04, s * (HW + 0.05)); g.add(st); }
   }
   for (const e of [-1, 1]) {
@@ -1428,23 +1473,23 @@ function buildCoach() {
   led.position.set(HL - 0.005, 2.05, 0); led.rotation.y = -Math.PI / 2; g.add(led);
   const led2 = led.clone(); led2.position.set(-HL + 0.005, 2.05, 0); led2.rotation.y = Math.PI / 2; g.add(led2);
   for (const b of BENCHES) {
-    const seat = mesh(new THREE.BoxGeometry(b.hx * 2, 0.12, b.hz * 2), 0xb3bec5, {recv: true}); seat.position.set(b.x, 0.42, b.z); g.add(seat);
+    const seat = mesh(new THREE.BoxGeometry(b.hx * 2, 0.12, b.hz * 2), NL ? 0x2f7fc1 : 0xb3bec5, {recv: true}); seat.position.set(b.x, 0.42, b.z); g.add(seat);
     const leg = mesh(new THREE.BoxGeometry(b.hx * 1.6, 0.36, 0.08), 0x7a8a90); leg.position.set(b.x, 0.18, b.z); g.add(leg);
-    const back = mesh(new THREE.BoxGeometry(0.1, 0.55, b.hz * 2), 0x97a3ab);
-    const lip = mesh(new THREE.BoxGeometry(b.hx * 2 + 0.02, 0.04, 0.05), 0x7d878e, {cast: false}); lip.position.set(b.x, 0.47, b.z + (b.z < 0 ? b.hz : -b.hz)); g.add(lip); back.position.set(b.x + b.bx, 0.75, b.z); g.add(back);
+    const back = mesh(new THREE.BoxGeometry(0.1, 0.55, b.hz * 2), NL ? 0x2566a0 : 0x97a3ab);
+    const lip = mesh(new THREE.BoxGeometry(b.hx * 2 + 0.02, 0.04, 0.05), NL ? 0x1d4f80 : 0x7d878e, {cast: false}); lip.position.set(b.x, 0.47, b.z + (b.z < 0 ? b.hz : -b.hz)); g.add(lip); back.position.set(b.x + b.bx, 0.75, b.z); g.add(back);
   }
   const railGeo = new THREE.CylinderGeometry(0.025, 0.025, HL * 2 - 0.6, 8); railGeo.rotateZ(Math.PI / 2);
-  for (const z of [-0.55, 0.55]) { const r = mesh(railGeo, 0xc8c8c8, {cast: false}); r.position.set(0, 2.42, z); g.add(r); }
+  RAILG.clear(); for (const z of [-0.55, 0.55]) { const r = mesh(railGeo, NL ? 0x8f9aa6 : 0xc8c8c8, {cast: false}); r.position.set(0, 2.42, z); RAILG.add(r); }
   const strapGeo = new THREE.BoxGeometry(0.03, 0.26, 0.03); strapGeo.translate(0, -0.13, 0);
   const ringGeo = new THREE.TorusGeometry(0.07, 0.016, 6, 14);
   for (const s of STRAPS) {
     const pv = new THREE.Group(); pv.position.set(s.x, 2.42, s.z);
     pv.add(mesh(strapGeo, 0x333333, {cast: false}));
-    const ring = mesh(ringGeo, 0xf2f2f2, {cast: false}); ring.position.y = -0.33; ring.rotation.y = Math.PI / 2; pv.add(ring);
+    const ring = mesh(ringGeo, NL ? 0xffd84d : 0xf2f2f2, {cast: false}); ring.position.y = -0.33; ring.rotation.y = Math.PI / 2; pv.add(ring);
     g.add(pv); s.mesh = pv;
   }
   const poleGeo = new THREE.CylinderGeometry(0.035, 0.035, 2.4, 10);
-  for (const p of POLES) { const m = mesh(poleGeo, 0xdedede); m.position.set(p.x, 1.2, p.z); g.add(m); }
+  for (const p of POLES) { const m = mesh(poleGeo, steel); m.position.set(p.x, 1.2, p.z); g.add(m); }
   for (const x of [-2.2, 0, 2.2]) {
     const fan = new THREE.Group(); fan.position.set(x, 2.4, 0);
     for (let k = 0; k < 3; k++) { const bl = mesh(new THREE.BoxGeometry(0.55, 0.015, 0.1), 0xd6d6d6, {cast: false}); bl.position.x = 0.3; const arm = new THREE.Group(); arm.rotation.y = k * 2.094; arm.add(bl); fan.add(arm); }
@@ -3646,6 +3691,8 @@ function readInput() {
   const kz = (KEYS.KeyS || KEYS.ArrowDown ? 1 : 0) - (KEYS.KeyW || KEYS.ArrowUp ? 1 : 0);
   const mx = kx || STICK.x, mz = kz || STICK.y, m = Math.hypot(mx, mz);
   LOCAL.mx = m > 1 ? mx / m : mx; LOCAL.mz = m > 1 ? mz / m : mz;
+  // behind-you camera: the stick and keys move you relative to where the camera looks
+  if (rChase()) { const fx = Math.sin(CAMV.yaw), fz = Math.cos(CAMV.yaw), a = LOCAL.mx, b = LOCAL.mz; LOCAL.mx = a * -fz - b * fx; LOCAL.mz = a * fx - b * fz; }
 }
 const stickEl = $('stick'), base = $('stickBase'), knob = $('stickKnob');
 stickEl.addEventListener('pointerdown', e => {
@@ -5821,7 +5868,67 @@ function syncWorld(dt) {
 
 // ================= camera =================
 const camTarget = new THREE.Vector3(0, 0.6, 0.25);
+// camera views for the new look: 'action' follows you up close from above, 'chase' sits behind your head and turns with you
+const CAMV = {mode: store.get('dl_cam2', 'chase') === 'action' ? 'action' : 'chase', yaw: Math.PI / 2};
+function setCamMode(m) { chaseOff(); CAMV.mode = m; store.set('dl_cam2', m); CAM.d = 0; document.body.classList.toggle('camchase', m === 'chase'); CAMV.yaw = Math.PI / 2; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m)); }
+addEventListener('keydown', e => { if (e.code === 'KeyC' && GAME.rush && newLook() && !(e.target && e.target.tagName === 'INPUT')) setCamMode(CAMV.mode === 'chase' ? 'action' : 'chase'); });
+function chaseCam(dt, aspect) {
+  const port = aspect < 0.85; camera.aspect = aspect; camera.fov = port ? 70 : 60;
+  const me = CHARS.find(c => c.isMe); if (!me) return;
+  const tp = me.parts.torso.position, v = me.parts.torso.velocity, sp = Math.hypot(v.x, v.z);
+  // swing round to the way you're walking (not when you back up toward the camera)
+  let fx = Math.sin(CAMV.yaw), fz = Math.cos(CAMV.yaw);
+  const mv = Math.hypot(LOCAL.mx, LOCAL.mz);
+  const fw = mv > 0.3 ? (LOCAL.mx * fx + LOCAL.mz * fz) / mv : 0;
+  // walking forward (or diagonally forward) turns the view toward where you go; pure sideways steps strafe
+  if (mv > 0.3 && sp > 0.8 && !me.out && fw > 0.35) {
+    const want = Math.atan2(LOCAL.mx, LOCAL.mz); let d = want - CAMV.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    CAMV.yaw += d * Math.min(1, dt * 2.2 * mv * fw);
+  }
+  CAMV.yaw += ((KEYS.KeyE ? 1 : 0) - (KEYS.KeyQ ? 1 : 0)) * dt * 2.4;
+  if (CAM.focus) { CAM.focus.t -= dt; if (CAM.focus.t <= 0) CAM.focus = null; }
+  fx = Math.sin(CAMV.yaw); fz = Math.cos(CAMV.yaw);
+  const back = port ? 1.7 : 1.9, hgt = port ? 3.1 : 2.95;
+  let cx = tp.x - fx * back, cz = tp.z - fz * back;
+  cx = clamp(cx, -HL + 0.2, HL - 0.2); cz = clamp(cz, -HW + 0.15, HW - 0.15 + (me.out ? 2.5 : 0));
+  const k = CAM.d ? Math.min(1, dt * 7) : 1; CAM.d = 1;
+  camTarget.x = lerpTo(camTarget.x, cx, k); camTarget.z = lerpTo(camTarget.z, cz, k); camTarget.y = lerpTo(camTarget.y, hgt, k);
+  CAM.shake = Math.max(0, CAM.shake - dt * 1.5);
+  const sh = CAM.shake * 0.2, vib = TR.speed * 0.02, kd = Math.exp(-dt * 9); FX.kick.x *= kd; FX.kick.z *= kd;
+  camera.position.set(camTarget.x + FX.kick.x * 0.5 + rnd(-sh, sh), camTarget.y + rnd(-sh, sh) + Math.sin(performance.now() * 0.03) * vib, camTarget.z + FX.kick.z * 0.5);
+  camera.lookAt(v3b.set(tp.x + fx * 2.4, 0.6, tp.z + fz * 2.4));
+  camera.updateProjectionMatrix();
+  // straps right by the lens would fill the screen: hide the ones the camera is passing through
+  RAILG.visible = false; NEARUP.visible = true; NEAR_WALL.opacity = 1; NEAR_STRIPE.opacity = 1; const px = camera.position.x, pz = camera.position.z;
+  for (const st of STRAPS) if (st.mesh) { const near = Math.abs(st.x - px) < 0.9 && Math.abs(st.z - pz) < 0.9; if (st.mesh.visible === near) st.mesh.visible = !near; }
+}
+function chaseOff() { for (const st of STRAPS) if (st.mesh) st.mesh.visible = true; RAILG.visible = true; NEARUP.visible = false; NEAR_WALL.opacity = 0.45; NEAR_STRIPE.opacity = 0.55; }
+function rushCam(dt, aspect) {
+  if (ME.intro > 0) ME.intro = Math.max(0, ME.intro - dt);
+  if (CAMV.mode === 'chase') { chaseCam(dt, aspect); return; }
+  const top = false, port = aspect < 0.85, small = !port && Math.min(innerWidth, innerHeight) < 520;
+  camera.aspect = aspect; camera.fov = port ? 58 : top ? 40 : 46;
+  const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+  const me = CHARS.find(c => c.isMe), tp = me ? me.parts.torso.position : {x: 0, y: 0, z: 0}, vx = me ? clamp(me.parts.torso.velocity.x, -4, 4) : 0;
+  const halfW = top ? (port ? 3.4 : small ? 5.2 : 6.4) : (port ? 2.4 : small ? 3.1 : 3.8);
+  let dist = halfW / Math.tan(hfov / 2);
+  dist = Math.max(dist, (top ? HW + 1.5 : 2.3) / Math.tan(vfov / 2));
+  const lim = Math.max(0, HL - halfW + (top ? 1.8 : 1.4));
+  let tx = clamp(tp.x + vx * 0.22, -lim, lim), tz = top ? 0.1 : clamp(tp.z, -1.6, 1.6) * 0.45 + 0.15;
+  if (CAM.focus) { CAM.focus.t -= dt; const k = Math.min(1, CAM.focus.t * 2) * 0.55; tx = lerpTo(tx, CAM.focus.x, k); tz += CAM.focus.z * k * 0.5; dist *= 1 - k * 0.3; if (CAM.focus.t <= 0) CAM.focus = null; }
+  const ck = CAM.d ? 4 : 99;
+  camTarget.x = lerpTo(camTarget.x, tx, Math.min(1, dt * ck)); camTarget.z = lerpTo(camTarget.z, tz, Math.min(1, dt * ck)); camTarget.y = lerpTo(camTarget.y, top ? 0.4 : 0.85, Math.min(1, dt * ck));
+  CAM.d = CAM.d ? lerpTo(CAM.d, dist, dt * 3) : dist;
+  const el = THREE.MathUtils.degToRad(top ? 70 : 38);
+  CAM.shake = Math.max(0, CAM.shake - dt * 1.5);
+  const sh = CAM.shake * 0.3, vib = TR.speed * 0.025, kd = Math.exp(-dt * 9); FX.kick.x *= kd; FX.kick.z *= kd;
+  camera.position.set(camTarget.x + FX.kick.x + rnd(-sh, sh), camTarget.y + Math.sin(el) * CAM.d + rnd(-sh, sh) + Math.sin(performance.now() * 0.03) * vib, camTarget.z + FX.kick.z + Math.cos(el) * CAM.d);
+  camera.lookAt(v3b.set(camTarget.x + FX.kick.x * 0.5, camTarget.y, camTarget.z + FX.kick.z * 0.5));
+  camera.updateProjectionMatrix();
+}
 function updateCamera(dt) {
+  if (SKY) SKY.position.copy(camera.position);
+  if (GAME.rush && newLook() && !GAME.preview && GAME.state === 'play') { rushCam(dt, innerWidth / innerHeight); return; }
   const aspect = innerWidth / innerHeight, port = aspect < 0.85 && GAME.state === 'play';
   camera.aspect = aspect; camera.fov = port ? 55 : 38;
   const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
@@ -5919,7 +6026,9 @@ const AB_MAX = 5, KIT_MAX = 3, SLOTS = 4;
 function rAb(k) { return RUN.on ? (RUN.ab[k] || 0) : 0; }
 function rKit(k) { return RUN.on ? (RUN.kit[k] || 0) : 0; }
 function rMe() { const p = GAME.roster[0]; return p && p.isMe && p.ch && !p.ch.removed ? p.ch : null; }
-function rCap() { return matchMedia('(pointer:coarse)').matches ? 10 : 14; }
+function rCap() { const b = matchMedia('(pointer:coarse)').matches ? 10 : 14; return rChase() ? Math.round(b * 1.4) : b; }
+// behind-you view: a bigger crowd (more riders per stop, faster trickle, higher cap)
+function rChase() { return !!GAME.rush && CAMV.mode === 'chase' && newLook() && GAME.state === 'play'; }
 function rNeed(lv) { return 2 + Math.floor((lv - 1) / 2); }
 function rInside(ch) { const p = ch.parts.torso.position; return Math.abs(p.z) < HW + 0.2 && Math.abs(p.x) < HL && p.y > -0.3; }
 
@@ -5927,7 +6036,7 @@ function startRush() {
   audioInit(); netLeave(); tutCleanup(); rideCleanup();
   document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'));
   $('lmap').classList.add('hidden'); $('menu').classList.add('hidden'); $('rend').classList.add('hidden'); $('rpick').classList.add('hidden');
-  $('rhome').classList.add('hidden');
+  $('rhome').classList.add('hidden'); document.body.classList.remove('home');
   if (typeof hideLinePanels === 'function') hideLinePanels();
   GAME.mode = 'rush'; GAME.rush = true; GAME.plan = ['classic']; GAME.rt = 'classic'; GAME.dabba = null; GAME.paused = false;
   const nm = ($('name').value || '').trim().slice(0, 12) || RIDE.nm || pick(['Rahul', 'Priya', 'Aditya', 'Sneha', 'Vikram', 'Neha']);
@@ -5946,7 +6055,7 @@ function startRush() {
   const me = GAME.roster[0]; removeChar(me.ch);
   me.ch = makeChar(-2.4, 0.3, {id: 'me', name: me.name, isMe: true, look: me.look, color: COLORS[0], pants: PANTS[0], ctrl: LOCAL, yaw: Math.PI / 2});
   Object.assign(TR, {phase: 'run', t: 0.1, dur: 22, speed: 0.7, station: 1, nextEvt: 1e9, announced: false, curve: null, jerk: null, khamba: null, gust: null, platX: null});
-  setTheme(THEME_OF.Churchgate || 'city', true); LIGHT.tod = TODS[0]; applyLight(Infinity);
+  setTheme(THEME_OF.Churchgate || 'city', true); LIGHT.tod = newLook() ? TOD_RUSH : TODS[0]; applyLight(Infinity);
   LED.text = 'RUSH HOUR RUN  ›  CHURCHGATE TO DADAR  ›  DOORS STAY OPEN  ›  ';
   GAME.big = GAME.banner = null; $('big').classList.add('hidden');
   // the first out comes in seconds: a sleepy uncle dozing right at the door
@@ -5959,7 +6068,7 @@ function startRush() {
 }
 function rushCleanup() {
   if (!RUN.on && !GAME.rush) return;
-  RUN.on = false; GAME.rush = false; document.body.classList.remove('rush');
+  RUN.on = false; GAME.rush = false; document.body.classList.remove('rush'); chaseOff();
   for (const l of RUN.lures || []) scene.remove(l.m); for (const t of RUN.tiffs || []) scene.remove(t.m);
   RUN.lures = []; RUN.tiffs = []; RUN.later = [];
   $('rpick').classList.add('hidden'); $('rend').classList.add('hidden'); $('rfb').classList.add('hidden'); rushHud(false);
@@ -6186,7 +6295,7 @@ function rushTick(dt) {
     // event: cricket fans from Wankhede pile in from the next coach after Mumbai Central
     if (L && L.ev === 'fans' && !RUN.evDone && TR.t > 8) { RUN.evDone = true; bigText('WANKHEDE FANS!', 'The match just ended. Here they come! 🏏', 2.4); sfx('crowd'); for (let i = 0; i < 5; i++) RUN.later.push({t: i * 0.45, fn: () => { const e = pick([-1, 1]); const p = rushSpawn('c', e * (HL - 0.7), rnd(-0.5, 0.5)); p.fan = true; say(p.ch, pick(['🏏 Sixer!', 'INDIA! 🇮🇳', '🏏🏏']), 2); }}); }
     // a trickle from the next coach keeps the pressure on
-    if (!RUN.boss) RUN.trickleT -= dt; if (RUN.trickleT <= 0) { RUN.trickleT = S.trickle * rnd(0.8, 1.2); if (rushAlive() < rCap() && T_now > 6) { const e = pick([-1, 1]); rushSpawn(Math.random() < 0.12 + 0.08 * RUN.si ? 'u' : 'c', e * (HL - 0.7), rnd(-0.5, 0.5)); } }
+    if (!RUN.boss) RUN.trickleT -= dt; if (RUN.trickleT <= 0) { RUN.trickleT = S.trickle * rnd(0.8, 1.2) * (rChase() ? 0.75 : 1); if (rushAlive() < rCap() && T_now > 6) { const e = pick([-1, 1]); rushSpawn(Math.random() < 0.12 + 0.08 * RUN.si ? 'u' : 'c', e * (HL - 0.7), rnd(-0.5, 0.5)); } }
   } else if (TR.phase === 'stop') {
     TR.did.alight = TR.did.board = true;
     if (RUN.phase !== 'stop') {
@@ -6196,7 +6305,7 @@ function rushTick(dt) {
     }
     if (!RUN.boarded && TR.t > 0.8) {
       RUN.boarded = true; const sd = TR.platSide || 1;
-      S.wave.forEach((k, i) => RUN.later.push({t: i * 0.35, fn: () => { if (rushAlive() >= rCap() + 1 && k !== 'B') return; const dx = DOORX[i % 2] + rnd(-0.4, 0.4); const p = rushSpawn(k, dx, sd * (HW + rnd(1.2, 2.2)), true); if (k === 'B') rushBossIn(p); }}));
+      (rChase() ? [...S.wave, ...S.wave.filter((k, i) => i % 2 === 0 && (k === 'c' || k === 'h'))] : S.wave).forEach((k, i) => RUN.later.push({t: i * 0.35, fn: () => { if (rushAlive() >= rCap() + 1 && k !== 'B') return; const dx = DOORX[i % 2] + rnd(-0.4, 0.4); const p = rushSpawn(k, dx, sd * (HW + rnd(1.2, 2.2)), true); if (k === 'B') rushBossIn(p); }}));
       sfx('crowd');
     }
   } else if (TR.phase === 'accel' && RUN.phase === 'stop') {
@@ -6322,6 +6431,7 @@ function rushEnd() {
 $('reAgain').onclick = () => { $('rend').classList.add('hidden'); rushCleanup(); startRush(); try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {} };
 $('reMenu').onclick = () => { $('rend').classList.add('hidden'); rushCleanup(); $('bQuit').onclick(); };
 // ---- home: the Rush Hour Run title screen (the old map and menus stay out of this build; ?map brings them back) ----
+function newLook() { return rushHomeOn(); }
 function rushHomeOn() { const q = new URLSearchParams(location.search); return !q.has('map') && !q.get('room'); }
 function openRushHome() {
   $('lmap').classList.add('hidden'); $('menu').classList.add('hidden');
@@ -6331,26 +6441,44 @@ function openRushHome() {
   stops.forEach((n, i) => { const d = document.createElement('div'); d.className = 'rs' + (i <= (R.best || 0) ? ' got' : '') + (i === stops.length - 1 ? ' boss' : ''); d.innerHTML = '<i></i><span></span>'; d.lastChild.textContent = n; line.appendChild(d); });
   const st = $('rhStats'); st.innerHTML = '';
   if (R.runs) { const far = R.clears ? 'Dadar ✔' : stops[R.best || 0]; for (const [l, v] of [['Best', far], ['Rides', R.runs], ['Cleared', R.clears]]) { const d = document.createElement('div'); d.append(l + ' '); const b = document.createElement('b'); b.textContent = v; d.appendChild(b); st.appendChild(d); } }
-  $('rhSnd').textContent = AU.muted ? '🔇' : '🔊';
-  $('rhome').classList.remove('hidden');
+  $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; setCamMode(CAMV.mode);
+  LIGHT.tod = TOD_RUSH; applyLight(Infinity);
+  $('rhome').classList.remove('hidden'); document.body.classList.add('home');
   if (!GAME.preview) enterPreview();
   PREV.frame = 'map';
 }
 $('rhRide').onclick = () => { audioInit(); $('rhome').classList.add('hidden'); startRush(); try { window.focus(); } catch (_) {} try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {} };
 $('rhSnd').onclick = () => { audioInit(); $('bMute').onclick(); $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; };
 $('rhFS').onclick = () => goFull(!isFull());
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { audioInit(); setCamMode(b.dataset.cam); });
 addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !$('rhome').classList.contains('hidden')) { e.preventDefault(); $('rhRide').click(); } });
 
 // ---- HUD: Grip, crowd meter, Dhakka bar, abilities ----
-const RH = {k: ''};
-function rushHud(on) { $('rhud').classList.toggle('hidden', !on); if (on) RH.k = ''; }
+const RH = {k: '', rt: null, rk: '', lv: null, xp: null};
+function rushHud(on) { $('rhud').classList.toggle('hidden', !on); $('rroute').classList.toggle('hidden', !on); if (on) { RH.k = ''; RH.rt = null; RH.lv = null; RH.xp = null; rushRouteBuild(); } }
+// the route strip: Churchgate to Dadar, with the train sliding along it
+function rushRouteBuild() {
+  const L = $('rrLine'); L.querySelectorAll('.rr-dot').forEach(d => d.remove());
+  const n = RSTOPS.length; for (let i = 0; i <= n; i++) { const d = document.createElement('div'); d.className = 'rr-dot' + (i === n ? ' boss' : ''); d.style.left = (i / n * 100) + '%'; L.insertBefore(d, $('rrTrain')); }
+}
+function rushRouteTick() {
+  const n = RSTOPS.length, si = Math.min(RUN.si, n - 1);
+  const f = TR.phase === 'stop' || TR.phase === 'brake' ? 1 : clamp(TR.t / Math.max(1, TR.dur), 0, 1) * 0.95;
+  const pos = Math.round(clamp((si + f) / n, 0, 1) * 1000) / 10;
+  if (RH.rt !== pos) { RH.rt = pos; $('rrTrain').style.left = pos + '%'; $('rrFill').style.width = pos + '%'; }
+  const key = si + TR.phase;
+  if (RH.rk !== key) { RH.rk = key; const ds = $('rrLine').querySelectorAll('.rr-dot'); ds.forEach((d, i) => d.classList.toggle('got', i <= si + (TR.phase === 'stop' ? 1 : 0)));
+    const nx = $('rrNext'); nx.textContent = ''; const at = TR.phase === 'stop'; nx.append(at ? 'AT ' : 'NEXT '); const b = document.createElement('b'); b.textContent = RSTOPS[si].n.toUpperCase(); nx.appendChild(b); }
+}
 function rushHudTick() {
   if (!RUN.on) return;
   setS($('rhHp'), 'width', (RUN.hp / RUN.hpMax * 100).toFixed(0) + '%'); setC($('rhHpW'), 'low', RUN.hp < 30);
   setT($('rhHpN'), Math.ceil(RUN.hp) + '');
   const cr = Math.min(1, RUN.crowd || 0); setS($('rhCr'), 'width', (cr * 100).toFixed(0) + '%'); setC($('rhCrW'), 'hot', cr >= 0.85);
   setT($('rhCrN'), cr >= 0.85 ? 'PACKED!' : Math.round(cr * 100) + '%');
-  setS($('rhXp'), 'width', (RUN.xp / rNeed(RUN.lv) * 100).toFixed(0) + '%'); setT($('rhLv'), 'Lv ' + RUN.lv);
+  const xp = Math.round(RUN.xp / rNeed(RUN.lv) * 100); if (RH.xp !== xp) { RH.xp = xp; $('rhLvW').style.setProperty('--xp', xp + '%'); }
+  if (RH.lv !== RUN.lv) { const up = RH.lv != null; RH.lv = RUN.lv; setT($('rhLv'), RUN.lv + ''); if (up) { const e = $('rhLvW'); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
+  rushRouteTick();
   setT($('rhCombo'), RUN.combo >= 2 ? 'x' + RUN.combo : ''); setT($('rhCoins'), '🪙 ' + RUN.coins);
   const B = RUN.boss; setT($('rhBoss'), B ? '👑 DADA ' + '❤️'.repeat(3 - B.outs) + '🖤'.repeat(B.outs) : '');
   const key = JSON.stringify([RUN.ab, RUN.kit]);
