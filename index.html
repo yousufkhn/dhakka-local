@@ -960,9 +960,9 @@ body.nl #wipe i::before{background:#ffc21a}
 #rhome.hidden{display:none}
 .hm-top{display:flex;align-items:flex-start;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .hm-logo{font-family:Bangers,"Baloo 2",sans-serif;font-size:clamp(30px,7vh,52px);line-height:.85;letter-spacing:2px;color:#ffd23f;text-shadow:3px 3px 0 #e8456b,5px 5px 0 #1d1b52;transform:rotate(-3deg)}
-.hm-rank{display:flex;flex-direction:column;align-items:flex-start;background:#1d1b52d0;border:2px solid #ffffff38;border-radius:14px;padding:6px 12px;margin-top:4px}
+.hm-rank{white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;background:#1d1b52d0;border:2px solid #ffffff38;border-radius:14px;padding:6px 12px;margin-top:4px}
 .hm-rank b{font-size:15px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#fff}.hm-rank span{font-size:13px;font-weight:800;color:#ffd23f}
-.hm-icons{margin-left:auto;display:flex;gap:8px}
+.hm-icons{margin-left:auto;display:flex;gap:8px}@media (max-width:520px){.hm-logo{font-size:30px}.hm-top{gap:8px}.hm-rank{padding:4px 8px;font-size:12px}#rhome .hm-icons button{width:36px;height:36px;font-size:16px}.hm-icons{gap:6px}}
 #rhome .hm-icons button{width:44px;height:44px;flex:none;border-radius:50%;font-size:19px;padding:0;background:#1d1b52d0;border:2px solid #ffffff50;box-shadow:none;color:#fff}
 .hm-map{flex:1;display:flex;align-items:flex-end;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 0 6px;-webkit-overflow-scrolling:touch;touch-action:pan-x}
 .hm-map::-webkit-scrollbar{display:none}
@@ -6016,6 +6016,13 @@ function setCamMode(m) { chaseOff(); CAMV.mode = m; store.set('dl_cam2', m); CAM
   addEventListener('pointermove', e => { if (e.pointerId !== SW.id) return; CAMV.yaw -= (e.clientX - SW.x) * 0.007; SW.x = e.clientX; }, {passive: true});
   const end = e => { if (e.pointerId === SW.id) SW.id = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end); }
 addEventListener('keydown', e => { if (e.code === 'KeyC' && GAME.rush && newLook() && !(e.target && e.target.tagName === 'INPUT')) setCamMode(CAMV.mode === 'chase' ? 'action' : 'chase'); });
+// riders right under the lens fill the screen with a head: hide them while they are that close
+let NEARHID = 0;
+function nearHide(on) {
+  NEARHID = on ? 1 : 0;
+  const me = CHARS.find(c => c.isMe), px = camera.position.x, pz = camera.position.z;
+  for (const q of CHARS) { if (!q.group) continue; let v = true; if (on && q !== me && !q.out) { const p = q.parts.torso.position, dx = p.x - px, dz = p.z - pz; v = dx * dx + dz * dz > 1.0; } if (q.group.visible !== v) q.group.visible = v; }
+}
 function chaseCam(dt, aspect) {
   const port = aspect < 0.85; camera.aspect = aspect; camera.fov = port ? 70 : 60;
   const me = CHARS.find(c => c.isMe); if (!me) return;
@@ -6050,11 +6057,13 @@ function chaseCam(dt, aspect) {
   // straps right by the lens would fill the screen: hide the ones the camera is passing through
   RAILG.visible = false; NEARUP.visible = true; NEAR_WALL.opacity = 1; NEAR_STRIPE.opacity = 1; const px = camera.position.x, pz = camera.position.z;
   for (const st of STRAPS) if (st.mesh) { const near = Math.abs(st.x - px) < 0.9 && Math.abs(st.z - pz) < 0.9; if (st.mesh.visible === near) st.mesh.visible = !near; }
+  nearHide(true);
 }
 function chaseOff() { for (const st of STRAPS) if (st.mesh) st.mesh.visible = true; RAILG.visible = true; NEARUP.visible = false; NEAR_WALL.opacity = 0.45; NEAR_STRIPE.opacity = 0.55; }
 function rushCam(dt, aspect) {
   if (ME.intro > 0) ME.intro = Math.max(0, ME.intro - dt);
   if (CAMV.mode === 'chase') { chaseCam(dt, aspect); return; }
+  if (NEARHID) { NEARHID = 0; nearHide(false); }
   const top = false, port = aspect < 0.85, small = !port && Math.min(innerWidth, innerHeight) < 520;
   camera.aspect = aspect; camera.fov = port ? 58 : top ? 40 : 46;
   const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
@@ -6260,7 +6269,7 @@ function startRush(li) {
   levelCard(L);
   if (first) { setTimeout(() => { if (RUN.on && RUN.myOuts === 0) popBtn('bPush'); }, 3500); }
   obApply(); meIntro(true); rushHud(true); sfx('horn');
-  try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {}
+  try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {}
   if (window.__rushStart) window.__rushStart();
 }
 // the level card: which level, where to, and the goal, then it gets out of the way
@@ -6630,7 +6639,7 @@ function rushBossTick(p, dt) {
     RUN.bossDown = true; GAME.slow = 1.5; camFocus(tp.x, Math.sign(tp.z) * (HW + 0.6), 1.8);
     sfx('win');
     if (me) { const mh = me.parts.head.position; confetti(mh.x, mh.y + 0.6, mh.z, 50); me.smugT = T_now + 5; say(me, pick(['Dadar is MINE! 👑', 'Next stop: Bandra! 😎']), 3); }
-    try { if (window.CGX && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
+    try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
     return;
   }
   o.out = true; B.back = 1.6;
@@ -6651,13 +6660,13 @@ function levelWin() {
   const after = starsTotal(); PROF.rush.runs++; PROF.rush.clears++; PROF.rush.best = Math.max(PROF.rush.best || 0, li + 1); PROF.matches++; saveProf(true);
   RUN.res = {stars, prev, before, after, unlocked: !prev && li + 1 < LEVELS.length};
   const me = rMe(); if (me) { me.smugT = T_now + 5; }
-  sfx('win'); try { if (window.CGX && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
+  sfx('win'); try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
 }
 function levelFail(why) { if (RUN.over) return; RUN.over = true; RUN.won = false; RUN.overT = 0; RUN.why = why; PROF.rush.runs++; saveProf(true); sfx('out'); }
 // the result card: stars pop in one by one, the rank bar fills, and NEXT is the obvious button
 function showResult() {
   const won = RUN.won, L = RUN.L, li = RUN.li, el = $('rend'), stars = $('reStars').children, why = $('reWhy').children;
-  try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
+  try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
   el.classList.remove('hidden', 'won', 'lost'); el.classList.add(won ? 'won' : 'lost'); document.body.classList.add('res');
   setT($('reAt'), won ? L.to.toUpperCase() : ''); setT($('reT'), won ? (L.boss ? 'DADAR IS YOURS!' : 'LEVEL ' + (li + 1) + ' CLEAR') : RUN.why === 'fell' ? 'YOU FELL OFF!' : 'MISSED IT!');
   for (const s of stars) s.classList.remove('on', 'pop'); for (const w of why) w.classList.remove('on');
@@ -6702,16 +6711,16 @@ function openRushHome() {
   hmSel();
   $('rhSnd').textContent = AU.muted ? '🔇' : '🔊';
   LIGHT.tod = TOD_RUSH; applyLight(Infinity); skyPaint('rush');
-  $('rhome').classList.remove('hidden'); document.body.classList.add('home');
+  $('rhome').classList.remove('hidden'); document.body.classList.add('home'); requestAnimationFrame(() => hmSel(true));
   if (!GAME.preview) enterPreview();
   PREV.frame = 'menu';
-  try { if (window.CGX && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
+  try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
 }
-function hmSel() {
+function hmSel(snap) {
   const sel = RL().sel, L = LEVELS[sel];
   document.querySelectorAll('.hm-n').forEach(d => d.classList.toggle('sel', d.dataset.li === String(sel)));
   setT($('hmLv'), 'LEVEL ' + (sel + 1) + '  ·  ' + (L.boss ? '👑 × 3' : '👊 × ' + L.goal)); setT($('hmTo'), L.to.toUpperCase());
-  const n = document.querySelector('.hm-n.sel'); if (n) { const t = $('hmTrack').parentElement; t.scrollTo({left: n.offsetLeft - t.clientWidth / 2 + n.clientWidth / 2, behavior: 'smooth'}); }
+  const n = document.querySelector('.hm-n.sel'); if (n) { const t = $('hmTrack').parentElement; t.scrollTo({left: n.offsetLeft - t.clientWidth / 2 + n.clientWidth / 2, behavior: snap ? 'instant' : 'smooth'}); }
 }
 $('rhRide').onclick = () => { audioInit(); const li = RL().sel ?? nextLevel(); doorWipe(() => { $('rhome').classList.add('hidden'); startRush(li); try { window.focus(); } catch (_) {} }); };
 $('rhSnd').onclick = () => { audioInit(); $('bMute').onclick(); $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; };
