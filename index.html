@@ -978,7 +978,7 @@ body.nl #wipe i::before{background:#ffc21a}
 .hm-n.boss i{width:56px;height:56px;margin-top:1px;border-color:#ff4d6d}
 .hm-n.start i{background:#2fbf5a;border-color:#fff;font-size:20px}
 .hm-n.sel i{transform:scale(1.22);box-shadow:0 0 0 5px #ffd23f80,0 4px 0 #0008}
-.hm-bot{display:flex;justify-content:center;padding:6px 16px max(18px,env(safe-area-inset-bottom))}
+.hm-bot{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:6px 16px max(18px,env(safe-area-inset-bottom))}.camsel{display:flex;padding:4px;gap:4px;border-radius:14px;background:#1d1b52d8;border:2px solid #ffffff40}.camsel button{width:auto;margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 12px;border-radius:10px;border:0;box-shadow:none;background:transparent;color:#ffffffb0;font:900 11px 'Baloo 2',sans-serif;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;white-space:nowrap}.camsel button i{font-style:normal;font-size:20px;line-height:1.1}.camsel button.on{background:#ffd23f;color:#1d1b52}.pausec .camsel{margin:8px 0;justify-content:stretch;background:#3a1d0e14;border-color:#3a1d0e40}.pausec .camsel button{flex:1;font-size:12px;padding:6px;background:none;color:#3a1d0e99}.pausec .camsel button.on{background:#ffd23f;color:#3a1d0e;box-shadow:inset 0 0 0 2px #3a1d0e}body:not(.nl) .camsel{display:none}
 #rhRide{width:auto;margin:0;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:16px;padding:10px 30px 12px;border-radius:18px;background:linear-gradient(180deg,#ffe066,#ffc21a);color:#1d1b52;border:3px solid #1d1b52;box-shadow:0 7px 0 #1d1b52,0 10px 24px #0007;animation:none}
 #rhRide small{grid-column:1;font-size:12px;letter-spacing:2px;font-weight:900;opacity:.8;text-align:left}
 #rhRide b{grid-column:1;font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:clamp(26px,5vh,36px);letter-spacing:2px;line-height:1;text-align:left}
@@ -1057,9 +1057,9 @@ body.nl #wipe i::before{background:#ffc21a}
 <div id="rroute" class="hidden"><div class="rr-goal" id="rrGoal"><span id="rrGoalI">👊</span><b id="rrGoalN">0/3</b></div><div class="rr-line" id="rrLine"><div class="rr-fill" id="rrFill"></div><div class="rr-star" id="rrStar">★</div><div class="rr-train" id="rrTrain">🚆</div></div><div class="rr-to" id="rrTo"></div></div>
 <div id="rlvl" class="hidden"><small id="rlN">LEVEL 1</small><b id="rlTo"></b><div class="rl-row"><span id="rlGoal"></span><span id="rlTw"></span></div></div>
 <div id="rhome" class="hidden">
-<div class="hm-top"><div class="hm-logo">DHAKKA<br>LOCAL</div><div class="hm-rank"><b id="hmRank"></b><span id="hmStars"></span></div><div class="hm-icons"><button id="rhCam" aria-label="Camera view">🏃</button><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div></div>
+<div class="hm-top"><div class="hm-logo">DHAKKA<br>LOCAL</div><div class="hm-rank"><b id="hmRank"></b><span id="hmStars"></span></div><div class="hm-icons"><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div></div>
 <div class="hm-map"><div class="hm-track" id="hmTrack"></div></div>
-<div class="hm-bot"><button id="rhRide"><small id="hmLv">LEVEL 1</small><b id="hmTo">MARINE LINES</b><i>▶</i></button></div>
+<div class="hm-bot"><div class="camsel" role="radiogroup" aria-label="Camera"><button data-cam="chase" role="radio"><i>🏃</i>Behind you</button><button data-cam="action" role="radio"><i>🎥</i>Action cam</button></div><button id="rhRide"><small id="hmLv">LEVEL 1</small><b id="hmTo">MARINE LINES</b><i>▶</i></button></div>
 </div>
 <div id="fgate" class="hidden"><div><b>Click to play</b><span>WASD move · J push · K grab · Space jump</span></div></div>
 <div id="rfb" class="hidden"><b id="rfbT">HOLD ON!</b><div class="fb-meter"><i id="fbZone"></i><s id="fbMark"></s></div><div class="fb-pips"><span id="fbPulls"></span><span id="fbHands"></span></div><span id="rfbHint"></span></div>
@@ -1076,6 +1076,7 @@ body.nl #wipe i::before{background:#ffc21a}
     <div class="tk-top"><span id="pzT">PAUSED</span><span>🚃</span></div>
     <div class="pz-body">
       <button id="bResume">▶ Resume</button>
+      <div class="camsel" role="radiogroup" aria-label="Camera"><button data-cam="chase" role="radio"><i>🏃</i>Behind you</button><button data-cam="action" role="radio"><i>🎥</i>Action cam</button></div>
       <div class="pz-row"><button id="bMute" class="alt">🔊 Sound on</button><button id="bSet2" class="alt">⚙️ Settings</button><button id="bFS2" class="alt hidden">⛶ Fullscreen</button></div>
       <button id="bQuit" class="alt pz-quit">Leave match</button>
     </div>
@@ -6699,7 +6700,7 @@ function openRushHome() {
   LEVELS.forEach((L, i) => { const un = lvUnlocked(i), s = st[i] || 0; node((s ? 'done' : un ? 'open' : 'lock') + (L.boss ? ' boss' : ''), un ? (L.boss ? '👑' : String(i + 1)) : '🔒', L.to, un ? s : null, i); });
   SOON.forEach(n => node('soon', '·', n));
   hmSel();
-  $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; $('rhCam').textContent = CAMV.mode === 'chase' ? '🏃' : '🎥';
+  $('rhSnd').textContent = AU.muted ? '🔇' : '🔊';
   LIGHT.tod = TOD_RUSH; applyLight(Infinity); skyPaint('rush');
   $('rhome').classList.remove('hidden'); document.body.classList.add('home');
   if (!GAME.preview) enterPreview();
@@ -6715,7 +6716,8 @@ function hmSel() {
 $('rhRide').onclick = () => { audioInit(); const li = RL().sel ?? nextLevel(); doorWipe(() => { $('rhome').classList.add('hidden'); startRush(li); try { window.focus(); } catch (_) {} }); };
 $('rhSnd').onclick = () => { audioInit(); $('bMute').onclick(); $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; };
 $('rhFS').onclick = () => goFull(!isFull());
-$('rhCam').onclick = () => { audioInit(); setCamMode(CAMV.mode === 'chase' ? 'action' : 'chase'); $('rhCam').textContent = CAMV.mode === 'chase' ? '🏃' : '🎥'; banner(CAMV.mode === 'chase' ? '🏃 Behind you' : '🎥 Action cam', 1.2); };
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = e => { e.stopPropagation(); audioInit(); setCamMode(b.dataset.cam); });
+document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === CAMV.mode));
 addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !$('rhome').classList.contains('hidden')) { e.preventDefault(); $('rhRide').click(); } });
 
 // ---- HUD: Grip, crowd meter, Dhakka bar, abilities ----
