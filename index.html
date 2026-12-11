@@ -1228,6 +1228,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
 
 // ================= constants =================
+const WALL_T = 0.12; // half-thickness of the physics walls (drawn walls are thinner; the extra depth is outside, so nothing tunnels through on a hard hit)
 const HL = 7, HW = 1.8, DOORX = [-4.3, 4.3], DOOR_HALF = 0.72, GROUND_Y = -1.1;
 const G_WORLD = 1, G_BODY = 2, G_LIMB = 4;
 const STEP = 1 / 60;
@@ -1508,10 +1509,10 @@ function buildPhysics() {
   S(HL, 0.1, HW, 0, -0.1, 0);
   for (const s of [-1, 1]) {
     const segs = [[-HL, DOORX[0] - DOOR_HALF], [DOORX[0] + DOOR_HALF, DOORX[1] - DOOR_HALF], [DOORX[1] + DOOR_HALF, HL]];
-    for (const [a, b] of segs) S((b - a) / 2, 1.3, 0.06, (a + b) / 2, 1.3, s * (HW + 0.06));
+    for (const [a, b] of segs) S((b - a) / 2, 1.3, WALL_T, (a + b) / 2, 1.3, s * (HW + WALL_T));
     S(40, 0.1, 6, 0, GROUND_Y - 0.1, s * (HW + 6.3));
   }
-  S(0.06, 1.3, HW, -HL - 0.06, 1.3, 0); S(0.06, 1.3, HW, HL + 0.06, 1.3, 0);
+  S(WALL_T, 1.3, HW + 2 * WALL_T, -HL - WALL_T, 1.3, 0); S(WALL_T, 1.3, HW + 2 * WALL_T, HL + WALL_T, 1.3, 0);
   for (const b of BENCHES) { S(b.hx, 0.23, b.hz, b.x, 0.23, b.z); S(0.06, 0.5, b.hz, b.x + b.bx, 0.5, b.z); }
 }
 
@@ -4837,19 +4838,49 @@ function obShield() { return GAME.state === 'play' && !NET.role && !GAME.tutoria
 // 1) torso inside a side/end wall (thin walls let a hard hit tunnel in): slide back inside at once
 // 2) no real progress for a while (trying to move, lying down or up on a ledge): a hop toward the middle, then a gentle reset
 function shiftChar(ch, dx, dy, dz) { for (const b of ch.list) { b.position.x += dx; b.position.y += dy; b.position.z += dz; b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); } }
+// LIMB GUARD: an arm, leg or head can poke through a thin wall on a hard hit, or wrap around a door post, and then the
+// joint holds the rider hooked on the edge forever. Any limb that ends up on the far side of a solid wall from its own
+// torso (not through a door opening) is pulled back to the torso at once; the joints spread it out again next step.
+const LIMB_CHAINS = [['uaL', 'faL'], ['uaR', 'faR'], ['thL', 'shL'], ['thR', 'shR'], ['head']];
+function limbBad(tp, l) {
+  if (l.y > 2.65) return false; // over the wall top
+  const az = Math.abs(l.z), tz = Math.abs(tp.z), side = Math.sign(l.z) === Math.sign(tp.z);
+  if (side && ((tz < HW && az > HW + 0.1) || (tz > HW + 2 * WALL_T && az < HW - 0.02)) && !DOORX.some(d => Math.abs(l.x - d) < DOOR_HALF - 0.04)) return true;
+  const ax = Math.abs(l.x), tx = Math.abs(tp.x);
+  return Math.sign(l.x) === Math.sign(tp.x) && tx < HL && ax > HL + 0.1;
+}
+function limbGuard() {
+  for (const o of CHARS) {
+    if (o.out || o.removed) continue;
+    const t = o.parts.torso, tp = t.position;
+    if (tp.y < -0.3 || Math.abs(tp.z) > HW + 1.2 || Math.abs(tp.x) > HL + 1) continue; // already flying off: let them go
+    // torso itself sitting in the wall slab is unstickTick's job
+    if (Math.abs(tp.z) > HW - 0.02 && Math.abs(tp.z) < HW + 2 * WALL_T && !DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF)) continue;
+    for (const ch of LIMB_CHAINS) {
+      if (!ch.some(k => limbBad(tp, o.parts[k].position))) continue;
+      for (const k of ch) {
+        const b = o.parts[k];
+        b.position.set(tp.x, tp.y + (k === 'head' ? 0.55 : k[0] === 'u' || k[0] === 'f' ? 0.15 : -0.3), tp.z);
+        b.velocity.copy(t.velocity); b.angularVelocity.set(0, 0, 0);
+      }
+      GAME.limbFix = (GAME.limbFix || 0) + 1;
+    }
+  }
+}
 function unstickTick(p, o, dt) {
   if (o.safe || p.off || GAME.state !== 'play' || GAME.result) { o.wedgeT = 0; o.stk = null; return; }
   const tp = o.parts.torso.position, az = Math.abs(tp.z), ax = Math.abs(tp.x);
   const atDoor = DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF - 0.06), fresh = T_now - (o.ejectT ?? -9) < 1;
   // inside the wall slab -> back in; just outside it (standing on the platform against the coach) -> you got off, step away
-  const sideIn = az > HW - 0.05 && az < HW + 0.14, sideOut = az >= HW + 0.14 && az < HW + 0.4, endIn = ax > HL - 0.05 && ax < HL + 0.14, endOut = ax >= HL + 0.14 && ax < HL + 0.5;
+  const sideIn = az > HW - 0.05 && az < HW + 2 * WALL_T, sideOut = az >= HW + 2 * WALL_T && az < HW + 0.45, endIn = ax > HL - 0.05 && ax < HL + 2 * WALL_T, endOut = ax >= HL + 2 * WALL_T && ax < HL + 0.55;
   const inWall = tp.y > 0.2 && !fresh && (((sideIn || sideOut) && !atDoor) || endIn || endOut);
   o.wedgeT = inWall && !(o.grab && o.grab.type === 'pole') ? (o.wedgeT || 0) + dt : 0;
   if (o.wedgeT > 0.35) {
     o.wedgeT = 0; releaseGrab(o); for (const x of CHARS) if (x.grab && x.grab.ch === o) releaseGrab(x);
     // standing outside against the coach means you already left the train: you're out (or, on your stop, off)
     if ((endOut || sideOut) && !endIn && !(sideIn)) {
-      if (GAME.rt === 'stop' && sideOut) shiftChar(o, 0, 0, Math.sign(tp.z) * (HW + 1.05) - tp.z); else o.outT = 1;
+      if (GAME.rush) { if (sideOut) shiftChar(o, 0, 0, Math.sign(tp.z) * (HW + 1.0) - tp.z); else shiftChar(o, Math.sign(tp.x) * (HL + 0.75) - tp.x, 0, 0); }
+      else if (GAME.rt === 'stop' && sideOut) shiftChar(o, 0, 0, Math.sign(tp.z) * (HW + 1.05) - tp.z); else o.outT = 1;
       o.stk = null; GAME.unwedged = (GAME.unwedged || 0) + 1; return;
     }
     const tx = clamp(tp.x, -HL + 0.45, HL - 0.45), tz = Math.sign(tp.z) * Math.min(az, HW - 0.4);
@@ -6564,9 +6595,9 @@ function rushTick(dt) {
     if (p.isMe || !p.ch || !p.alive) continue;
     const o = p.ch, tp = o.parts.torso.position;
     if (p.board) { if (TR.phase !== 'stop' && TR.phase !== 'brake') p.board = null; else continue; }
-    if (p.boss) { rushBossTick(p, dt); if (rInside(o)) inside++; continue; }
+    if (p.boss) { rushBossTick(p, dt); if (rInside(o)) { inside++; if (!o.tiredBoss) unstickTick(p, o, dt); } continue; }
     const out = Math.abs(tp.z) > HW + 0.85 || tp.y < -0.45 || Math.abs(tp.x) > HL + 0.6;
-    if (!out) { if (rInside(o)) inside++; continue; }
+    if (!out) { if (rInside(o)) inside++; unstickTick(p, o, dt); continue; }
     p.alive = false; o.out = true; o.outAt = T_now;
     const mine = me && o.lastHitCh === me && T_now - (o.lastHitT ?? -9) < 4;
     rushOut(p, o, mine);
@@ -6866,6 +6897,7 @@ function step() {
   struggleTick(dt);
   windAndGround(dt);
   world.step(dt);
+  limbGuard();
   updatePickups(dt);
   updateProps(dt); updateTiffins(dt); updateHooks(dt); updateCoins(dt);
   if (GAME.tutorial) { tutTick(dt); return; }
