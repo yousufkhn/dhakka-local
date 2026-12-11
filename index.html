@@ -931,7 +931,7 @@ body.rush #pill{display:none!important}
 body.rush .lab .nm,body.rush .lab .tt,body.rush .lab .pw{display:none!important}
 body.rush:not(.lv1) #keys{display:none!important}
 body.fb #controls,body.fb #keys,body.fb #rroute,body.fb #topbtns,body.fb .lab,body.fb #banner,body.fb #big{display:none!important}
-body.fb{cursor:pointer}#rtut{position:fixed;left:50%;top:max(10px,2.5%);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:18px;background:#1d1b52e8;border:3px solid #ffd23f;box-shadow:0 6px 0 #0d0b30,0 10px 30px #0008;color:#fff;max-width:min(92vw,620px);pointer-events:none}#rtut.hidden{display:none}#rtut.go{animation:rtIn .35s cubic-bezier(.2,1.6,.4,1)}@keyframes rtIn{from{transform:translateX(-50%) scale(.6);opacity:0}}#rtI{font-style:normal;font-size:34px;line-height:1}#rtT{font:800 clamp(17px,2.6vw,24px)/1.15 'Baloo 2',sans-serif}#rtSkip{white-space:nowrap;pointer-events:auto;width:auto;margin:0 0 0 6px;padding:4px 10px;border-radius:10px;border:0;box-shadow:none;background:#ffffff22;color:#ffffffb0;font:800 12px 'Baloo 2',sans-serif;cursor:pointer;align-self:flex-start}body.fb #rtut{display:none}#rfb.tut #rfbHint{font-size:20px;color:#ffd23f;animation:hintp .9s ease-in-out infinite}.re2-tip{margin-top:8px;color:#ffd23f;font:800 15px 'Baloo 2',sans-serif;text-shadow:1px 1px 0 #000}.re2-tip.hidden{display:none}.hm-tip{align-self:center;margin:0 auto 6px;padding:6px 14px;border-radius:12px;background:#ffd23f;color:#1d1b52;font:800 15px 'Baloo 2',sans-serif;box-shadow:0 4px 0 #1d1b52;animation:fgP 1.4s ease-in-out infinite}.hm-tip.hidden{display:none}#stickBase.hint{animation:hintp .9s ease-in-out infinite;box-shadow:0 0 0 5px #ffd23f,0 0 22px #ffd23f}#vig{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,#120c3366 100%)}body.rush #vig,body.home #vig{display:block}
+body.fb{cursor:pointer}#rtut{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:18px;background:#1d1b52e8;border:3px solid #ffd23f;box-shadow:0 6px 0 #0d0b30,0 10px 30px #0008;color:#fff;max-width:min(92vw,620px);pointer-events:none}#rtut.hidden{display:none}#rtut.go{animation:rtIn .35s cubic-bezier(.2,1.6,.4,1)}@keyframes rtIn{from{transform:translateX(-50%) scale(.6);opacity:0}}#rtI{font-style:normal;font-size:34px;line-height:1}#rtT{font:800 clamp(17px,2.6vw,24px)/1.15 'Baloo 2',sans-serif}#rtSkip{white-space:nowrap;pointer-events:auto;width:auto;margin:0 0 0 6px;padding:4px 10px;border-radius:10px;border:0;box-shadow:none;background:#ffffff22;color:#ffffffb0;font:800 12px 'Baloo 2',sans-serif;cursor:pointer;align-self:flex-start}body.fb #rtut{display:none}#rfb.tut #rfbHint{font-size:20px;color:#ffd23f;animation:hintp .9s ease-in-out infinite}.re2-tip{margin-top:8px;color:#ffd23f;font:800 15px 'Baloo 2',sans-serif;text-shadow:1px 1px 0 #000}.re2-tip.hidden{display:none}.hm-tip{align-self:center;margin:0 auto 6px;padding:6px 14px;border-radius:12px;background:#ffd23f;color:#1d1b52;font:800 15px 'Baloo 2',sans-serif;box-shadow:0 4px 0 #1d1b52;animation:fgP 1.4s ease-in-out infinite}.hm-tip.hidden{display:none}#stickBase.hint{animation:hintp .9s ease-in-out infinite;box-shadow:0 0 0 5px #ffd23f,0 0 22px #ffd23f}#vig{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,#120c3366 100%)}body.rush #vig,body.home #vig{display:block}
 body.rush #banner{top:auto;bottom:24%;background:#1d1b52e6;color:#fff;border:2px solid #ffffff50;box-shadow:0 4px 14px #0006}
 body.rush .lab .bars{display:none!important}
 body.res #controls,body.res #keys,body.res #rroute,body.res #topbtns,body.res .lab,body.res #banner,body.res #big,body.res #rfb{display:none!important}
@@ -947,8 +947,9 @@ body.nl #wipe i::before{background:#ffc21a}
 .rr-star{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);font-size:18px;line-height:1;color:#ffd23f;text-shadow:0 0 6px #ffd23f,1px 1px 0 #000;transition:opacity .3s,color .3s}
 .rr-star.gone{color:#777;opacity:.45;text-shadow:none}.rr-star.got{animation:rcUp .5s ease-out}
 .rr-to{flex:none;font-size:12px;letter-spacing:1px;text-transform:uppercase;text-shadow:1px 1px 0 #000;opacity:.9}
-#rlvl{position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:9;text-align:center;color:#fff;pointer-events:none;text-shadow:2px 2px 0 #000}
+#rlvl{position:fixed;left:50%;top:15%;transform:translateX(-50%);z-index:9;text-align:center;color:#fff;pointer-events:none;text-shadow:2px 2px 0 #000;padding:12px 34px 16px;border-radius:26px;background:radial-gradient(ellipse at center,#1d1b52d9 0%,#1d1b52a6 60%,#1d1b5200 100%)}
 #rlvl.hidden{display:none}
+body:has(#rlvl.go:not(.hidden)) .lab{opacity:0;transition:opacity .2s}
 #rlvl.go{animation:rlIn 2.6s ease forwards}
 @keyframes rlIn{0%{opacity:0;transform:translate(-50%,14px) scale(.9)}10%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
 #rlvl small{display:block;font-weight:900;letter-spacing:4px;font-size:14px;opacity:.85}
@@ -1012,7 +1013,7 @@ body.nl #wipe i::before{background:#ffc21a}
 .re2-btns .ic{width:52px;height:52px;padding:0;border-radius:50%;font-size:22px;background:#1d1b52;color:#fff;border:3px solid #ffffff70;box-shadow:0 4px 0 #0008}
 .re2-btns .ic.hidden{display:none}
 #reAgain{font-family:Bangers,"Baloo 2",sans-serif;font-weight:400;font-size:30px;letter-spacing:2px;padding:8px 34px;border-radius:16px;background:linear-gradient(180deg,#ffe066,#ffc21a);color:#1d1b52;border:3px solid #1d1b52;box-shadow:0 6px 0 #1d1b52}
-@media (max-height:460px){ .hm-n i{width:38px;height:38px;font-size:19px}.hm-n.boss i{width:46px;height:46px}.hm-track:before{top:23px} .re2-rank{margin-top:8px} .re2-next{margin-top:6px} .re2-btns{margin-top:10px} #rlvl{top:16%} }
+@media (max-height:460px){ .hm-n i{width:38px;height:38px;font-size:19px}.hm-n.boss i{width:46px;height:46px}.hm-track:before{top:23px} .re2-rank{margin-top:8px} .re2-next{margin-top:6px} .re2-btns{margin-top:10px} #rlvl{top:18%} #rtut{top:calc(max(6px,env(safe-area-inset-top)) + 44px);padding:6px 12px 6px 10px;gap:8px;max-width:min(60vw,460px);border-width:2px} #rtI{font-size:24px} #rtT{font-size:15px} }
 </style>
 </head>
 <body>
@@ -1230,7 +1231,7 @@ import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cann
 // ================= constants =================
 const WALL_T = 0.12; // half-thickness of the physics walls (drawn walls are thinner; the extra depth is outside, so nothing tunnels through on a hard hit)
 const HL = 7, HW = 1.8, DOORX = [-4.3, 4.3], DOOR_HALF = 0.72, GROUND_Y = -1.1;
-const G_WORLD = 1, G_BODY = 2, G_LIMB = 4;
+const G_WORLD = 1, G_BODY = 2, G_LIMB = 4, G_FLOOR = 8; // G_FLOOR: the coach floor, a cheap plane only parts above the coach collide with
 const STEP = 1 / 60;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
@@ -1506,7 +1507,9 @@ function buildPhysics() {
   world.addContactMaterial(new CANNON.ContactMaterial(charMat, floorMat, {friction: 0.35, restitution: 0.02}));
   world.addContactMaterial(new CANNON.ContactMaterial(charMat, charMat, {friction: 0.2, restitution: 0.1}));
   const S = (hx, hy, hz, x, y, z) => { const b = new CANNON.Body({mass: 0, material: floorMat, collisionFilterGroup: G_WORLD, collisionFilterMask: G_BODY | G_LIMB}); b.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz))); b.position.set(x, y, z); world.addBody(b); return b; };
-  S(HL, 0.1, HW, 0, -0.1, 0);
+  // coach floor: an infinite plane is far cheaper to collide with than a box (most contacts in a packed coach are bodies on
+  // the floor). floorMask() turns it on only for parts over the coach, so riders past the door edge still fall.
+  { const f = new CANNON.Body({mass: 0, material: floorMat, collisionFilterGroup: G_FLOOR, collisionFilterMask: G_BODY | G_LIMB}); f.addShape(new CANNON.Plane()); f.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(f); }
   for (const s of [-1, 1]) {
     const segs = [[-HL, DOORX[0] - DOOR_HALF], [DOORX[0] + DOOR_HALF, DOORX[1] - DOOR_HALF], [DOORX[1] + DOOR_HALF, HL]];
     for (const [a, b] of segs) S((b - a) / 2, 1.3, WALL_T, (a + b) / 2, 1.3, s * (HW + WALL_T));
@@ -1520,8 +1523,8 @@ function buildPhysics() {
 const ext = new THREE.Group(); scene.add(ext);
 const WHEELS = [], FANS = [], LED = {tex: null, text: '', x: 512};
 const TUBE_MAT = new THREE.MeshBasicMaterial({color: 0xcfd3cf});
-const NEAR_WALL = new THREE.MeshToonMaterial({color: newLook() ? 0xe4ebf2 : 0xa9d6b5, gradientMap: grad, transparent: true, opacity: 0.45, depthWrite: false});
-const NEAR_STRIPE = new THREE.MeshToonMaterial({color: newLook() ? 0x6a2c91 : 0x7a1f3d, gradientMap: grad, transparent: true, opacity: 0.55, depthWrite: false});
+const NEAR_WALL = new THREE.MeshToonMaterial({color: newLook() ? 0xe4ebf2 : 0xa9d6b5, gradientMap: grad, transparent: true, opacity: 0.3, depthWrite: false});
+const NEAR_STRIPE = new THREE.MeshToonMaterial({color: newLook() ? 0x6a2c91 : 0x7a1f3d, gradientMap: grad, transparent: true, opacity: 0.4, depthWrite: false});
 const POSTERS = [['ONE PHONE CALL','Solves every problem!','#ffd1dc'],['SPEAK ENGLISH','In just 30 days','#fff4b0'],['LOVE GURU','Love, money, job','#d1f0ff'],['WORK FROM HOME','Earn lakhs!','#e6ffd1'],['DR. BENGALI','All problems solved in 24 hrs','#ffffff'],['HAIR OIL','Bald to Bollywood','#ffe0b8'],['LOST LOVE BACK','100% guarantee','#ffd1dc'],['GOVT JOB','Guaranteed coaching','#fff4b0']];
 const POSTER_TEX = POSTERS.map(([a, b, bg]) => canvasTex(256, 208, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#b00020'; c.font = '900 30px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(a, w / 2, 56, w - 16); c.fillStyle = '#222'; c.font = '700 24px system-ui,sans-serif'; c.fillText(b, w / 2, 110, w - 16); c.fillStyle = '#b00020'; c.font = '800 26px system-ui,sans-serif'; c.fillText('☎ 98XXX XXXXX', w / 2, 170); }));
 
@@ -1825,7 +1828,7 @@ function makeChar(x, z, o) {
   const parts = {};
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const P = (name, shape, mass, lx, y, lz, group) => {
-    const b = new CANNON.Body({mass: mass * m, material: charMat, linearDamping: 0.05, angularDamping: name === 'torso' ? 0.6 : 0.45, collisionFilterGroup: group, collisionFilterMask: group === G_BODY ? (G_WORLD | G_BODY) : G_WORLD});
+    const b = new CANNON.Body({mass: mass * m, material: charMat, linearDamping: 0.05, angularDamping: name === 'torso' ? 0.6 : 0.45, collisionFilterGroup: group, collisionFilterMask: (group === G_BODY ? (G_WORLD | G_BODY) : G_WORLD) | G_FLOOR});
     b.addShape(shape); b.position.set(x + lx * cy + lz * sy, y + (o.y0 || 0), z - lx * sy + lz * cy); b.quaternion.copy(qYaw(yaw)); b.partName = name;
     world.addBody(b); parts[name] = b; return b;
   };
@@ -2494,7 +2497,7 @@ function controlChar(ch, dt) {
   const stunned = ch.stun > 0;
 
   rayRes.reset(); rFrom.copy(t.position); rTo.set(t.position.x, t.position.y - 1.5, t.position.z);
-  world.raycastClosest(rFrom, rTo, {collisionFilterMask: G_WORLD, skipBackfaces: true}, rayRes);
+  world.raycastClosest(rFrom, rTo, {collisionFilterMask: Math.abs(t.position.z) < HW + 0.02 && Math.abs(t.position.x) < HL ? G_WORLD | G_FLOOR : G_WORLD, skipBackfaces: true}, rayRes);
   const hgt = rayRes.hasHit ? t.position.y - rayRes.hitPointWorld.y : 9;
   ch.grounded = hgt < 1.32;
 
@@ -4849,6 +4852,12 @@ function limbBad(tp, l) {
   const ax = Math.abs(l.x), tx = Math.abs(tp.x);
   return Math.sign(l.x) === Math.sign(tp.x) && tx < HL && ax > HL + 0.1;
 }
+function floorMask() {
+  for (const o of CHARS) for (const b of o.list) {
+    const p = b.position, on = p.y > -0.2 && Math.abs(p.z) < HW + 0.02 && Math.abs(p.x) < HL + 0.02;
+    b.collisionFilterMask = on ? b.collisionFilterMask | G_FLOOR : b.collisionFilterMask & ~G_FLOOR;
+  }
+}
 function limbGuard() {
   for (const o of CHARS) {
     if (o.out || o.removed) continue;
@@ -6093,7 +6102,7 @@ function chaseCam(dt, aspect) {
   for (const st of STRAPS) if (st.mesh) { const near = Math.abs(st.x - px) < 0.9 && Math.abs(st.z - pz) < 0.9; if (st.mesh.visible === near) st.mesh.visible = !near; }
   nearHide(true);
 }
-function chaseOff() { for (const st of STRAPS) if (st.mesh) st.mesh.visible = true; RAILG.visible = true; NEARUP.visible = false; NEAR_WALL.opacity = 0.45; NEAR_STRIPE.opacity = 0.55; }
+function chaseOff() { for (const st of STRAPS) if (st.mesh) st.mesh.visible = true; RAILG.visible = true; NEARUP.visible = false; NEAR_WALL.opacity = 0.3; NEAR_STRIPE.opacity = 0.4; }
 function rushCam(dt, aspect) {
   if (ME.intro > 0) ME.intro = Math.max(0, ME.intro - dt);
   if (CAMV.mode === 'chase') { chaseCam(dt, aspect); return; }
@@ -6106,12 +6115,15 @@ function rushCam(dt, aspect) {
   let dist = halfW / Math.tan(hfov / 2);
   dist = Math.max(dist, (top ? HW + 1.5 : 2.3) / Math.tan(vfov / 2));
   const lim = Math.max(0, HL - halfW + (top ? 1.8 : 1.4));
-  let tx = clamp(tp.x + vx * 0.22, -lim, lim), tz = top ? 0.1 : clamp(tp.z, -1.6, 1.6) * 0.45 + 0.15;
+  // lean toward the nearest door when you're close to it: that's where every fight ends
+  const dn = DOORX.reduce((a, d) => Math.abs(d - tp.x) < Math.abs(a - tp.x) ? d : a, DOORX[0]), dd = dn - tp.x, dl = Math.abs(dd) < 3.2 ? dd * 0.3 * (1 - Math.abs(dd) / 3.2) * 2 : 0;
+  CAMV.dl = lerpTo(CAMV.dl || 0, dl, Math.min(1, dt * 2));
+  let tx = clamp(tp.x + vx * 0.22 + CAMV.dl, -lim, lim), tz = top ? 0.1 : clamp(tp.z, -1.6, 1.6) * 0.45 + 0.35;
   if (CAM.focus) { CAM.focus.t -= dt; const k = Math.min(1, CAM.focus.t * 2) * 0.55; tx = lerpTo(tx, CAM.focus.x, k); tz += CAM.focus.z * k * 0.5; dist *= 1 - k * 0.3; if (CAM.focus.t <= 0) CAM.focus = null; }
   const ck = CAM.d ? 4 : 99;
   camTarget.x = lerpTo(camTarget.x, tx, Math.min(1, dt * ck)); camTarget.z = lerpTo(camTarget.z, tz, Math.min(1, dt * ck)); camTarget.y = lerpTo(camTarget.y, top ? 0.4 : 0.85, Math.min(1, dt * ck));
   CAM.d = CAM.d ? lerpTo(CAM.d, dist, dt * 3) : dist;
-  const el = THREE.MathUtils.degToRad(top ? 70 : 38);
+  const el = THREE.MathUtils.degToRad(top ? 70 : 47);
   CAM.shake = Math.max(0, CAM.shake - dt * 1.5);
   const sh = CAM.shake * 0.3, vib = TR.speed * 0.025, kd = Math.exp(-dt * 9); FX.kick.x *= kd; FX.kick.z *= kd;
   camera.position.set(camTarget.x + FX.kick.x + rnd(-sh, sh), camTarget.y + Math.sin(el) * CAM.d + rnd(-sh, sh) + Math.sin(performance.now() * 0.03) * vib, camTarget.z + FX.kick.z + Math.cos(el) * CAM.d);
@@ -6301,6 +6313,7 @@ function startRush(li) {
   const spots = [[DOORX[0] + 0.35, HW - 0.4], [1.8, 0.5], [3.6, -0.4], [-4.8, -0.6], [5.4, 0.6], [0.4, -1.0], [-0.6, 1.0], [2.8, 1.0], [-5.6, 0.8]];
   L.start.forEach((k, i) => { const [x, z] = k === 's' ? spots[0] : spots[1 + (i % (spots.length - 1))]; const p = rushSpawn(k, x, z); if (k === 'B') rushBossIn(p); });
   const guided = first && !PROF.tutDone;
+  RUN.tut = null; $('rtut').classList.add('hidden'); if (FRM) FRM.visible = false; document.querySelectorAll('.cbtn,#keys .kg,#stickBase').forEach(b => b.classList.remove('hint'));
   if (guided) frStart(); else { levelCard(L); if (first) setTimeout(() => { if (RUN.on && RUN.myOuts === 0) popBtn('bPush'); }, 3500); }
   obApply(); meIntro(true); rushHud(!guided); sfx('horn');
   try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStart(); } catch (e) {}
@@ -6896,6 +6909,7 @@ function step() {
   for (const ch of CHARS) controlChar(ch, dt);
   struggleTick(dt);
   windAndGround(dt);
+  floorMask();
   world.step(dt);
   limbGuard();
   updatePickups(dt);
