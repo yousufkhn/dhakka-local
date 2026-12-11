@@ -1478,6 +1478,15 @@ const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new TH
 const matCache = new Map();
 function toon(color) { let m = matCache.get(color); if (!m) { m = new THREE.MeshToonMaterial({color, gradientMap: grad}); m.userData.shared = true; matCache.set(color, m); } return m; }
 const outlineMat = new THREE.MeshBasicMaterial({color: 0x1e120c, side: THREE.BackSide}); outlineMat.userData.shared = true;
+const flashMat = new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.BackSide}); flashMat.userData.shared = true; // hit flash: the outline turns white for a blink
+// HIT FEEL: whoever gets hit flashes a white rim and squashes for a moment; the pusher stretches into the shove
+function charFlash(o, t) {
+  if (!o.group) return;
+  if (!o.ols) { o.ols = []; o.group.traverse(m => { if (m.material === outlineMat) o.ols.push(m); }); }
+  if (!(o.flashT > 0)) for (const m of o.ols) m.material = flashMat;
+  o.flashT = Math.max(o.flashT || 0, t);
+}
+function charSquash(o, a) { o.sqT = 0.18; o.sqA = a; }
 function mesh(geo, color, {cast = true, recv = false, outline = false, ol = 1.08} = {}) {
   const m = new THREE.Mesh(geo, typeof color === 'number' ? toon(color) : color);
   m.castShadow = cast; m.receiveShadow = recv;
@@ -2255,6 +2264,7 @@ function hitChar(o, dir, power, by, cause, word) {
   // small hits only get a word when a human is involved; big ones always do
   if (strong || word || cause === 'tc' || humanBy || humanO) burst(word || (cause === 'tc' ? 'fine' : (strong ? 'big' : 'light')), hp.x, hp.y + 0.5, hp.z, strong ? '#ff5964' : null);
   if (!word) hitSfx(power);
+  charFlash(o, strong ? 0.11 : 0.07); charSquash(o, strong ? 0.17 : 0.1);
   if (strong) { hitstop(Math.min(0.12, 0.07 + (power - 9) * 0.01)); camKick(dir.x, dir.z, 0.22); if (Math.random() < 0.55 && loseSomething(o, dir)) { const bp = by && rosterOf(by); if (bp) bp.stats.props++; } }
   vib(strong ? 60 : 22, o); vib(strong ? [35, 25, 70] : 30, by); if (!o.isNpc && strong) you(o, 'hurt', 1);
   if (by) by.smugT = T_now;
@@ -2298,7 +2308,7 @@ function doShove(ch) {
   // a shove that hits recovers fast; a miss makes you stumble forward, so spamming is worse than timing
   const lurch = hit ? 2 : 3.4;
   ch.parts.torso.velocity.x += f.x * lurch; ch.parts.torso.velocity.z += f.z * lurch;
-  ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? (hit ? 0.8 : 1.05) - 0.35 * (GAME.skillEff ?? GAME.skill) : (hit ? 0.3 : 0.7));
+  charSquash(ch, -0.08); ch.pushAnim = 0.25; ch.pushCd = ch.isNpc ? 1.0 : (ch.isBot ? (hit ? 0.8 : 1.05) - 0.35 * (GAME.skillEff ?? GAME.skill) : (hit ? 0.3 : 0.7));
   if (hit && ch.isBot) { const bp = rosterOf(ch); if (bp) bp.pressT = 1.6; }
   if (!hit && !ch.isNpc && ch.charge > 0.6 && !(ch.isMe && PROF.matches < 5 && !NET.role)) { ch.stun = Math.max(ch.stun, 0.45); say(ch, pick(['Whoa, missed!', 'Miss!', 'Where did he go?!']), 1); }
   if (bag) { MOVES_N.bag = (MOVES_N.bag || 0) + 1; ch.parts.torso.angularVelocity.y += 16; shockwave(tp.x, tp.y - 0.05, tp.z, 1.9, 0xffd23f); if (hit) say(ch, pick(['BAG SWING!', 'Out of my way!', 'Mind the bag!']), 1.2); if (hit >= 1) triedIt(ch, 'bag'); }
@@ -5976,8 +5986,20 @@ function updateHUD(dt) {
 }
 
 // ================= visual sync =================
+let LOOK_AT = null; // your character: riders close to you turn their heads to watch you
+const qLook = new THREE.Quaternion(), Y_UP = new THREE.Vector3(0, 1, 0);
 function syncChar(ch, dt) {
   for (const k in ch.parts) { const b = ch.parts[k], m = ch.meshes[k]; m.position.copy(b.position); m.quaternion.copy(b.quaternion); }
+  if (ch.flashT > 0) { ch.flashT -= dt; if (ch.flashT <= 0) { ch.flashT = 0; for (const m of ch.ols) m.material = outlineMat; } }
+  if (ch.sqT > 0) { ch.sqT = Math.max(0, ch.sqT - dt); const a = ch.sqA * ch.sqT / 0.18, tm = ch.meshes.torso; tm.scale.set(1 + a * 0.6, 1 - a, 1 + a * 0.6); }
+  // heads turn toward you when you come close (just the drawn head; the body doesn't move)
+  if (LOOK_AT && ch !== LOOK_AT && !ch.out && !(ch.stun > 0.25)) {
+    const lp = LOOK_AT.parts.torso.position, hp = ch.parts.head.position, dx = lp.x - hp.x, dz = lp.z - hp.z, d = Math.hypot(dx, dz);
+    let want = 0;
+    if (d > 0.4 && d < 3) { const f = facing(ch); want = clamp(Math.atan2((dx * f.z - dz * f.x) / d, (dx * f.x + dz * f.z) / d), -0.9, 0.9) * Math.min(1, (3 - d) * 1.5); }
+    ch.lookA = lerpTo(ch.lookA || 0, want, dt * 6);
+    if (Math.abs(ch.lookA) > 0.01) { const hm = ch.meshes.head; qLook.setFromAxisAngle(Y_UP, ch.lookA); hm.quaternion.premultiply(qLook); }
+  }
   const knocked = ch.out || ch.stun > 0.25;
   for (const x of ch.xs) x.visible = knocked; for (const e of ch.eyes) e.visible = !knocked;
   const tp = ch.parts.torso.position;
@@ -5987,7 +6009,12 @@ function syncChar(ch, dt) {
   else if (ch.outT > 0 || (Math.abs(tp.z) > HW - 0.3 && DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF + 0.2)) || (!ch.grounded && ch.parts.torso.velocity.y < -3)) face = 'scared';
   else if (T_now - ch.smugT < 1.4) face = 'smug';
   else if (ch.charging || (T_now - ch.lastHitT < 1.6 && ch.lastHitBy)) face = 'angry';
-  if (face !== ch.face) applyFace(ch, face);
+  if (face !== ch.face) { applyFace(ch, face); ch.blink = 0; }
+  if (face !== 'ko') {
+    ch.blinkT = (ch.blinkT ?? rnd(0.5, 4)) - dt;
+    if (ch.blinkT < 0.11 && !ch.blink) { ch.blink = 1; for (const e of ch.eyes) e.scale.y *= 0.12; }
+    if (ch.blinkT <= 0) { ch.blinkT = rnd(2.2, 5.5); ch.blink = 0; applyFace(ch, ch.face); }
+  }
   const ms = ch.mouthShape, talk = ch.bubble && face !== 'ko' ? 0.5 + Math.abs(Math.sin(T_now * 18)) * 0.6 : 0;
   ch.mouth.scale.set(ms[0], Math.max(ms[1], talk), ms[2]);
   if (ch.flap) { const wind = (TR.speed > 0.2 && Math.abs(tp.z) > HW - 0.6 ? 0.7 : 0) + Math.min(0.5, Math.hypot(ch.parts.torso.velocity.x, ch.parts.torso.velocity.z) * 0.12); ch.flap.rotation.x = 0.25 + wind + Math.sin(T_now * (7 + wind * 8) + ch.phase) * (0.12 + wind * 0.25); }
@@ -6942,6 +6969,7 @@ function frame(now) {
   if (NET.role === 'host' && GAME.state === 'play' && NET.peers.size) { NET.sendT -= dt; if (NET.sendT <= 0) { NET.sendT = 0.05; hostSnapshot(); } } else { NET.ev = []; NET.evTo = {}; }
   updateParticles(vdt); updateWaves(vdt);
   if (GAME.demoWait > 0 && GAME.state !== 'play' && !GAME.preview) { GAME.demoWait -= dt; if (GAME.demoWait <= 0) { GAME.demoWait = 0; startDemo(); } }
+  LOOK_AT = CHARS.find(c => c.isMe && !c.out) || null;
   for (const ch of CHARS) syncChar(ch, dt);
   syncWorld(dt); roundVisual(dt);
   updateCamera(dt);
