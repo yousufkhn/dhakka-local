@@ -962,6 +962,7 @@ body:has(#rlvl.go:not(.hidden)) .lab{opacity:0;transition:opacity .2s}
 .hm-top{display:flex;align-items:flex-start;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .hm-logo{font-family:Bangers,"Baloo 2",sans-serif;font-size:clamp(30px,7vh,52px);line-height:.85;letter-spacing:2px;color:#ffd23f;text-shadow:3px 3px 0 #e8456b,5px 5px 0 #1d1b52;transform:rotate(-3deg)}
 .hm-rank{white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;background:#1d1b52d0;border:2px solid #ffffff38;border-radius:14px;padding:6px 12px;margin-top:4px}
+.hm-daily{display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap;margin-top:4px!important;padding:6px 12px;border-radius:14px;border:2px solid #ffd23f;background:linear-gradient(135deg,#ff7a3c,#e8456b);color:#fff;font:900 13px 'Baloo 2',sans-serif;box-shadow:0 4px 0 #1d1b52;cursor:pointer}.hm-daily b{font-size:14px;letter-spacing:1px}.hm-daily span{font-size:12px;opacity:.95}.hm-daily.done{background:#1d1b52d0;border-color:#ffffff38;box-shadow:none;cursor:default}.hm-daily.hidden{display:none}@media (max-width:520px){.hm-daily{padding:4px 8px}.hm-daily b{font-size:12px}}
 .hm-rank b{font-size:15px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#fff}.hm-rank span{font-size:13px;font-weight:800;color:#ffd23f}
 .hm-icons{margin-left:auto;display:flex;gap:8px}@media (max-width:520px){.hm-logo{font-size:30px}.hm-top{gap:8px}.hm-rank{padding:4px 8px;font-size:12px}#rhome .hm-icons button{width:36px;height:36px;font-size:16px}.hm-icons{gap:6px}}
 #rhome .hm-icons button{width:44px;height:44px;flex:none;border-radius:50%;font-size:19px;padding:0;background:#1d1b52d0;border:2px solid #ffffff50;box-shadow:none;color:#fff}
@@ -1058,7 +1059,7 @@ body:has(#rlvl.go:not(.hidden)) .lab{opacity:0;transition:opacity .2s}
 <div id="rroute" class="hidden"><div class="rr-goal" id="rrGoal"><span id="rrGoalI">👊</span><b id="rrGoalN">0/3</b></div><div class="rr-line" id="rrLine"><div class="rr-fill" id="rrFill"></div><div class="rr-star" id="rrStar">★</div><div class="rr-train" id="rrTrain">🚆</div></div><div class="rr-to" id="rrTo"></div></div>
 <div id="rlvl" class="hidden"><small id="rlN">LEVEL 1</small><b id="rlTo"></b><div class="rl-row"><span id="rlGoal"></span><span id="rlTw"></span></div></div>
 <div id="rhome" class="hidden">
-<div class="hm-top"><div class="hm-logo">DHAKKA<br>LOCAL</div><div class="hm-rank"><b id="hmRank"></b><span id="hmStars"></span></div><div class="hm-icons"><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div></div>
+<div class="hm-top"><div class="hm-logo">DHAKKA<br>LOCAL</div><div class="hm-rank"><b id="hmRank"></b><span id="hmStars"></span></div><button id="hmDaily" class="hm-daily hidden"><b>📅 DAILY RIDE</b><span id="hmDailyS"></span></button><div class="hm-icons"><button id="rhSnd" aria-label="Sound">🔊</button><button id="rhFS" aria-label="Fullscreen">⛶</button></div></div>
 <div class="hm-tip hidden" id="hmTip"></div><div class="hm-map"><div class="hm-track" id="hmTrack"></div></div>
 <div class="hm-bot"><div class="camsel" role="radiogroup" aria-label="Camera"><button data-cam="chase" role="radio"><i>🏃</i>Behind you</button><button data-cam="action" role="radio"><i>🎥</i>Action cam</button></div><button id="rhRide"><small id="hmLv">LEVEL 1</small><b id="hmTo">MARINE LINES</b><i>▶</i></button></div>
 </div>
@@ -3843,7 +3844,8 @@ function ambInit() { if (AU.rumble) return; AU.rumble = ambLoop(380, 0.9, 'lowpa
 function ambLevels(dt) {
   if (!AU.rumble) return; AU.ambT = (AU.ambT || 0) - dt; if (AU.ambT > 0) return; AU.ambT = 0.2;
   const t = AU.ctx.currentTime, on = GAME.state === 'play' || GAME.preview;
-  const crowd = GAME.npcs.filter(n => !n.dead).length + (TR.phase === 'stop' ? 3 : 0);
+  // Rush levels: the murmur follows how packed the coach is
+  const crowd = (GAME.rush ? Math.round((RUN.crowd || 0) * 7) : GAME.npcs.filter(n => !n.dead).length) + (TR.phase === 'stop' ? 3 : 0);
   const lv = (node, v, k) => { const p = node.gain; if (Math.abs((node.lv ?? -1) - v) < 0.004) return; node.lv = v; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
   lv(AU.rumble, on ? 0.04 + TR.speed * 0.16 : 0.03, 0.3);
   lv(AU.murmur, on ? Math.min(0.08, 0.015 + crowd * 0.01) * (0.75 + 0.25 * Math.sin(t * 1.7)) : 0.01, 0.4);
@@ -6275,15 +6277,48 @@ const LEVELS = [
   {to: 'Mahalaxmi', goal: 6, run: 48, sk: 0.36, start: ['c', 'c', 'u', 'c'], kinds: ['c'], tr: 7, fans: 8, tw: '🏏', tod: 2},
   {to: 'Lower Parel', goal: 6, run: 48, sk: 0.4, start: ['c', 'k', 'c', 'u', 'c'], kinds: ['c', 'k', 'u'], tr: 6, curves: true, tw: '🔀', tod: 2},
   {to: 'Prabhadevi', goal: 7, run: 52, sk: 0.45, start: ['c', 'k', 'u', 'c', 'h', 'c'], kinds: ['c', 'k', 'u', 'c'], tr: 4.5, curves: true, gust: true, tw: '🔥', tod: 'rush'},
-  {to: 'Dadar', goal: 3, run: 80, sk: 0.5, start: ['B', 'c', 'c'], kinds: ['c'], tr: 11, boss: true, tw: '👑', tod: 4}
+  {to: 'Dadar', goal: 3, run: 80, sk: 0.5, start: ['B', 'c', 'c'], kinds: ['c'], tr: 11, boss: true, tw: '👑', tod: 4},
+  // past Dadar: the line keeps going all the way to Virar, harder crowds, a second Dada at Andheri, the last one at Virar
+  {to: 'Matunga Road', goal: 6, run: 48, sk: 0.46, start: ['c', 'u', 'c', 'c', 'k'], kinds: ['c', 'u', 'k'], tr: 5, tw: '💼', tod: 1},
+  {to: 'Mahim', goal: 6, run: 48, sk: 0.5, start: ['c', 'h', 'c', 'c', 'u'], kinds: ['c', 'h', 'c'], tr: 5, gust: true, tw: '🌊', tod: 2},
+  {to: 'Bandra', goal: 7, run: 50, sk: 0.52, start: ['c', 'k', 'u', 'c', 'c'], kinds: ['c', 'k', 'u'], tr: 4.5, curves: true, tw: '🔀', tod: 'rush'},
+  {to: 'Andheri', goal: 3, run: 80, sk: 0.55, start: ['B', 'b', 'c', 'c'], kinds: ['c', 'b'], tr: 10, boss: true, tw: '👑', tod: 3},
+  {to: 'Goregaon', goal: 7, run: 52, sk: 0.58, start: ['c', 'k', 'c', 'k', 'c', 'u'], kinds: ['c', 'k'], tr: 4.5, gust: true, tw: '🎒', tod: 0},
+  {to: 'Borivali', goal: 8, run: 54, sk: 0.62, start: ['c', 'u', 'k', 'c', 'c', 'h'], kinds: ['c', 'u', 'k'], tr: 4, curves: true, gust: true, tw: '🔥', tod: 1},
+  {to: 'Vasai Road', goal: 8, run: 56, sk: 0.66, start: ['c', 'c', 'u', 'c', 'k', 'c', 'c'], kinds: ['c', 'c', 'u', 'k'], tr: 3.5, tw: '👥', tod: 2},
+  {to: 'Virar', goal: 3, run: 84, sk: 0.7, start: ['B', 'b', 'b', 'c', 'c'], kinds: ['c', 'b'], tr: 9, boss: true, tw: '👑', tod: 4}
 ];
 LEVELS.forEach((L, i) => { L.from = i ? LEVELS[i - 1].to : 'Churchgate'; L.n = L.to; L.trickle = L.tr; L.i = i; });
-const SOON = ['Matunga Road', 'Mahim', 'Bandra', 'Andheri', 'Borivali', 'Virar'];
-const RRANKS = [[0, 'Newbie'], [3, 'Daily Commuter'], [7, 'Season Pass'], [12, 'Fast Local'], [17, 'First Class'], [22, 'Dadar Don']];
+const SOON = [];
+const RRANKS = [[0, 'Newbie'], [3, 'Daily Commuter'], [7, 'Season Pass'], [12, 'Fast Local'], [17, 'First Class'], [22, 'Dadar Don'], [30, 'Bandra Baadshah'], [38, 'Borivali Boss'], [45, 'Virar King']];
 const FAST_AT = 0.6;
 function rankOf(st) { let r = 0; for (let i = 0; i < RRANKS.length; i++) if (st >= RRANKS[i][0]) r = i; return r; }
 function RL() { if (!PROF.rl) PROF.rl = {st: []}; return PROF.rl; }
-function starsTotal() { return RL().st.reduce((a, b) => a + (b || 0), 0); }
+function starsTotal() { return RL().st.reduce((a, b) => a + (b || 0), 0) + (RL().bonus || 0); }
+// STAR LOOKS: stars unlock things to wear (looks only, never power). The newest one goes on straight away.
+const STAR_LOOKS = [[3, 'head', 'cap', 'Red cap'], [6, 'face', 'shades', 'Sunglasses'], [10, 'outfit', 'kurta', 'Kurta'], [14, 'head', 'phones', 'Headphones'], [18, 'extra', 'garland', 'Flower garland'],
+  [22, 'outfit', 'dabbawala', 'Dabbawala whites'], [27, 'head', 'umbrella', 'Umbrella hat'], [32, 'feet', 'kolhapuri', 'Kolhapuri'], [38, 'outfit', 'sherwani', 'Wedding sherwani'], [44, 'head', 'crown', 'Paper crown']];
+function starLooksSync() { const n = STAR_LOOKS.filter(x => starsTotal() >= x[0]).length, k = RL().lk || 0; if (n <= k) return null; for (const x of STAR_LOOKS.slice(k, n)) PROF.look[x[1]] = x[2]; RL().lk = n; return STAR_LOOKS[n - 1]; }
+// DAILY RIDE: one special ride a day (an unlocked station, a twist, one more to push out). Clearing it keeps your streak and gives a bonus star.
+function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function dailyInfo() {
+  const D = RL().daily || (RL().daily = {}), now = new Date(), today = dayKey(now), yest = dayKey(new Date(now.getTime() - 864e5));
+  const streak = D.last === today || D.last === yest ? (D.streak || 0) : 0;
+  return {today, done: D.last === today, streak};
+}
+function dailyLevel() {
+  const k = dailyInfo().today; let h = 7; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const top = Math.min(nextLevel(), LEVELS.length - 1), pool = []; for (let i = 0; i <= top; i++) if (!LEVELS[i].boss && lvUnlocked(i)) pool.push(i);
+  const i = pool[h % pool.length] ?? 0, B = LEVELS[i], tw = (h >>> 4) % 3;
+  const L = Object.assign({}, B, {daily: true, goal: B.goal + 1, tw: ['🌊', '🔀', '👥'][tw]});
+  if (tw === 0) L.gust = true; else if (tw === 1) L.curves = true; else L.tr = Math.max(3, B.tr * 0.6);
+  return {i, L};
+}
+function dailyWin() {
+  const D = RL().daily || (RL().daily = {}), info = dailyInfo();
+  if (info.done) return info.streak;
+  D.streak = info.streak + 1; D.last = info.today; RL().bonus = (RL().bonus || 0) + 1; return D.streak;
+}
 function lvUnlocked(i) { return i === 0 || (RL().st[i - 1] || 0) > 0; }
 function nextLevel() { const st = RL().st; for (let i = 0; i < LEVELS.length; i++) if (!st[i]) return i; return LEVELS.length - 1; }
 // sky colours per time of day (the dome behind everything): top, upper, horizon, below
@@ -6328,9 +6363,9 @@ function rChase() { return !!GAME.rush && CAMV.mode === 'chase' && newLook() && 
 function rNeed(lv) { return 2 + Math.floor((lv - 1) / 2); }
 function rInside(ch) { const p = ch.parts.torso.position; return Math.abs(p.z) < HW + 0.2 && Math.abs(p.x) < HL && p.y > -0.3; }
 
-function startRush(li) {
+function startRush(li, Lov) {
   li = li ?? nextLevel(); if (!lvUnlocked(li)) li = nextLevel();
-  const L = LEVELS[li];
+  const L = Lov || LEVELS[li];
   audioInit(); netLeave(); tutCleanup(); rideCleanup();
   document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'));
   $('lmap').classList.add('hidden'); $('menu').classList.add('hidden'); $('rend').classList.add('hidden'); $('rpick').classList.add('hidden'); $('rfb').classList.add('hidden');
@@ -6342,10 +6377,10 @@ function startRush(li) {
   GAME.roster = [newPlayer({id: 'me', name: nm, isMe: true, isBot: false, look: cleanLook(PROF.look)}, 0)];
   GAME.state = 'play'; GAME.round = 0; GAME.demoWait = 0;
   PROF.rush = PROF.rush || {runs: 0, best: 0, clears: 0}; RL();
-  const first = li === 0 && !RL().st[0];
+  const first = li === 0 && !RL().st[0] && !Lov;
   Object.assign(RUN, {on: true, li, L, si: li, t: 0, hp: 100, hpMax: 100, lv: 1, xp: 0, outs: 0, myOuts: 0, combo: 0, comboT: 0, best: 0, coins: 0, ab: {}, kit: {}, picks: 0, pend: 0, rerolls: 0,
     fb: null, outT: 0, shield: first ? 999 : 0, first, seq: 0, cd: {}, lures: [], tiffs: [], later: [], boss: null, bossDown: false, over: false, overT: 0, won: false, shown: false,
-    trickleT: L.tr, phase: 'run', boarded: false, safeT: 0, crushT: 0, hint: 0, evDone: false, footboards: 0, fbFall: null, picking: false, done: false, fast: false, arrived: false, why: ''});
+    daily: !!Lov, trickleT: L.tr, phase: 'run', boarded: false, safeT: 0, crushT: 0, hint: 0, evDone: false, footboards: 0, fbFall: null, picking: false, done: false, fast: false, arrived: false, why: ''});
   $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
   document.body.classList.add('rush'); document.body.classList.toggle('lv1', li === 0);
   rotDismissed = true; checkRotate();
@@ -6371,7 +6406,7 @@ function startRush(li) {
 }
 // the level card: which level, where to, and the goal, then it gets out of the way
 function levelCard(L) {
-  const el = $('rlvl'); setT($('rlN'), 'LEVEL ' + (L.i + 1)); setT($('rlTo'), L.to.toUpperCase()); setT($('rlGoal'), L.boss ? '👑 × 3' : '👊 × ' + L.goal); setT($('rlTw'), L.tw);
+  const el = $('rlvl'); setT($('rlN'), L.daily ? '📅 DAILY RIDE' : 'LEVEL ' + (L.i + 1)); setT($('rlTo'), L.to.toUpperCase()); setT($('rlGoal'), L.boss ? '👑 × 3' : '👊 × ' + L.goal); setT($('rlTw'), L.tw);
   el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(RUN.cardT); RUN.cardT = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 function goalMet() { return RUN.L.boss ? RUN.bossDown : RUN.myOuts >= RUN.L.goal; }
@@ -6832,7 +6867,7 @@ function rushBossTick(p, dt) {
     p.alive = false; o.out = true; o.outAt = T_now; RUN.boss = null;
     RUN.bossDown = true; GAME.slow = 1.5; camFocus(tp.x, Math.sign(tp.z) * (HW + 0.6), 1.8);
     sfx('win');
-    if (me) { const mh = me.parts.head.position; confetti(mh.x, mh.y + 0.6, mh.z, 50); me.smugT = T_now + 5; say(me, pick(['Dadar is MINE! 👑', 'Next stop: Bandra! 😎']), 3); }
+    if (me) { const mh = me.parts.head.position; confetti(mh.x, mh.y + 0.6, mh.z, 50); me.smugT = T_now + 5; say(me, pick([RUN.L.to + ' is MINE! 👑', 'Who\'s next? 😎']), 3); }
     try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
     return;
   }
@@ -6850,9 +6885,10 @@ function levelWin() {
   if (RUN.over) return;
   RUN.over = true; RUN.won = true; RUN.overT = 0;
   const li = RUN.li, st = RL().st, before = starsTotal(), stars = 1 + (RUN.fast ? 1 : 0) + (RUN.footboards === 0 ? 1 : 0);
-  const prev = st[li] || 0; st[li] = Math.max(prev, stars);
-  const after = starsTotal(); PROF.rush.runs++; PROF.rush.clears++; PROF.rush.best = Math.max(PROF.rush.best || 0, li + 1); PROF.matches++; saveProf(true);
-  RUN.res = {stars, prev, before, after, unlocked: !prev && li + 1 < LEVELS.length};
+  const prev = RUN.daily ? 3 : st[li] || 0; let streak = 0;
+  if (RUN.daily) streak = dailyWin(); else st[li] = Math.max(prev, stars);
+  const after = starsTotal(), look = starLooksSync(); PROF.rush.runs++; PROF.rush.clears++; if (!RUN.daily) PROF.rush.best = Math.max(PROF.rush.best || 0, li + 1); PROF.matches++; saveProf(true);
+  RUN.res = {stars, prev, before, after, unlocked: !RUN.daily && !prev && li + 1 < LEVELS.length, look, streak};
   const me = rMe(); if (me) { me.smugT = T_now + 5; }
   sfx('win'); try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.happytime(); } catch (e) {}
 }
@@ -6862,8 +6898,9 @@ function showResult() {
   const won = RUN.won, L = RUN.L, li = RUN.li, el = $('rend'), stars = $('reStars').children, why = $('reWhy').children;
   try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
   el.classList.remove('hidden', 'won', 'lost'); el.classList.add(won ? 'won' : 'lost'); document.body.classList.add('res');
-  setT($('reAt'), won ? L.to.toUpperCase() : ''); setT($('reT'), won ? (L.boss ? 'DADAR IS YOURS!' : 'LEVEL ' + (li + 1) + ' CLEAR') : RUN.why === 'fell' ? 'YOU FELL OFF!' : 'MISSED IT!');
+  setT($('reAt'), won ? L.to.toUpperCase() : ''); setT($('reT'), won ? (RUN.daily ? 'DAILY RIDE 🔥 ' + RUN.res.streak : L.boss ? L.to.toUpperCase() + ' IS YOURS!' : 'LEVEL ' + (li + 1) + ' CLEAR') : RUN.why === 'fell' ? 'YOU FELL OFF!' : 'MISSED IT!');
   for (const s of stars) s.classList.remove('on', 'pop'); for (const w of why) w.classList.remove('on');
+  $('reStars').classList.toggle('hidden', !!RUN.daily); $('reWhy').classList.toggle('hidden', !!RUN.daily);
   const n = won ? RUN.res.stars : 0, got = [won, won && RUN.fast, won && RUN.footboards === 0];
   got.forEach((g, i) => { if (!g) return; setTimeout(() => { stars[i].classList.add('on', 'pop'); why[i].classList.add('on'); if (AU.ctx) { const f = 784 * Math.pow(1.26, i); tone('triangle', f, 0, 0.35, 0.28, 0, {wet: 0.4}); tone('sine', f * 2, 0, 0.25, 0.08, 0.05, {wet: 0.5}); } buzz(20); }, 350 + i * 380); });
   // rank
@@ -6872,17 +6909,18 @@ function showResult() {
   setT($('reRankN'), RRANKS[rk][1].toUpperCase()); setT($('reRankS'), nx ? '★ ' + R1 + ' / ' + nx[0] : '★ ' + R1);
   const b = $('reRankBar'); b.style.transition = 'none'; b.style.width = (rankOf(R0) === rk ? bar(R0) : 0) * 100 + '%'; void b.offsetWidth; b.style.transition = ''; setTimeout(() => { b.style.width = bar(R1) * 100 + '%'; }, 450 + n * 380);
   if (won && rankOf(R0) < rk) setTimeout(() => { $('reRank').classList.add('up'); sfx('levelup'); confetti(0, 2, 0, 30); }, 600 + n * 380); else $('reRank').classList.remove('up');
-  const nl = LEVELS[li + 1];
+  const nl = RUN.daily ? null : LEVELS[li + 1];
   const nxEl = $('reNext'); nxEl.textContent = '';
-  if (won) { const lab = document.createElement('small'); lab.textContent = nl ? 'NEXT' : 'COMING SOON'; const v = document.createElement('b'); v.textContent = nl ? nl.tw + ' ' + nl.to : '🚧 Matunga Road → Virar'; nxEl.append(lab, v); }
+  if (won) { const lab = document.createElement('small'); lab.textContent = nl ? 'NEXT' : RUN.daily ? 'BONUS' : 'THE END OF THE LINE'; const v = document.createElement('b'); v.textContent = nl ? nl.tw + ' ' + nl.to : RUN.daily ? '★ +1 · come back tomorrow' : '👑 Virar King'; nxEl.append(lab, v); }
   $('reAgain').textContent = won ? (nl ? 'NEXT ▶' : 'HOME') : 'RETRY ↻';
   $('reRetry').classList.toggle('hidden', !won);
-  const tip = $('reTip'), showTip = won && !PROF.tipRes; tip.classList.toggle('hidden', !showTip);
+  const tip = $('reTip'), showTip = won && !PROF.tipRes && !RUN.daily; tip.classList.toggle('hidden', !showTip);
   if (showTip) { PROF.tipRes = true; saveProf(); setT(tip, '★ Get all 3 stars on every station to rank up!'); }
+  if (won && RUN.res.look) { tip.classList.remove('hidden'); setT(tip, '🎁 New look: ' + RUN.res.look[3] + '!'); }
 }
 function rushGo(fn) { $('rend').classList.add('hidden'); document.body.classList.remove('res'); doorWipe(() => { rushCleanup(); fn(); }); }
-$('reAgain').onclick = () => { audioInit(); const li = RUN.li, won = RUN.won; if (!won) rushGo(() => startRush(li)); else if (LEVELS[li + 1]) rushGo(() => startRush(li + 1)); else rushGo(() => openRushHome()); };
-$('reRetry').onclick = () => { const li = RUN.li; rushGo(() => startRush(li)); };
+$('reAgain').onclick = () => { audioInit(); const li = RUN.li, won = RUN.won; if (RUN.daily) { const d = dailyLevel(); if (won) rushGo(() => openRushHome()); else rushGo(() => startRush(d.i, d.L)); return; } if (!won) rushGo(() => startRush(li)); else if (LEVELS[li + 1]) rushGo(() => startRush(li + 1)); else rushGo(() => openRushHome()); };
+$('reRetry').onclick = () => { const li = RUN.li; if (RUN.daily) { const d = dailyLevel(); rushGo(() => startRush(d.i, d.L)); return; } rushGo(() => startRush(li)); };
 $('reMenu').onclick = () => rushGo(() => openRushHome());
 addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !$('rend').classList.contains('hidden')) { e.preventDefault(); $('reAgain').click(); } });
 // ---- home: the Rush Hour Run title screen (the old map and menus stay out of this build; ?map brings them back) ----
@@ -6894,6 +6932,7 @@ function openRushHome() {
   if (typeof hideLinePanels === 'function') hideLinePanels();
   for (const i of ['hud', 'controls', 'topbtns']) $(i).classList.add('hidden');
   GAME.state = 'menu';
+  if (starLooksSync()) { saveProf(); if (GAME.preview) previewChar(); } // players who earned stars before looks existed get them now
   const st = RL().st, tot = starsTotal(), rk = rankOf(tot), nx = RRANKS[rk + 1];
   if (RL().sel == null || !lvUnlocked(RL().sel)) RL().sel = nextLevel();
   setT($('hmRank'), RRANKS[rk][1]); setT($('hmStars'), '★ ' + tot + (nx ? ' / ' + nx[0] : ''));
@@ -6907,8 +6946,9 @@ function openRushHome() {
   hmSel();
   $('rhSnd').textContent = AU.muted ? '🔇' : '🔊';
   LIGHT.tod = TOD_RUSH; applyLight(Infinity); skyPaint('rush');
+  { const D = dailyInfo(), b = $('hmDaily'); b.classList.toggle('hidden', starsTotal() < 1); b.classList.toggle('done', D.done); setT($('hmDailyS'), (D.done ? '✓ Done today' : 'Play ▶') + (D.streak ? ' · 🔥 ' + D.streak : '')); }
   $('rhome').classList.remove('hidden'); document.body.classList.add('home'); requestAnimationFrame(() => hmSel(true));
-  { const t = $('hmTip'), on = !PROF.tipHome && starsTotal() > 0; t.classList.toggle('hidden', !on); if (on) setT(t, '🚆 Ride station by station to Dadar 👑'); }
+  { const t = $('hmTip'), on = !PROF.tipHome && starsTotal() > 0; t.classList.toggle('hidden', !on); if (on) setT(t, '🚆 Ride station by station to Virar 👑'); }
   if (!GAME.preview) enterPreview();
   PREV.frame = 'menu';
   try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
@@ -6919,6 +6959,7 @@ function hmSel(snap) {
   setT($('hmLv'), 'LEVEL ' + (sel + 1) + '  ·  ' + (L.boss ? '👑 × 3' : '👊 × ' + L.goal)); setT($('hmTo'), L.to.toUpperCase());
   const n = document.querySelector('.hm-n.sel'); if (n) { const t = $('hmTrack').parentElement; t.scrollTo({left: n.offsetLeft - t.clientWidth / 2 + n.clientWidth / 2, behavior: snap ? 'instant' : 'smooth'}); }
 }
+$('hmDaily').onclick = () => { if (dailyInfo().done) { sfx('clang'); return; } audioInit(); const d = dailyLevel(); doorWipe(() => { $('rhome').classList.add('hidden'); startRush(d.i, d.L); try { window.focus(); } catch (_) {} }); };
 $('rhRide').onclick = () => { audioInit(); if (!PROF.tipHome) { PROF.tipHome = true; saveProf(); } const li = RL().sel ?? nextLevel(); doorWipe(() => { $('rhome').classList.add('hidden'); startRush(li); try { window.focus(); } catch (_) {} }); };
 $('rhSnd').onclick = () => { audioInit(); $('bMute').onclick(); $('rhSnd').textContent = AU.muted ? '🔇' : '🔊'; };
 $('rhFS').onclick = () => goFull(!isFull());
