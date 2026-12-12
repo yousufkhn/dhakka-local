@@ -132,9 +132,11 @@ function trainMotion(dt) {
     if (rem > 0 && T.vx > 0 && T.vx < 3.5 && !T.brakeSnd) { T.brakeSnd = 1; sfx('brake', 0.7, T.x, ME ? ME.pos.z : 0); }
   } else if (T.mode === 'dwell') {
     T.dwellT += dt;
-    if (T.dwellT > T.dwell && T.canGo !== false) { T.mode = 'depart'; sfx('horn', 1); T.brakeSnd = 0; if (T.onDepart) T.onDepart(); }
+    if (T.dwellT > T.dwell && T.canGo !== false) { T.mode = 'depart'; sfx('horn', 1); T.brakeSnd = 0; T.departCalled = false; }
   } else if (T.mode === 'depart') {
     T.vx = Math.min(T.cruise, T.vx + T.acc * dt);
+    // you can still run and grab a door as it pulls out: whether you made it is decided once it's really moving
+    if (!T.departCalled && T.vx > 7.5) { T.departCalled = true; if (T.onDepart) T.onDepart(); }
     if (T.next != null) { T.stopX = T.next; T.next = null; T.mode = 'cruise'; }
   }
   T.x += T.vx * dt;

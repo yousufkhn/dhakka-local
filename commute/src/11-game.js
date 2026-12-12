@@ -259,7 +259,7 @@ function hudTick(dt) {
   // indicator board
   let html = '';
   const T = TRAIN;
-  if (GAME.leg === 'train' || GAME.leg === 'boarded' && T.mode !== 'dwell') {
+  if (GAME.leg === 'train' || GAME.leg === 'boarded' && T.mode !== 'dwell' && T.mode !== 'arrive' && GAME.nextStop) {
     const n = GAME.nextStop; html = `<div class="r"><span>${T.fast ? 'F' : 'S'} CSMT</span><span class="cd">${n ? n.name : ''}</span></div><div class="r dim"><span>due</span><span>${n ? clockStr(GAME.nextArr) : ''}</span></div>`;
   } else if (GAME.leg === 'csmt' || GAME.leg === 'office') {
     html = `<div class="r"><span>OFFICE</span><span class="cd">10:00</span></div>`;
@@ -307,7 +307,7 @@ function showEnd() {
   const day = DAYS[(store.get('la_days', 0)) % 6];
   $('eWho').textContent = `${day} · ${TT[GAME.ti] ? TT[GAME.ti].label : ''} ${TRAIN.fast ? 'fast' : 'slow'} from Thane`;
   const f = [['Tumbles', STATS.tumbles], ['Bowled over', STATS.bowled + STATS.dominos], ['Trains missed', STATS.missed]];
-  if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
+  if (STATS.grabbed) f.push(['Running boards', STATS.grabbed]); if (STATS.caught) f.push(['Catches', 1]); if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
   $('eFacts').innerHTML = f.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
   $('end').classList.add('on'); sfx(cls === 'late' ? 'late' : 'win'); setTimeout(() => sfx('stamp'), 400);
   const best = store.get('la_best', null); if (best == null || t < best) store.set('la_best', t);

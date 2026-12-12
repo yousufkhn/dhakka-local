@@ -129,7 +129,7 @@ function frame(now) {
   if (QS.has('auto') && GAME.phase === 'run') autoPilot(dt);
   const TSC = DBG.includes('g') ? 8 : DBG.includes('f') ? 4 : 1;
   // hit-stop: a big hit freezes the world for a blink (the camera keeps moving)
-  let sdt = dt; if (HIT.t > 0) { HIT.t -= dt; sdt = dt * 0.05; }
+  let sdt = dt; if (HIT.t > 0) { HIT.t -= dt; sdt = dt * 0.05; } else if (SLOW.t > 0) { SLOW.t -= dt; sdt = dt * 0.3; }
   acc += sdt * TSC; let n = 0;
   while (acc >= STEP && n < 3 * TSC) { step(STEP); acc -= STEP; n++; }
   if (n === 3 * TSC) acc = 0;

@@ -135,7 +135,7 @@ function poseChar(c, dt, snap) {
       } else if (c.prop === 2) {
         // chai kettle in one hand, cups in the other
         L(5, 0.27 * W, chY - 0.25, 0.08); L(7, 0.28 * W, chY - 0.5, 0.18); L(6, -0.26 * W, chY - 0.2, 0.18); L(8, -0.2, chY - 0.2, 0.36);
-      } else if (c.clap) {
+      } else if (c.clap || c.clapT > T_now) {
         const cl = Math.abs(Math.sin(c.ph * 2.2)) * 0.12;
         L(5, 0.22 * W, chY - 0.12, 0.16); L(6, -0.22 * W, chY - 0.12, 0.16); L(7, 0.02 + cl, chY + 0.05, 0.34); L(8, -0.02 - cl, chY + 0.05, 0.34);
       } else if (run > 0.45) {

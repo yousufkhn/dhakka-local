@@ -5,6 +5,16 @@ const PL = { boost: 0, jumpCd: 0, actCd: 0, airJump: false, lastHit: -9, coyote:
 const RUN_SPD = 5.3, BOOST_SPD = 6.6;
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.75, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; scene.add(ring);
+const SEATR = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 20), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
+function seatRings(c) {
+  let n = 0;
+  if (c.carrier === TRAIN && c.state === 'walk' && !c.hang) {
+    const lx = c.pos.x - TRAIN.x, fr = TRAIN.seats.filter(s => (!s.by || s.by.dead || s.by.seat !== s) && Math.abs(s.x - lx) < 5 && Math.abs(s.z - c.pos.z) < 3.5).sort((a, b) => Math.abs(a.x - lx) - Math.abs(b.x - lx));
+    for (const s of fr.slice(0, 3)) { const m = SEATR[n++]; m.visible = true; m.position.set(TRAIN.x + s.x, s.y + 0.47, s.z); m.scale.setScalar(1 + Math.sin(T_now * 8) * 0.15); }
+    if (n && T_now - (PL.seatTip || -99) > 20) { PL.seatTip = T_now; tip(TOUCH ? 'Seat free! Tap <kbd>PUSH</kbd> on it' : 'Seat free! <kbd>E</kbd> on it', 1.8); }
+  }
+  for (let i = n; i < 3; i++) SEATR[i].visible = false;
+}
 function camRight() { return { x: -Math.cos(CAM.yaw), z: Math.sin(CAM.yaw) }; }
 function playerTick(dt) {
   const c = ME; if (!c) return;
@@ -36,11 +46,19 @@ function playerTick(dt) {
   ring.position.set(c.pos.x, (c.state === 'rag' ? groundAt(c.J[6], c.J[8], c.J[7]) : c.pos.y) + 0.03, c.state === 'rag' ? c.J[8] : c.pos.z);
   if (c.state === 'rag') ring.position.x = c.J[6];
   ring.visible = !GAME.cine;
+  // little prompts for the two moves you'd never guess: grabbing a moving door, and a seat that just freed up
+  if (ctl && !c.carrier && c.state === 'walk' && trainDoorNear(c) && T_now - (PL.grabTip || -99) > 9) { PL.grabTip = T_now; tip(TOUCH ? 'Tap <kbd>PUSH</kbd> to grab the door!' : '<kbd>E</kbd> grab the door!', 1.6); }
+  seatRings(c);
   IN.actP = false; IN.jumpP = false;
 }
 function doAction(c) {
   PL.actCd = 0.3;
   if (GAME.leg === 'office' && Math.hypot(c.pos.x - SPOTS.thumb.x, c.pos.z - SPOTS.thumb.z) < 1.3) { PUNCHM.want = true; return; }
+  // the kids' cricket ball coming at you? catch it
+  const cb = HAZ.find(h => h.kind === 'cricket' && h.ball);
+  if (cb && Math.hypot(cb.ball.x - c.pos.x, cb.ball.z - c.pos.z) < 1.7 && cb.ball.y < 2.3) { catchBall(c, cb); return; }
+  // a train door going past, still slow enough? grab the pole and swing on (the real Mumbai way)
+  if (!c.carrier && trainDoorNear(c)) { grabTrain(c); return; }
   // 1) a free seat right here? sit down
   const seat = TRAIN.freeSeatNear(c);
   if (seat) { sitDown(c, seat); return; }
@@ -72,6 +90,37 @@ function doAction(c) {
   c.state = 'dive'; c.diveT = 0; const sp = Math.max(c.spdNow, 4);
   c.vel.x = fx * (sp + 3.4); c.vel.z = fz * (sp + 3.4); c.vel.y = 3.2; c.grounded = false; c.pos.y += 0.02;
   sfx('whoosh'); sfx('yell', 0.5);
+}
+function catchBall(c, h) {
+  h.ball = null; h.t = 14; if (h.mesh) h.mesh.position.y = -5;
+  c.pushT = 0.3; STATS.caught = 1; PL.boost = Math.max(PL.boost, 3);
+  hitStop(0.06); burst(c.J[21], c.J[22], c.J[23], 0.6); sfx('clap', 1); sfx('yell', 0.8, -2.5, h.z); sfx('coin', 0.7);
+  say('Caught! OUT!', 1.4);
+  for (const o of CH) if (!o.isMe && !o.dead && o.state === 'walk' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 9) { o.clapT = T_now + 1.6; o.yellT = T_now + 0.8; }
+}
+// which door of the moving train is right beside you (on the platform edge)?
+function trainDoorNear(c) {
+  const T = TRAIN; if (!T.on || Math.abs(T.vx) < 0.8 || Math.abs(T.vx) > 10 || T.mode === 'dwell') return null;
+  const s = c.pos.z > T.z ? 1 : -1;
+  if (Math.abs(c.pos.z - (T.z + s * (HW + 0.25))) > 1.5 || Math.abs(c.pos.y - PFY) > 0.4 || !LINE.platformBeside(c.pos.x, s)) return null;
+  const d = T.doorAt(c.pos.x, s, 0.9); return d ? { d, s } : null;
+}
+function grabTrain(c) {
+  const T = TRAIN, n = trainDoorNear(c); if (!n) return;
+  const { d, s } = n, dv = Math.abs(T.vx - c.vel.x);
+  c.pushT = 0.3; sfx('whoosh', 1);
+  const ok = dv < 4.5 || (dv < 7 && rnd() < 0.55);
+  if (!ok) {
+    // the pole tears out of your hand: dragged a step and spun onto the platform
+    knock(c, T.vx * 0.75, 3.5, -s * 2.5, 'grab'); say(pick(['Too fast!', 'Missed the pole!']), 1.3); STATS.grabFail = (STATS.grabFail || 0) + 1; return;
+  }
+  const px = T.x + d.x, off = c.pos.x > px ? 0.34 : -0.34;
+  c.pos.x = px + off; c.pos.z = T.z + s * (HW + 0.16); c.pos.y = CFY - 0.1;
+  c.vel.x = 0; c.vel.z = 0; c.vel.y = 0; c.grounded = true; c.carrier = T; c.air = 0;
+  c.J.set(c.T); c.getT = 0;
+  slowMo(0.55); CAM.kick = 0.8; shake(0.12); sfx('clack', 1); sfx('clap', 0.5);
+  STATS.grabbed = (STATS.grabbed || 0) + 1;
+  say(T.vx > 4 ? pick(['Running board!', 'Swung on!', 'Like a pro!']) : 'Got the pole!', 1.4);
 }
 function sitDown(c, seat) { seat.by = c; c.seat = seat; c.state = 'sit'; c.pos.x = seat.x + TRAIN.x; c.pos.z = seat.z; c.pos.y = seat.y; c.yaw = c.yawV = c.faceYaw = seat.yaw; c.vel.x = c.vel.z = 0; sfx('coin'); STATS.seat = 1; say('Seat!', 1.2); }
 function standFromSeat(c) { if (c.seat) c.seat.by = null; c.seat = null; c.state = 'walk'; c.faceYaw = null; c.pos.z *= 0.8; }
@@ -114,8 +163,10 @@ function camTick(dt) {
   // follow the way you run; in the train hold the view along the coach
   const sp = Math.hypot(c.vel.x, c.vel.z);
   if (CAM.cine) { CAM.cine(dt); return; }
-  if (c.state !== 'rag' && c.state !== 'sit' && sp > 1.2 && !c.hang) {
-    const vy = Math.atan2(c.vel.x, c.vel.z), d = angW(vy - CAM.yaw);
+  // follow where you are TRYING to go (the stick), not where bumps knock you: holding forward always runs straight
+  const wsp = c.want ? Math.hypot(c.want.x, c.want.z) : 0;
+  if (c.state !== 'rag' && c.state !== 'sit' && wsp > 1.2 && sp > 0.8 && !c.hang) {
+    const vy = Math.atan2(c.want.x, c.want.z), d = angW(vy - CAM.yaw);
     // turning hard sideways moves the camera slower, so A/D steer instead of spinning the view
     const back = Math.abs(d) > 2.4;
     if (!back) CAM.yaw += d * (1 - Math.exp(-dt * (1.6 + Math.min(sp, 5) * 0.25)));

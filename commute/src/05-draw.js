@@ -158,7 +158,8 @@ function burstTick(dt) {
     b.m.material.opacity = b.m.children[0].material.opacity = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
   }
 }
-const HIT = { t: 0 };
+const HIT = { t: 0 }, SLOW = { t: 0 };
+function slowMo(s) { SLOW.t = Math.max(SLOW.t, s); }
 function hitStop(s) { HIT.t = Math.max(HIT.t, s); }
 function flash(a = 0.35) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .18s'; f.style.opacity = 0; }
 // every knock goes through here: stars near the camera, and a freeze + kick when you are in it
