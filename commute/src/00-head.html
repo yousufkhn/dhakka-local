@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dhakka Local: Late Again</title>
+<meta name="claude:search" content="A 3D browser game: run one Mumbai morning commute from your lane in Thane to your office near CSMT before 10:00. Dodge autos and a cow, cross the footbridge, push through crowds, board a packed local train, hang off the footboard and punch in. Cartoon ragdoll physics, chase camera, runner and party game feel.">
+<meta name="theme-color" content="#f4b63f">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#f6c25a;font-family:"Trebuchet MS",system-ui,-apple-system,Segoe UI,sans-serif;color:#2a1a10;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none;z-index:5}
+/* wrist watch: the clock is the boss */
+#watch{left:14px;top:12px;display:flex;align-items:center;gap:10px}
+#watch .face{width:88px;height:88px;border-radius:50%;background:#fffaf0;border:6px solid #2a1a10;box-shadow:0 4px 0 rgba(0,0,0,.25);position:relative}
+#watch .face i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;background:#2a1a10;border-radius:3px}
+#watch .face i.h{width:5px;height:22px;margin-left:-2.5px}
+#watch .face i.m{width:3px;height:32px;margin-left:-1.5px}
+#watch .face i.s{width:2px;height:34px;margin-left:-1px;background:#e0413a}
+#watch .face b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#e0413a}
+#watch .face .lim{position:absolute;inset:-6px;border-radius:50%}
+#watch .dig{font-weight:900;font-size:30px;line-height:1;color:#fff;text-shadow:0 3px 0 #2a1a10,0 0 2px #2a1a10;letter-spacing:1px}
+#watch .dig small{display:block;font-size:13px;letter-spacing:0;margin-top:4px;opacity:.95}
+#watch.late .dig{color:#ffd0c8}
+/* the train strip: like the orange-on-black indicator boards */
+#board{right:14px;top:14px;background:#141414;border-radius:8px;padding:7px 12px;font-family:"Courier New",monospace;font-weight:700;color:#ff9d2e;font-size:17px;line-height:1.25;box-shadow:0 4px 0 rgba(0,0,0,.3);min-width:190px;text-align:left}
+#board .r{display:flex;justify-content:space-between;gap:14px}
+#board .r.dim{color:#a8621c;font-size:14px}
+#board .cd{color:#fff3a8}
+#board.flip{animation:flip .35s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+/* one short line, only when it matters */
+#say{left:50%;top:22%;transform:translateX(-50%);font-weight:900;font-size:28px;color:#fff;text-shadow:0 3px 0 #2a1a10,0 0 3px #2a1a10;white-space:nowrap;opacity:0;transition:opacity .25s}
+#say.on{opacity:1}
+#tip{left:50%;bottom:26px;transform:translateX(-50%);background:rgba(20,14,8,.55);color:#fff;padding:6px 14px;border-radius:20px;font-size:15px;font-weight:700;opacity:0;transition:opacity .3s;white-space:nowrap}
+#tip.on{opacity:1}
+#tip kbd{background:#fff;color:#2a1a10;border-radius:5px;padding:0 6px;margin:0 2px;font-family:inherit}
+#grip{left:50%;top:60%;width:120px;height:10px;margin-left:-60px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden;opacity:0;transition:opacity .2s}
+#grip.on{opacity:1}
+#grip i{display:block;height:100%;width:100%;background:#7ee07a;border-radius:6px}
+#arrow{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .3s}
+#arrow.on{opacity:.9}
+#arrow i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);filter:drop-shadow(0 2px 0 #2a1a10)}
+#stopname{left:50%;top:12px;transform:translateX(-50%);background:#ffd23f;border:3px solid #2a1a10;border-radius:6px;padding:3px 16px;font-weight:900;font-size:22px;letter-spacing:2px;opacity:0;transition:opacity .4s}
+#stopname.on{opacity:1}
+/* touch controls */
+#pad{position:fixed;inset:0;z-index:6;display:none}
+body.touch #pad{display:block}
+#stick{position:absolute;left:0;top:0;width:50%;height:100%}
+#knob{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(0,0,0,.12);display:none;pointer-events:none}
+#knob i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.8)}
+.tb{position:absolute;border-radius:50%;border:4px solid #2a1a10;background:#fff8e6;font-weight:900;color:#2a1a10;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.3);font-size:15px;line-height:1.05}
+.tb.dn{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+#bAct{right:22px;bottom:34px;width:96px;height:96px;background:#ffd23f;font-size:17px}
+#bJump{right:132px;bottom:22px;width:72px;height:72px}
+/* start and end */
+.card{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#start{background:linear-gradient(rgba(246,194,90,.1),rgba(246,194,90,.55))}
+#start h1{margin:0;font-size:clamp(40px,8vw,78px);font-weight:900;color:#fff;text-shadow:0 6px 0 #2a1a10,0 0 4px #2a1a10;letter-spacing:1px;text-align:center;line-height:.95}
+#start h1 small{display:block;font-size:.42em;color:#ffe27a;margin-top:8px}
+.go{pointer-events:auto;font:inherit;font-weight:900;font-size:30px;padding:14px 46px;border-radius:40px;border:5px solid #2a1a10;background:#ffd23f;color:#2a1a10;box-shadow:0 7px 0 #2a1a10;cursor:pointer}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #2a1a10}
+#start .keys{color:#2a1a10;font-weight:700;font-size:15px;background:rgba(255,255,255,.7);padding:6px 14px;border-radius:16px}
+#end{background:rgba(42,26,16,.45);display:none}
+#end.on{display:flex}
+.att{background:#fffdf3;border:5px solid #2a1a10;border-radius:14px;padding:18px 26px 20px;min-width:300px;max-width:92vw;box-shadow:0 8px 0 rgba(0,0,0,.35);transform:rotate(-1.5deg)}
+.att h2{margin:0 0 2px;font-size:15px;letter-spacing:3px;color:#8a6a50}
+.att .who{font-size:13px;color:#8a6a50;margin-bottom:10px}
+.att .t{font-size:50px;font-weight:900;line-height:1}
+.att .stamp{display:inline-block;margin-top:8px;border:4px solid currentColor;border-radius:8px;padding:2px 12px;font-weight:900;font-size:24px;transform:rotate(-6deg);letter-spacing:2px}
+.att .stamp.ok{color:#2f9a43}.att .stamp.late{color:#d23b2f}.att .stamp.early{color:#2a7bd6}
+.att .boss{margin-top:12px;font-size:17px;font-weight:700;font-style:italic}
+.att .facts{display:flex;gap:16px;margin-top:12px;font-size:14px;color:#5a4030;flex-wrap:wrap}
+.att .facts b{display:block;font-size:22px;color:#2a1a10}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
+#mute{right:14px;bottom:14px;pointer-events:auto;width:42px;height:42px;border-radius:50%;border:3px solid #2a1a10;background:#fff8e6;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7}
+body.touch #mute{top:96px;bottom:auto}
+@media (max-width:700px){#watch .face{width:64px;height:64px;border-width:5px}#watch .face i.h{height:16px}#watch .face i.m,#watch .face i.s{height:24px}#watch .dig{font-size:22px}#board{font-size:14px;min-width:150px;padding:5px 9px}#say{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="watch" class="hud"><div class="face"><i class="h" id="wh"></i><i class="m" id="wm"></i><i class="s" id="ws"></i><b></b></div><div class="dig"><span id="wd">8:52</span><small id="wsub">punch in 10:00</small></div></div>
+<div id="board" class="hud"></div>
+<div id="stopname" class="hud"></div>
+<div id="say" class="hud"></div>
+<div id="tip" class="hud"></div>
+<div id="grip" class="hud"><i></i></div>
+<div id="arrow" class="hud"><i></i></div>
+<div id="mute" class="hud" title="Sound">&#128266;</div>
+<div id="pad"><div id="stick"></div><div id="knob"><i></i></div><div class="tb" id="bJump">JUMP</div><div class="tb" id="bAct">PUSH</div></div>
+<div id="start" class="card"><h1>LATE AGAIN<small>Thane to CSMT, punch in by 10:00</small></h1><button class="go" id="goBtn">RUN</button><div class="keys" id="keys">WASD / arrows run &middot; Space jump &middot; E or click push / dive / grab</div></div>
+<div id="end" class="card"><div class="att"><h2>ATTENDANCE</h2><div class="who" id="eWho"></div><div class="t" id="eT">9:58</div><div class="stamp ok" id="eStamp">ON TIME</div><div class="boss" id="eBoss"></div><div class="facts" id="eFacts"></div></div><button class="go" id="againBtn">TOMORROW</button></div>
+<div id="fade"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';

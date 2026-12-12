@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dhakka Local: Late Again</title>
+<meta name="claude:search" content="A 3D browser game: run one Mumbai morning commute from your lane in Thane to your office near CSMT before 10:00. Dodge autos and a cow, cross the footbridge, push through crowds, board a packed local train, hang off the footboard and punch in. Cartoon ragdoll physics, chase camera, runner and party game feel.">
+<meta name="theme-color" content="#f4b63f">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#f6c25a;font-family:"Trebuchet MS",system-ui,-apple-system,Segoe UI,sans-serif;color:#2a1a10;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none;z-index:5}
+/* wrist watch: the clock is the boss */
+#watch{left:14px;top:12px;display:flex;align-items:center;gap:10px}
+#watch .face{width:88px;height:88px;border-radius:50%;background:#fffaf0;border:6px solid #2a1a10;box-shadow:0 4px 0 rgba(0,0,0,.25);position:relative}
+#watch .face i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;background:#2a1a10;border-radius:3px}
+#watch .face i.h{width:5px;height:22px;margin-left:-2.5px}
+#watch .face i.m{width:3px;height:32px;margin-left:-1.5px}
+#watch .face i.s{width:2px;height:34px;margin-left:-1px;background:#e0413a}
+#watch .face b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#e0413a}
+#watch .face .lim{position:absolute;inset:-6px;border-radius:50%}
+#watch .dig{font-weight:900;font-size:30px;line-height:1;color:#fff;text-shadow:0 3px 0 #2a1a10,0 0 2px #2a1a10;letter-spacing:1px}
+#watch .dig small{display:block;font-size:13px;letter-spacing:0;margin-top:4px;opacity:.95}
+#watch.late .dig{color:#ffd0c8}
+/* the train strip: like the orange-on-black indicator boards */
+#board{right:14px;top:14px;background:#141414;border-radius:8px;padding:7px 12px;font-family:"Courier New",monospace;font-weight:700;color:#ff9d2e;font-size:17px;line-height:1.25;box-shadow:0 4px 0 rgba(0,0,0,.3);min-width:190px;text-align:left}
+#board .r{display:flex;justify-content:space-between;gap:14px}
+#board .r.dim{color:#a8621c;font-size:14px}
+#board .cd{color:#fff3a8}
+#board.flip{animation:flip .35s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+/* one short line, only when it matters */
+#say{left:50%;top:22%;transform:translateX(-50%);font-weight:900;font-size:28px;color:#fff;text-shadow:0 3px 0 #2a1a10,0 0 3px #2a1a10;white-space:nowrap;opacity:0;transition:opacity .25s}
+#say.on{opacity:1}
+#tip{left:50%;bottom:26px;transform:translateX(-50%);background:rgba(20,14,8,.55);color:#fff;padding:6px 14px;border-radius:20px;font-size:15px;font-weight:700;opacity:0;transition:opacity .3s;white-space:nowrap}
+#tip.on{opacity:1}
+#tip kbd{background:#fff;color:#2a1a10;border-radius:5px;padding:0 6px;margin:0 2px;font-family:inherit}
+#grip{left:50%;top:60%;width:120px;height:10px;margin-left:-60px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden;opacity:0;transition:opacity .2s}
+#grip.on{opacity:1}
+#grip i{display:block;height:100%;width:100%;background:#7ee07a;border-radius:6px}
+#arrow{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .3s}
+#arrow.on{opacity:.9}
+#arrow i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);filter:drop-shadow(0 2px 0 #2a1a10)}
+#stopname{left:50%;top:12px;transform:translateX(-50%);background:#ffd23f;border:3px solid #2a1a10;border-radius:6px;padding:3px 16px;font-weight:900;font-size:22px;letter-spacing:2px;opacity:0;transition:opacity .4s}
+#stopname.on{opacity:1}
+/* touch controls */
+#pad{position:fixed;inset:0;z-index:6;display:none}
+body.touch #pad{display:block}
+#stick{position:absolute;left:0;top:0;width:50%;height:100%}
+#knob{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(0,0,0,.12);display:none;pointer-events:none}
+#knob i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.8)}
+.tb{position:absolute;border-radius:50%;border:4px solid #2a1a10;background:#fff8e6;font-weight:900;color:#2a1a10;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.3);font-size:15px;line-height:1.05}
+.tb.dn{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+#bAct{right:22px;bottom:34px;width:96px;height:96px;background:#ffd23f;font-size:17px}
+#bJump{right:132px;bottom:22px;width:72px;height:72px}
+/* start and end */
+.card{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#start{background:linear-gradient(rgba(246,194,90,.1),rgba(246,194,90,.55))}
+#start h1{margin:0;font-size:clamp(40px,8vw,78px);font-weight:900;color:#fff;text-shadow:0 6px 0 #2a1a10,0 0 4px #2a1a10;letter-spacing:1px;text-align:center;line-height:.95}
+#start h1 small{display:block;font-size:.42em;color:#ffe27a;margin-top:8px}
+.go{pointer-events:auto;font:inherit;font-weight:900;font-size:30px;padding:14px 46px;border-radius:40px;border:5px solid #2a1a10;background:#ffd23f;color:#2a1a10;box-shadow:0 7px 0 #2a1a10;cursor:pointer}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #2a1a10}
+#start .keys{color:#2a1a10;font-weight:700;font-size:15px;background:rgba(255,255,255,.7);padding:6px 14px;border-radius:16px}
+#end{background:rgba(42,26,16,.45);display:none}
+#end.on{display:flex}
+.att{background:#fffdf3;border:5px solid #2a1a10;border-radius:14px;padding:18px 26px 20px;min-width:300px;max-width:92vw;box-shadow:0 8px 0 rgba(0,0,0,.35);transform:rotate(-1.5deg)}
+.att h2{margin:0 0 2px;font-size:15px;letter-spacing:3px;color:#8a6a50}
+.att .who{font-size:13px;color:#8a6a50;margin-bottom:10px}
+.att .t{font-size:50px;font-weight:900;line-height:1}
+.att .stamp{display:inline-block;margin-top:8px;border:4px solid currentColor;border-radius:8px;padding:2px 12px;font-weight:900;font-size:24px;transform:rotate(-6deg);letter-spacing:2px}
+.att .stamp.ok{color:#2f9a43}.att .stamp.late{color:#d23b2f}.att .stamp.early{color:#2a7bd6}
+.att .boss{margin-top:12px;font-size:17px;font-weight:700;font-style:italic}
+.att .facts{display:flex;gap:16px;margin-top:12px;font-size:14px;color:#5a4030;flex-wrap:wrap}
+.att .facts b{display:block;font-size:22px;color:#2a1a10}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
+#mute{right:14px;bottom:14px;pointer-events:auto;width:42px;height:42px;border-radius:50%;border:3px solid #2a1a10;background:#fff8e6;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7}
+body.touch #mute{top:96px;bottom:auto}
+@media (max-width:700px){#watch .face{width:64px;height:64px;border-width:5px}#watch .face i.h{height:16px}#watch .face i.m,#watch .face i.s{height:24px}#watch .dig{font-size:22px}#board{font-size:14px;min-width:150px;padding:5px 9px}#say{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="watch" class="hud"><div class="face"><i class="h" id="wh"></i><i class="m" id="wm"></i><i class="s" id="ws"></i><b></b></div><div class="dig"><span id="wd">8:52</span><small id="wsub">punch in 10:00</small></div></div>
+<div id="board" class="hud"></div>
+<div id="stopname" class="hud"></div>
+<div id="say" class="hud"></div>
+<div id="tip" class="hud"></div>
+<div id="grip" class="hud"><i></i></div>
+<div id="arrow" class="hud"><i></i></div>
+<div id="mute" class="hud" title="Sound">&#128266;</div>
+<div id="pad"><div id="stick"></div><div id="knob"><i></i></div><div class="tb" id="bJump">JUMP</div><div class="tb" id="bAct">PUSH</div></div>
+<div id="start" class="card"><h1>LATE AGAIN<small>Thane to CSMT, punch in by 10:00</small></h1><button class="go" id="goBtn">RUN</button><div class="keys" id="keys">WASD / arrows run &middot; Space jump &middot; E or click push / dive / grab</div></div>
+<div id="end" class="card"><div class="att"><h2>ATTENDANCE</h2><div class="who" id="eWho"></div><div class="t" id="eT">9:58</div><div class="stamp ok" id="eStamp">ON TIME</div><div class="boss" id="eBoss"></div><div class="facts" id="eFacts"></div></div><button class="go" id="againBtn">TOMORROW</button></div>
+<div id="fade"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+// ================= LATE AGAIN: one Mumbai morning, Thane to CSMT, as one unbroken run =================
+// Everything in one file. Characters are cheap verlet stick-people drawn with instanced meshes, so a crowd of
+// 150+ costs a handful of draw calls; anyone who gets hit hard turns into a floppy ragdoll and gets back up.
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const TAU = Math.PI * 2;
+const angW = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
+const DBG = new URLSearchParams(location.search).get('dbg') || '';
+const QS = new URLSearchParams(location.search);
+// seeded random: every morning is a different day, but a day can be replayed
+let SEED = (QS.get('seed') | 0) || ((Date.now() / 1000) | 0);
+let rs = SEED;
+function rnd() { rs = (rs + 0x6D2B79F5) | 0; let t = Math.imul(rs ^ (rs >>> 15), 1 | rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const rr = (a, b) => a + (b - a) * rnd();
+const pick = a => a[(rnd() * a.length) | 0];
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+// ---------------- renderer ----------------
+const canvas = $('c');
+const TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (TOUCH) document.body.classList.add('touch');
+const LOW = TOUCH && Math.min(screen.width, screen.height) < 500;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+function pixelRatio() { const maxPx = LOW ? 0.9e6 : 2.1e6; return Math.max(0.6, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(maxPx / (innerWidth * innerHeight)))); }
+const scene = new THREE.Scene();
+const SKYC = new THREE.Color(0xf7d58a);
+scene.background = SKYC;
+scene.fog = new THREE.Fog(0xf3d29a, 45, 150);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+function resize() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 72 : 60; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+// morning light: low warm sun through the haze
+const hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a6a50, 1.35); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe8c0, 2.1);
+sun.castShadow = true; sun.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+const SUN_OFF = new THREE.Vector3(18, 34, 14);
+
+// toon materials, shared by colour
+const grad = (() => { const d = new Uint8Array([110, 185, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const MATS = new Map();
+function toon(c) { let m = MATS.get(c); if (!m) { m = new THREE.MeshToonMaterial({ color: c, gradientMap: grad }); MATS.set(c, m); } return m; }
+const VCOL = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+
+// ---------------- static batches: thousands of boxes merged into one mesh per group ----------------
+// Each batch is a growing list of coloured triangles; flush() turns it into one Mesh with vertex colours.
+class Batch {
+  constructor() { this.p = []; this.n = []; this.c = []; }
+  box(x, y, z, sx, sy, sz, col, ry = 0) {
+    const hx = sx / 2, hy = sy / 2, hz = sz / 2, cr = ((col >> 16) & 255) / 255, cg = ((col >> 8) & 255) / 255, cb = (col & 255) / 255;
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    for (const [nx, ny, nz] of F) {
+      // four corners of this face
+      const ax = ny !== 0 ? [1, 0, 0] : nz !== 0 ? [1, 0, 0] : [0, 0, 1];
+      const bx = [ny * ax[2] - nz * ax[1], nz * ax[0] - nx * ax[2], nx * ax[1] - ny * ax[0]];
+      const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [nx * hx + (ax[0] * u + bx[0] * v) * hx, ny * hy + (ax[1] * u + bx[1] * v) * hy, nz * hz + (ax[2] * u + bx[2] * v) * hz]);
+      // keep winding facing out
+      const e1 = [cs[1][0] - cs[0][0], cs[1][1] - cs[0][1], cs[1][2] - cs[0][2]], e2 = [cs[2][0] - cs[0][0], cs[2][1] - cs[0][1], cs[2][2] - cs[0][2]];
+      const cx = e1[1] * e2[2] - e1[2] * e2[1], cy = e1[2] * e2[0] - e1[0] * e2[2], cz = e1[0] * e2[1] - e1[1] * e2[0];
+      const order = cx * nx + cy * ny + cz * nz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+      // a touch of per-face shading so flat boxes read as solid even in flat light
+      const sh = ny > 0 ? 1 : ny < 0 ? 0.7 : nx !== 0 ? 0.9 : 0.95;
+      for (const i of order) {
+        const [px, py, pz] = cs[i];
+        this.p.push(x + px * c + pz * s, y + py, z - px * s + pz * c);
+        this.n.push(nx * c + nz * s, ny, -nx * s + nz * c);
+        this.c.push(cr * sh, cg * sh, cb * sh);
+      }
+    }
+  }
+  // a slanted slab, for stair flights and ramps: from (x0,y0) to (x1,y1) along x or z
+  ramp(axis, a0, a1, y0, y1, c0, c1, th, col, steps = 0) {
+    if (steps) { const n = steps; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, a = lerp(a0, a1, t0), b = lerp(a0, a1, t1), yy = lerp(y0, y1, (t0 + t1) / 2); const hh = Math.max(0.12, yy - Math.min(y0, y1) + th); if (axis === 'x') this.box((a + b) / 2, yy - hh / 2, (c0 + c1) / 2, Math.abs(b - a) + 0.01, hh, Math.abs(c1 - c0), i % 2 ? col : shade(col, 0.93)); else this.box((c0 + c1) / 2, yy - hh / 2, (a + b) / 2, Math.abs(c1 - c0), hh, Math.abs(b - a) + 0.01, i % 2 ? col : shade(col, 0.93)); } return; }
+  }
+  flush(parent, { cast = true, recv = true, mat = VCOL } = {}) {
+    if (!this.p.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.updateMatrix();
+    (parent || scene).add(m); this.p = []; this.n = []; this.c = []; return m;
+  }
+}
+const shade = (c, k) => (clamp(((c >> 16) & 255) * k | 0, 0, 255) << 16) | (clamp(((c >> 8) & 255) * k | 0, 0, 255) << 8) | clamp((c & 255) * k | 0, 0, 255);
+function mixc(a, b, t) { return (lerp((a >> 16) & 255, (b >> 16) & 255, t) << 16) | (lerp((a >> 8) & 255, (b >> 8) & 255, t) << 8) | lerp(a & 255, b & 255, t); }
+// a flat sign with text, for station boards, shop names, adverts
+function sign(parent, txt, x, y, z, w, h, ry, o = {}) {
+  const W = 512, H = Math.max(64, Math.round(512 * h / w));
+  const t = canvasTex(W, H, (g) => {
+    g.fillStyle = o.bg || '#ffd23f'; g.fillRect(0, 0, W, H);
+    if (o.border !== false) { g.strokeStyle = o.bd || '#1d1d1d'; g.lineWidth = Math.max(6, H * 0.06); g.strokeRect(0, 0, W, H); }
+    g.fillStyle = o.fg || '#1d1d1d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lines = String(txt).split('\n'); const fs = Math.min(H * (o.fs || 0.62) / lines.length, W * 1.6 / Math.max(...lines.map(l => l.length || 1)));
+    g.font = `900 ${fs}px ${o.font || 'Trebuchet MS, sans-serif'}`;
+    lines.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * fs * 1.08));
+    if (o.draw) o.draw(g, W, H);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: o.ds ? THREE.DoubleSide : THREE.FrontSide, fog: true }));
+  m.position.set(x, y, z); m.rotation.y = ry || 0; (parent || scene).add(m); return m;
+}
+
+// ---------------- input ----------------
+const KEY = {};
+const IN = { mx: 0, mz: 0, jump: false, act: false, jumpP: false, actP: false, camYaw: 0, any: false };
+addEventListener('keydown', e => { if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); return; } KEY[e.code] = true; if (e.code === 'Space') { IN.jumpP = true; e.preventDefault(); } if (e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'Enter' || e.code === 'ShiftLeft' && false) IN.actP = true; if (e.code.startsWith('Arrow')) e.preventDefault(); IN.any = true; });
+addEventListener('keyup', e => { KEY[e.code] = false; });
+addEventListener('blur', () => { for (const k in KEY) KEY[k] = false; });
+canvas.addEventListener('mousedown', e => { if (TOUCH) return; if (e.button === 0) { IN.actP = true; IN.mouseAct = true; } if (e.button === 2) IN.jumpP = true; });
+addEventListener('mouseup', e => { if (e.button === 0) IN.mouseAct = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+// touch: left half is a floating stick, right side has two buttons
+const TS = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
+{
+  const st = $('stick'), kn = $('knob');
+  st.addEventListener('pointerdown', e => { TS.id = e.pointerId; TS.x0 = TS.x = e.clientX; TS.y0 = TS.y = e.clientY; kn.style.display = 'block'; kn.style.left = TS.x0 + 'px'; kn.style.top = TS.y0 + 'px'; st.setPointerCapture(e.pointerId); IN.any = true; });
+  st.addEventListener('pointermove', e => { if (e.pointerId !== TS.id) return; TS.x = e.clientX; TS.y = e.clientY; const dx = TS.x - TS.x0, dy = TS.y - TS.y0, d = Math.hypot(dx, dy), m = Math.min(d, 50) / (d || 1); kn.firstChild.style.transform = `translate(${dx * m}px,${dy * m}px)`; });
+  const end = e => { if (e.pointerId !== TS.id) return; TS.id = null; kn.style.display = 'none'; kn.firstChild.style.transform = ''; };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  const btn = (el, k) => { el.addEventListener('pointerdown', e => { e.preventDefault(); IN[k + 'P'] = true; IN[k + 'T'] = true; el.classList.add('dn'); IN.any = true; }); const up = () => { IN[k + 'T'] = false; el.classList.remove('dn'); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up); };
+  btn($('bAct'), 'act'); btn($('bJump'), 'jump');
+}
+function readInput() {
+  let x = 0, z = 0;
+  if (KEY.KeyA || KEY.ArrowLeft) x -= 1; if (KEY.KeyD || KEY.ArrowRight) x += 1;
+  if (KEY.KeyW || KEY.ArrowUp) z += 1; if (KEY.KeyS || KEY.ArrowDown) z -= 1;
+  if (TS.id != null) { const dx = TS.x - TS.x0, dy = TS.y - TS.y0, d = Math.hypot(dx, dy); if (d > 8) { const m = Math.min(1, d / 50); x = dx / d * m; z = -dy / d * m; } }
+  const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+  IN.mx = x; IN.mz = z;
+  IN.jump = !!(KEY.Space || IN.jumpT); IN.act = !!(KEY.KeyE || KEY.KeyJ || IN.mouseAct || IN.actT);
+}
+
+// ================= audio =================
+// All synthesized. Phone speakers play almost nothing under ~300 Hz, so every sound keeps its energy in
+// 400 Hz - 4 kHz (slaps, clicks, horns, chimes); any low end is only a bonus for headphones.
+const AU = { ctx: null, muted: store.get('la_mute', false), lead: 0.03, noise: null, amb: {} };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iPhone only: a looping clip of REAL silence lets sound play through the silent switch (an empty clip makes Chrome seek forever)
+function silentWav() { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) b[44 + i] = 128;
+  let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return 'data:audio/wav;base64,' + btoa(s); }
+function audioInit() {
+  if (DBG.includes('a')) return;
+  if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume().catch(() => {}); return; }
+  try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (IOS) try { const a = new Audio(silentWav()); a.loop = true; a.volume = 0.01; a.play().catch(() => {}); AU.keep = a; } catch (e) {}
+    const C = AU.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    AU.lead = Math.min(0.08, Math.max(0.02, (C.baseLatency || 0) * 1.5 + 0.015));
+    const len = C.sampleRate * 2, buf = C.createBuffer(1, len, C.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    AU.noise = buf;
+    AU.master = C.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9;
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -15; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.2;
+    AU.bus = C.createGain(); AU.bus.connect(comp); comp.connect(AU.master); AU.master.connect(C.destination);
+    AU.sfx = C.createGain(); AU.sfx.connect(AU.bus);
+    AU.mus = C.createGain(); AU.mus.gain.value = 0.32; AU.mus.connect(AU.bus);
+    AU.ambG = C.createGain(); AU.ambG.gain.value = 0.5; AU.ambG.connect(AU.bus);
+    const ir = C.createBuffer(2, C.sampleRate * 0.7 | 0, C.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); }
+    AU.verb = C.createConvolver(); AU.verb.buffer = ir; const vg = C.createGain(); vg.gain.value = 0.25; AU.verb.connect(vg); vg.connect(AU.bus);
+    ambInit();
+  } catch (e) { AU.ctx = null; }
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => audioInit(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AU.ctx) { AU.ctx.resume().catch(() => {}); if (AU.keep) AU.keep.play().catch(() => {}); } });
+function setMute(m) { AU.muted = m; store.set('la_mute', m); $('mute').innerHTML = m ? '&#128263;' : '&#128266;'; if (AU.master) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.ctx.currentTime, 0.05); }
+$('mute').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); setMute(!AU.muted); });
+setMute(AU.muted);
+function outp(node, bus, wet) { node.connect(bus || AU.sfx); if (wet && AU.verb) { const g = AU.ctx.createGain(); g.gain.value = wet; node.connect(g); g.connect(AU.verb); } }
+function tone(type, f0, f1, dur, vol, delay = 0, o = {}) {
+  const c = AU.ctx; if (!c) return;
+  const t = c.currentTime + AU.lead + delay, osc = c.createOscillator(), g = c.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(f0, t); if (f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.value = f0 * (o.vd || 0.03); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  const a = o.a || 0.004;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
+  if (o.hold) g.gain.setValueAtTime(vol, t + a + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let n = osc;
+  if (o.bp || o.lp) { const f = c.createBiquadFilter(); f.type = o.bp ? 'bandpass' : 'lowpass'; f.frequency.value = o.bp || o.lp; f.Q.value = o.q || 1; osc.connect(f); n = f; }
+  n.connect(g); outp(g, o.bus, o.wet ?? 0.2); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noise(dur, freq, q, vol, delay = 0, o = {}) {
+  const c = AU.ctx; if (!c) return;
+  const t = c.currentTime + AU.lead + delay, s = c.createBufferSource(); s.buffer = AU.noise; s.playbackRate.value = o.rate || 1;
+  const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(freq, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur); f.Q.value = q;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.a || 0.003)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); outp(g, o.bus, o.wet ?? 0.15); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+// distance falloff for world sounds: v = volume at the player
+function near(x, z, r = 25) { const p = ME ? ME.pos : { x: 0, z: 0 }; const d = Math.hypot(x - p.x, z - p.z); return d > r ? 0 : 1 - d / r; }
+const SFXT = {};
+function sfx(k, v = 1, x, z) {
+  if (!AU.ctx || AU.muted) return;
+  if (x != null) { v *= near(x, z); if (v < 0.05) return; }
+  const now = AU.ctx.currentTime; if (SFXT[k] && now - SFXT[k] < 0.045) return; SFXT[k] = now;
+  const R = Math.random;
+  switch (k) {
+    case 'step': noise(0.05, 1800 + R() * 900, 1.4, 0.06 * v, 0, { wet: 0 }); break;
+    case 'jump': tone('triangle', 420, 760, 0.14, 0.16 * v); noise(0.08, 2600, 1, 0.05 * v); break;
+    case 'land': noise(0.1, 900, 1, 0.22 * v); tone('sine', 300, 140, 0.1, 0.12 * v); break;
+    case 'bump': noise(0.06, 1300 + R() * 600, 2, 0.16 * v); tone('triangle', 520 + R() * 120, 380, 0.06, 0.07 * v); break;
+    case 'shove': noise(0.12, 2200, 0.8, 0.22 * v, 0, { f1: 700 }); tone('square', 330, 220, 0.09, 0.07 * v, 0, { lp: 1800 }); break;
+    case 'whoosh': noise(0.28, 700, 0.8, 0.18 * v, 0, { f1: 2600, a: 0.05 }); break;
+    case 'thud': noise(0.18, 600, 1.2, 0.34 * v); tone('sine', 220, 90, 0.16, 0.2 * v); noise(0.05, 3200, 2, 0.12 * v, 0.02); break;
+    case 'oof': { const f = 300 + R() * 160; tone('sawtooth', f * 1.3, f * 0.8, 0.22, 0.09 * v, 0, { bp: 900, q: 3 }); tone('sawtooth', f * 1.31, f * 0.82, 0.22, 0.05 * v, 0, { bp: 1600, q: 4 }); break; }
+    case 'yell': { const f = 380 + R() * 220; tone('sawtooth', f, f * 1.25, 0.18, 0.07 * v, 0, { bp: 1200, q: 3, vib: 9 }); tone('sawtooth', f * 1.25, f * 0.9, 0.2, 0.06 * v, 0.17, { bp: 1100, q: 3 }); break; }
+    case 'aunty': tone('sawtooth', 620, 820, 0.12, 0.07 * v, 0, { bp: 1500, q: 4 }); tone('sawtooth', 820, 560, 0.25, 0.07 * v, 0.12, { bp: 1400, q: 4, vib: 7 }); break;
+    case 'moo': tone('sawtooth', 210, 160, 0.9, 0.12 * v, 0, { bp: 700, q: 2, a: 0.12, vib: 5 }); tone('sawtooth', 420, 320, 0.9, 0.06 * v, 0, { bp: 1300, q: 3, a: 0.12 }); break;
+    case 'auto': for (let i = 0; i < 2; i++) { tone('square', 740, 700, 0.12, 0.08 * v, i * 0.16, { lp: 2600 }); tone('square', 930, 880, 0.12, 0.06 * v, i * 0.16, { lp: 2600 }); } break;
+    case 'bus': tone('sawtooth', 440, 430, 0.5, 0.08 * v, 0, { lp: 1600, hold: 0.3 }); tone('sawtooth', 554, 545, 0.5, 0.07 * v, 0, { lp: 1600, hold: 0.3 }); break;
+    case 'bell': tone('triangle', 1760, 1700, 0.25, 0.08 * v); tone('triangle', 1760, 1700, 0.25, 0.08 * v, 0.14); break;
+    case 'horn': for (const [f, d] of [[466, 0], [370, 0.55]]) { tone('sawtooth', f, f * 0.99, 0.6, 0.12 * v, d, { lp: 2400, a: 0.03, hold: 0.4 }); tone('sawtooth', f * 1.5, f * 1.49, 0.6, 0.06 * v, d, { lp: 3000, a: 0.03, hold: 0.4 }); } break;
+    case 'chime': [659, 523, 784].forEach((f, i) => { tone('sine', f, 0, 0.7, 0.13 * v, i * 0.32); tone('sine', f * 2, 0, 0.5, 0.04 * v, i * 0.32); }); break;
+    case 'vada': tone('triangle', 660, 990, 0.1, 0.13 * v); tone('triangle', 990, 1320, 0.14, 0.12 * v, 0.08); noise(0.15, 3000, 1, 0.08 * v); break;
+    case 'coin': tone('square', 1318, 0, 0.09, 0.06 * v, 0, { lp: 4000 }); tone('square', 1760, 0, 0.18, 0.06 * v, 0.07, { lp: 4000 }); break;
+    case 'splash': noise(0.35, 1800, 0.6, 0.28 * v, 0, { f1: 600 }); noise(0.2, 3500, 1, 0.12 * v, 0.05); break;
+    case 'slip': tone('triangle', 900, 300, 0.3, 0.1 * v); noise(0.2, 2500, 1, 0.1 * v); break;
+    case 'brake': noise(1.2, 3200, 8, 0.12 * v, 0, { a: 0.2, f1: 2200 }); tone('sine', 2900, 2500, 1.2, 0.03 * v, 0, { a: 0.3 }); break;
+    case 'clack': noise(0.04, 1400, 3, 0.12 * v); noise(0.04, 1200, 3, 0.1 * v, 0.11); break;
+    case 'beep': tone('square', 1500, 0, 0.08, 0.07 * v, 0, { lp: 3500 }); break;
+    case 'buzz': tone('square', 220, 210, 0.3, 0.08 * v, 0, { lp: 1400 }); tone('square', 330, 320, 0.3, 0.05 * v, 0, { lp: 1600 }); break;
+    case 'punch': tone('square', 1046, 0, 0.1, 0.08 * v, 0, { lp: 4000 }); tone('square', 1568, 0, 0.3, 0.08 * v, 0.1, { lp: 4000 }); break;
+    case 'whistle': tone('sine', 2400, 2600, 0.5, 0.1 * v, 0, { vib: 30, vd: 0.05 }); tone('sine', 2400, 2600, 0.2, 0.08 * v, 0.6, { vib: 30, vd: 0.05 }); break;
+    case 'stamp': noise(0.08, 900, 1, 0.3 * v); tone('sine', 180, 90, 0.12, 0.2 * v); break;
+    case 'ui': tone('triangle', 880, 1100, 0.07, 0.08 * v); break;
+    case 'late': [523, 494, 466, 392].forEach((f, i) => tone('triangle', f, f * 0.98, 0.3, 0.1 * v, i * 0.22, { vib: 6 })); break;
+    case 'win': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, 0, 0.35, 0.11 * v, i * 0.12)); break;
+    case 'clap': for (let i = 0; i < 3; i++) noise(0.05, 1800, 1.5, 0.12 * v, i * 0.03); break;
+  }
+}
+// ambience: a crowd murmur bed and the train rumble, both gain-controlled every frame
+function ambInit() {
+  const C = AU.ctx;
+  const loop = (freq, q, type) => { const s = C.createBufferSource(); s.buffer = AU.noise; s.loop = true; const f = C.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q; const g = C.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(AU.ambG); s.start(); return { g, f }; };
+  AU.amb.crowd = loop(900, 0.9); AU.amb.crowd2 = loop(1800, 2);
+  AU.amb.rumble = loop(500, 0.7); AU.amb.wind = loop(1400, 0.4, 'highpass');
+  AU.amb.traffic = loop(700, 1.2);
+}
+function ambSet(k, v) { const a = AU.amb[k]; if (a && AU.ctx) a.g.gain.setTargetAtTime(v, AU.ctx.currentTime, 0.25); }
+// music: a quick dhol-and-shaker groove with a two-note brass stab; tempo rises as the clock gets tight
+const MUS = { on: false, next: 0, step: 0, bpm: 118 };
+function musicTick() {
+  const C = AU.ctx; if (!C || !MUS.on) return;
+  const spb = 60 / MUS.bpm / 4;
+  if (MUS.next < C.currentTime) MUS.next = C.currentTime + 0.05;
+  while (MUS.next < C.currentTime + 0.2) {
+    const s = MUS.step % 32, t = MUS.next - C.currentTime - AU.lead;
+    const o = { bus: AU.mus, wet: 0.1 };
+    // dhol: low "dha" carries its slap at 600-900 Hz so phones hear it; "tin" is a bright tap
+    if (s % 8 === 0 || s === 11 || s === 27) { tone('sine', 190, 90, 0.18, 0.5, t, o); noise(0.05, 750, 1.5, 0.35, t, o); }
+    if (s % 8 === 4) { noise(0.07, 2300, 1.2, 0.35, t, o); tone('triangle', 640, 520, 0.08, 0.2, t, o); }
+    if (s % 2 === 1) noise(0.03, 6000, 1, 0.12, t, o);
+    if (s === 6 || s === 14 || s === 22) tone('triangle', 880, 860, 0.06, 0.16, t, o);
+    // bass line in D
+    const BL = [146.8, 0, 0, 146.8, 0, 0, 174.6, 0, 196, 0, 0, 196, 0, 220, 196, 0];
+    const b = BL[s % 16]; if (b) { tone('sawtooth', b * 2, b * 2, 0.16, 0.12, t, { ...o, lp: 900 }); }
+    // brass stab every bar
+    if (s === 0 || s === 16) { for (const f of [587, 740]) tone('sawtooth', f, f, 0.22, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }
+    if (s === 30) { for (const f of [659, 784]) tone('sawtooth', f, f, 0.12, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }
+    MUS.next += spb; MUS.step++;
+  }
+}
+
+// ================= people =================
+// A person is 15 joints. Standing up, the joints follow a procedural pose (walk, run, push, dive, hang, sit);
+// knocked over, the same joints become a verlet ragdoll that flops, bounces off the floor and gets back up.
+// J: 0 head 1 chest 2 pelvis 3 shL 4 shR 5 elL 6 elR 7 haL 8 haR 9 hiL 10 hiR 11 knL 12 knR 13 ftL 14 ftR
+const NJ = 15;
+const STICKS = [[0, 1], [1, 2], [3, 4], [3, 1], [4, 1], [9, 10], [9, 2], [10, 2], [3, 9], [4, 10], [3, 10], [4, 9], [3, 5], [5, 7], [4, 6], [6, 8], [9, 11], [11, 13], [10, 12], [12, 14], [0, 3], [0, 4]];
+const SKINS = [0xc98b5e, 0xb07247, 0x8d5a36, 0xd9a273, 0xa86a45, 0x7a4a2a, 0xe0b08a];
+const HAIRC = [0x1a1210, 0x221714, 0x2b1d16, 0x3a2a20, 0x141010, 0x7a7068, 0xb8b0a8];
+const SHIRTS = [0xffffff, 0xd9e6f2, 0x9fc4e8, 0xf2d0a0, 0xe8e0c8, 0x6f8fb3, 0xc7d9b0, 0xf4f0e6, 0xb9a6d6, 0xe7b3a0, 0x8fb3a3, 0xd4c08a];
+const PANTS = [0x2a2f3a, 0x3c3226, 0x4a4a52, 0x1e2430, 0x5a4a3a, 0x6a6a70, 0x2f3d55];
+const SAREES = [0xe2456a, 0xf29b30, 0x3a8a6a, 0x7a3a9a, 0xd23b2f, 0x2a7bd6, 0xe8c12a, 0x1aa39a];
+const SHOES = [0x2a1a10, 0x1a1a1a, 0x5a3a20, 0x8a6a4a];
+let CH = [];
+let ME = null;
+const V3 = THREE.Vector3;
+function newLook(kind) {
+  const L = { skin: pick(SKINS), hair: pick(HAIRC), shoe: pick(SHOES), style: 'shirt', top: pick(SHIRTS), pants: pick(PANTS), hs: 'short', half: rnd() < 0.5, bag: 0, bagc: pick([0x2a2a2a, 0x5a3a20, 0x2f4a6a, 0x7a2a2a, 0x3a5a3a]), glasses: rnd() < 0.18, must: rnd() < 0.45, scale: rr(0.94, 1.06), wide: rr(0.95, 1.12) };
+  if (kind === 'aunty' || kind === 'lady') { L.style = rnd() < 0.6 ? 'saree' : 'salwar'; L.top = pick(SAREES); L.pants = L.style === 'saree' ? L.top : pick(SAREES); L.hs = rnd() < 0.7 ? 'bun' : 'long'; L.must = false; L.half = true; L.bag = rnd() < 0.7 ? 2 : 0; L.wide = kind === 'aunty' ? rr(1.15, 1.3) : rr(0.92, 1.02); L.scale = rr(0.9, 1.0); }
+  else if (kind === 'kid') { L.top = pick([0xffffff, 0x9fc4e8]); L.pants = 0x2f3d55; L.bag = 1; L.scale = rr(0.72, 0.8); L.must = false; L.half = true; }
+  else if (kind === 'uncle') { L.style = rnd() < 0.4 ? 'kurta' : 'shirt'; L.top = L.style === 'kurta' ? pick([0xffffff, 0xf2e8d0, 0xd9e6f2]) : pick(SHIRTS); L.hair = rnd() < 0.5 ? pick([0x7a7068, 0xb8b0a8]) : L.hair; L.hs = rnd() < 0.35 ? 'bald' : 'short'; L.wide = rr(1.08, 1.25); L.bag = rnd() < 0.5 ? 3 : 0; }
+  else if (kind === 'college') { L.top = pick([0x1d1d1d, 0xd23b2f, 0x2a7bd6, 0x3a8a6a, 0xf29b30, 0xffffff]); L.pants = pick([0x2f4a7a, 0x3a4a6a, 0x1e2430]); L.bag = 1; L.hs = pick(['short', 'spiky']); L.must = rnd() < 0.2; }
+  else if (kind === 'office') { L.top = pick([0xffffff, 0xd9e6f2, 0x9fc4e8, 0xf4f0e6]); L.pants = pick([0x2a2f3a, 0x1e2430, 0x4a4a52]); L.bag = rnd() < 0.6 ? 1 : 3; L.half = false; }
+  return L;
+}
+// k: walker kinds change body, speed and how hard they push back
+const KIND = {
+  office: { sp: 1.25, mass: 1, push: 1 },
+  uncle: { sp: 1.0, mass: 1.35, push: 1.2 },
+  aunty: { sp: 0.95, mass: 1.45, push: 1.6 },
+  lady: { sp: 1.15, mass: 0.95, push: 1 },
+  college: { sp: 1.45, mass: 0.9, push: 0.9 },
+  kid: { sp: 1.5, mass: 0.6, push: 0.6 },
+  coolie: { sp: 0.9, mass: 2.2, push: 2 },
+  vendor: { sp: 0.7, mass: 1.3, push: 1.3 },
+  tc: { sp: 1.6, mass: 1.3, push: 1.4 },
+  me: { sp: 1, mass: 1.1, push: 1.15 }
+};
+function makeChar(x, z, o = {}) {
+  const kind = o.kind || 'office';
+  const L = o.look || newLook(kind);
+  const k = KIND[kind] || KIND.office;
+  const c = {
+    id: CH.length + Math.random(), kind, look: L, pos: { x, y: o.y ?? groundAt(x, z, 50), z }, vel: { x: 0, y: 0, z: 0 }, yaw: o.yaw ?? 0, r: 0.27 * L.wide * (L.scale < 0.85 ? 0.85 : 1),
+    mass: k.mass * (L.scale < 0.85 ? 0.6 : 1), pushW: k.push, spd: (o.spd || 1.45) * k.sp * rr(0.85, 1.15), state: 'walk', ph: rnd() * TAU, spdNow: 0,
+    J: new Float32Array(NJ * 3), T: new Float32Array(NJ * 3), rag: null, ragT: 0, getT: 0, G: null, grounded: true, air: 0, carrier: o.carrier || null,
+    ai: o.ai || null, isMe: !!o.isMe, pushT: 0, stag: 0, diveT: 0, sitT: 0, hold: null, hang: 0, look2: 0, phone: !o.isMe && rnd() < 0.3, prop: o.prop || 0, blink: rnd() * 4,
+    bubble: 0, lean: { x: 0, z: 0 }, vis: true, dead: false, tag: o.tag || null, mood: 0
+  };
+  c.yawV = c.yaw;
+  poseChar(c, 0, true);
+  CH.push(c);
+  return c;
+}
+function killChar(c) { if (c.dead) return; c.dead = true; if (c.state === "rag") { ragCount--; c.state = "walk"; } }
+// --- procedural pose ---
+const _f = { x: 0, z: 0 }, _s = { x: 0, z: 0 };
+function setJ(T, i, x, y, z) { T[i * 3] = x; T[i * 3 + 1] = y; T[i * 3 + 2] = z; }
+function poseChar(c, dt, snap) {
+  const T = c.T, s = c.look.scale, P = c.pos;
+  const fx = Math.sin(c.yawV), fz = Math.cos(c.yawV), rx = fz, rz = -fx; // forward and right
+  // L(i, side, up, fwd): place joint i in the body frame
+  const L = (i, sd, up, fw) => setJ(T, i, P.x + (rx * sd + fx * fw) * s, P.y + up * s, P.z + (rz * sd + fz * fw) * s);
+  const sp = c.spdNow, run = clamp(sp / 4.5, 0, 1), walk = clamp(sp / 1.2, 0, 1);
+  const ph = c.ph, sw = Math.sin(ph), cw = Math.cos(ph);
+  const W = c.look.wide;
+  let lean = run * 0.22, bob = Math.abs(cw) * 0.05 * walk + run * 0.02;
+  let st = c.state === 'pack' ? (c.packPose || 'walk') : c.state; if (c.poseOv && c.state === 'walk') st = c.poseOv;
+  if (st === 'dive') {
+    // belly flop: body flat, arms forward, legs trailing
+    const y0 = 0.32;
+    L(2, 0, y0, -0.15); L(1, 0, y0 + 0.08, 0.3); L(0, 0, y0 + 0.2, 0.62);
+    L(3, 0.2 * W, y0 + 0.1, 0.36); L(4, -0.2 * W, y0 + 0.1, 0.36); L(5, 0.26, y0 + 0.14, 0.62); L(6, -0.26, y0 + 0.14, 0.62); L(7, 0.22, y0 + 0.16, 0.88); L(8, -0.22, y0 + 0.16, 0.88);
+    L(9, 0.1 * W, y0, -0.26); L(10, -0.1 * W, y0, -0.26); L(11, 0.12, y0 + 0.08 + Math.sin(c.diveT * 20) * 0.05, -0.62); L(12, -0.12, y0 + 0.08 - Math.sin(c.diveT * 20) * 0.05, -0.62); L(13, 0.12, y0 + 0.22, -0.9); L(14, -0.12, y0 + 0.22, -0.9);
+  } else if (st === 'sit') {
+    L(2, 0, 0.5, -0.05); L(1, 0, 0.9, 0.02); L(0, 0, 1.28, 0.05 + Math.sin(c.ph * 0.3) * 0.02);
+    L(3, 0.2 * W, 0.98, 0.02); L(4, -0.2 * W, 0.98, 0.02); L(5, 0.25 * W, 0.7, 0.12); L(6, -0.25 * W, 0.7, 0.12); L(7, 0.12, 0.6, 0.3); L(8, -0.12, 0.6, 0.3);
+    if (c.phone) { L(7, 0.06, 1.0, 0.28); L(8, -0.06, 1.0, 0.28); L(5, 0.22, 0.75, 0.16); L(6, -0.22, 0.75, 0.16); }
+    L(9, 0.1 * W, 0.48, 0); L(10, -0.1 * W, 0.48, 0); L(11, 0.12, 0.48, 0.4); L(12, -0.12, 0.48, 0.4); L(13, 0.12, 0.05, 0.42); L(14, -0.12, 0.05, 0.42);
+  } else if (st === 'hang') {
+    // one hand on the door pole, body swinging outward, legs on the footboard edge
+    const hs = c.hangSide || 1, sw2 = Math.sin(c.ph * 0.7) * 0.08 + c.hang * 0.25;
+    const ox = (x, y, z) => [x, y, z];
+    // in hang the "forward" is toward the coach interior; side tilt outward
+    L(13, 0.12, 0.05, 0.05); L(14, -0.12, 0.05, 0.2);
+    L(11, 0.13, 0.45, -0.05 - sw2 * 0.4); L(12, -0.12, 0.45, 0.08 - sw2 * 0.4);
+    L(9, 0.1 * W, 0.85, -0.15 - sw2); L(10, -0.1 * W, 0.85, -0.15 - sw2); L(2, 0, 0.88, -0.15 - sw2);
+    L(1, 0, 1.25, -0.32 - sw2 * 1.4); L(0, 0, 1.62, -0.42 - sw2 * 1.8);
+    L(3, 0.2 * W, 1.32, -0.3 - sw2 * 1.4); L(4, -0.2 * W, 1.32, -0.3 - sw2 * 1.4);
+    L(5, 0.22, 1.62, -0.05 - sw2 * 0.5); L(7, 0.18, 1.9, 0.12); // the gripping hand, up on the pole
+    L(6, -0.38, 1.12, -0.4 - sw2); L(8, -0.55, 0.95 + Math.sin(c.ph * 3) * 0.1, -0.45 - sw2); // free arm flapping in the wind
+  } else {
+    // walk / run / idle / push / stagger / air
+    const air = !c.grounded && c.air > 0.08;
+    const stride = 0.18 + run * 0.34, lift = 0.08 + run * 0.22;
+    let pushA = c.pushT > 0 ? Math.sin(Math.min(1, (0.3 - c.pushT) / 0.12) * Math.PI * 0.5) : 0;
+    const stg = c.stag > 0 ? Math.sin(c.stag * 18) * 0.12 : 0;
+    const sq = c.squeeze || 0; // squeezing through a packed crowd: shoulders turned, arms in
+    lean += pushA * 0.25 + (c.lean.z || 0) - (air ? 0.05 : 0);
+    const bx = (c.lean.x || 0) + stg; // sideways lean from turns, bumps and train lurch
+    const hipY = 0.86 - bob * 0.4 - run * 0.04, chY = 1.24 - bob * 0.3 - run * 0.05;
+    L(2, bx * 0.3, hipY, 0);
+    L(1, bx, chY, lean * 0.42);
+    L(0, bx * 1.3 + (c.look2 || 0) * 0.1, chY + 0.38, lean * 0.6 + 0.03);
+    const shw = 0.2 * W * (1 - sq * 0.3);
+    L(3, shw + bx, chY + 0.07, lean * 0.42 - sq * 0.08); L(4, -shw + bx, chY + 0.07, lean * 0.42 + sq * 0.08);
+    L(9, 0.1 * W + bx * 0.3, hipY - 0.02, 0); L(10, -0.1 * W + bx * 0.3, hipY - 0.02, 0);
+    if (air) {
+      // tucked jump with arms up
+      const fl = Math.sin(c.air * 14) * 0.08;
+      L(11, 0.13, 0.52, 0.22); L(12, -0.13, 0.58, 0.1); L(13, 0.13, 0.22, 0.05); L(14, -0.13, 0.28, -0.12);
+      L(5, 0.36 * W, chY + 0.22, 0.05); L(6, -0.36 * W, chY + 0.22, 0.05); L(7, 0.4 * W, chY + 0.5 + fl, 0.1); L(8, -0.4 * W, chY + 0.5 - fl, 0.1);
+    } else {
+      const fl = sw * stride, fr = -sw * stride;
+      const ll = Math.max(0, cw) * lift * walk, lr = Math.max(0, -cw) * lift * walk;
+      L(13, 0.11, 0.05 + ll, fl); L(14, -0.11, 0.05 + lr, fr);
+      L(11, 0.12, 0.46 + ll * 0.6, fl * 0.5 + 0.06 + ll * 0.5); L(12, -0.12, 0.46 + lr * 0.6, fr * 0.5 + 0.06 + lr * 0.5);
+      const as = -sw * (0.1 + run * 0.32) * walk;
+      if (pushA > 0) {
+        L(5, 0.24 * W, chY + 0.05, 0.3 + lean * 0.4); L(6, -0.24 * W, chY + 0.05, 0.3 + lean * 0.4);
+        L(7, 0.2, chY + 0.06, 0.32 + 0.38 * pushA + lean * 0.4); L(8, -0.2, chY + 0.06, 0.32 + 0.38 * pushA + lean * 0.4);
+      } else if (c.hold) {
+        // holding a pole or strap overhead
+        L(5, 0.22 * W, chY + 0.28, 0.06); L(7, 0.14, chY + 0.62, 0.12); L(6, -0.26 * W, chY - 0.22, 0); L(8, -0.27 * W, chY - 0.5, 0.06);
+      } else if (c.phone && sp < 0.6) {
+        L(5, 0.22 * W, chY - 0.2, 0.12); L(6, -0.22 * W, chY - 0.2, 0.12); L(7, 0.07, chY - 0.02, 0.3); L(8, -0.07, chY - 0.02, 0.3);
+      } else if (c.prop === 1) {
+        // carrying something on the head (coolie trunk, vendor basket)
+        L(5, 0.3 * W, chY + 0.3, 0.02); L(6, -0.3 * W, chY + 0.3, 0.02); L(7, 0.22, chY + 0.6, 0.02); L(8, -0.22, chY + 0.6, 0.02);
+      } else if (c.prop === 2) {
+        // chai kettle in one hand, cups in the other
+        L(5, 0.27 * W, chY - 0.25, 0.08); L(7, 0.28 * W, chY - 0.5, 0.18); L(6, -0.26 * W, chY - 0.2, 0.18); L(8, -0.2, chY - 0.2, 0.36);
+      } else if (c.clap) {
+        const cl = Math.abs(Math.sin(c.ph * 2.2)) * 0.12;
+        L(5, 0.22 * W, chY - 0.12, 0.16); L(6, -0.22 * W, chY - 0.12, 0.16); L(7, 0.02 + cl, chY + 0.05, 0.34); L(8, -0.02 - cl, chY + 0.05, 0.34);
+      } else {
+        const sq2 = sq * 0.12;
+        L(5, (0.27 - sq2) * W, chY - 0.26, as * 0.55 + 0.02); L(6, -(0.27 - sq2) * W, chY - 0.26, -as * 0.55 + 0.02);
+        L(7, (0.27 - sq2) * W, chY - 0.52 + run * 0.2, as + 0.06 + run * 0.1); L(8, -(0.27 - sq2) * W, chY - 0.52 + run * 0.2, -as + 0.06 + run * 0.1);
+      }
+    }
+  }
+  // follow the target pose; a slightly soft follow gives the wobble
+  const J = c.J;
+  if (snap) { J.set(T); return; }
+  if (c.getT > 0) {
+    // getting up: blend from where the ragdoll lay to the standing pose
+    const t = 1 - c.getT / 0.55, e = t * t * (3 - 2 * t);
+    const G = c.G; for (let i = 0; i < NJ * 3; i++) J[i] = lerp(G[i], T[i], e);
+    return;
+  }
+  const k = 1 - Math.exp(-(c.state === 'hang' ? 14 : 26) * dt);
+  for (let i = 0; i < NJ * 3; i += 3) {
+    // feet and pelvis stick to the target; the upper body and hands lag a touch
+    const kk = (i === 0 || i >= 15 && i <= 26) ? k * 0.7 : k;
+    J[i] += (T[i] - J[i]) * kk; J[i + 1] += (T[i + 1] - J[i + 1]) * kk; J[i + 2] += (T[i + 2] - J[i + 2]) * kk;
+  }
+  // stop big lags when the body teleports (boarding carriers etc.)
+  if (Math.abs(J[6] - T[6]) > 1.5 || Math.abs(J[8] - T[8]) > 1.5) J.set(T);
+}
+// --- ragdoll ---
+const RAG_MAX = 14;
+let ragCount = 0;
+function knock(c, vx, vy, vz, why) {
+  if (c.state === 'rag' || c.dead) return false;
+  if (!c.isMe && ragCount >= RAG_MAX) { c.vel.x += vx * 0.4; c.vel.z += vz * 0.4; c.stag = 0.5; return false; }
+  ragCount++;
+  const J = c.J, n = NJ * 3;
+  const R = c.rag = { p: new Float32Array(J), o: new Float32Array(n), L: [], settle: 0 };
+  const dt = 1 / 60;
+  for (let i = 0; i < n; i += 3) {
+    const h = (J[i + 1] - c.pos.y) / 1.6; // spin: head and shoulders get more of the hit, feet trip
+    R.o[i] = J[i] - (vx * (0.7 + h * 0.5) + c.vel.x * 0.5) * dt;
+    R.o[i + 1] = J[i + 1] - (vy + h * 0.6) * dt;
+    R.o[i + 2] = J[i + 2] - (vz * (0.7 + h * 0.5) + c.vel.z * 0.5) * dt;
+  }
+  for (const [a, b] of STICKS) R.L.push(Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]));
+  c.state = 'rag'; c.ragT = 0; c.hold = null; c.pushT = 0; c.diveT = 0; c.sitT = 0;
+  c.why = why;
+  if (c.isMe) onMeKnocked(why, Math.hypot(vx, vz));
+  return true;
+}
+const RAG_G = 22;
+function ragStep(c, dt) {
+  const R = c.rag, p = R.p, o = R.o, n = NJ * 3;
+  c.ragT += dt;
+  // carrier (moving train) drags the ragdoll with it
+  const cv = c.carrier ? c.carrier.vx || 0 : 0;
+  let energy = 0;
+  for (let i = 0; i < n; i += 3) {
+    const vx = (p[i] - o[i]) * 0.985, vy = (p[i + 1] - o[i + 1]) * 0.99, vz = (p[i + 2] - o[i + 2]) * 0.985;
+    o[i] = p[i]; o[i + 1] = p[i + 1]; o[i + 2] = p[i + 2];
+    p[i] += vx + cv * dt; p[i + 1] += vy - RAG_G * dt * dt; p[i + 2] += vz;
+    o[i] += cv * dt;
+    energy += vx * vx + vy * vy + vz * vz;
+  }
+  for (let it = 0; it < 4; it++) {
+    for (let s = 0; s < STICKS.length; s++) {
+      const a = STICKS[s][0] * 3, b = STICKS[s][1] * 3, L = R.L[s];
+      const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.hypot(dx, dy, dz) || 1e-4, k = (d - L) / d * 0.5;
+      p[a] += dx * k; p[a + 1] += dy * k; p[a + 2] += dz * k; p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k;
+    }
+    // floor and walls
+    for (let i = 0; i < n; i += 3) {
+      const rad = i === 0 ? 0.2 : i <= 6 ? 0.15 : 0.07;
+      const g = groundAt(p[i], p[i + 2], p[i + 1] + 0.3);
+      if (p[i + 1] < g + rad) {
+        p[i + 1] = g + rad;
+        // friction on the floor
+        o[i] = lerp(o[i], p[i] - cv * dt, 0.25); o[i + 2] = lerp(o[i + 2], p[i + 2], 0.25);
+        if (o[i + 1] < p[i + 1]) o[i + 1] = p[i + 1] + (o[i + 1] - p[i + 1]) * -0.3;
+      }
+      if (it === 3 || i === 6) { const w = wallPush(p[i], p[i + 2], p[i + 1], rad); if (w) { p[i] += w.x; p[i + 2] += w.z; } }
+    }
+  }
+  // the crowd: torso points shove people they land on
+  const px = p[6], pz = p[8];
+  forNear(px, pz, 1.1, o2 => {
+    if (o2 === c || o2.state === 'rag' || o2.state === 'sit') return;
+    const dx = o2.pos.x - px, dz = o2.pos.z - pz, d = Math.hypot(dx, dz);
+    if (d < 0.6 && d > 1e-3 && p[7] < o2.pos.y + 1.4) {
+      const v = Math.hypot(p[6] - o[6], p[8] - o[8]) / dt;
+      const k = (0.6 - d) * 0.4;
+      p[6] -= dx / d * k * 0.5; p[8] -= dz / d * k * 0.5;
+      o2.vel.x += dx / d * k * 8; o2.vel.z += dz / d * k * 8;
+      // DOMINO: a body flying fast enough knocks the next one over too
+      if (v > 5 && c.chain < 3) { const ok = knock(o2, dx / d * v * 0.6, 2, dz / d * v * 0.6, 'domino'); if (ok) { o2.rag.chainBy = c; c.chain = (c.chain || 0) + 1; sfx('oof', 0.6, o2.pos.x, o2.pos.z); if (c.isMe || (c.rag.chainBy && c.rag.chainBy.isMe)) STATS.dominos++; } }
+    }
+  });
+  // landed thud
+  const vy = (p[7] - o[7]) / dt;
+  if (R.lastVy < -5 && vy > -1) { sfx('thud', Math.min(1, -R.lastVy / 10), p[6], p[8]); if (c.isMe) shake(0.25); dust(p[6], groundAt(p[6], p[8], p[7] + 0.3) + 0.05, p[8], 6); }
+  R.lastVy = vy;
+  c.J.set(p);
+  // settled long enough? stand up
+  if (energy < 0.0006 * dt * 60) R.settle += dt; else R.settle = 0;
+  const minT = c.isMe ? 0.75 : 0.9;
+  if ((R.settle > (c.isMe ? 0.25 : 0.5) && c.ragT > minT) || c.ragT > 3.5) standUp(c);
+}
+function standUp(c) {
+  const p = c.rag.p;
+  // feet go where the hips are; face the way the head points
+  c.pos.x = p[6]; c.pos.z = p[8];
+  const wp = wallPush(c.pos.x, c.pos.z, p[7], c.r + 0.02); if (wp) { c.pos.x += wp.x; c.pos.z += wp.z; }
+  c.pos.y = groundAt(c.pos.x, c.pos.z, p[7] + 0.5);
+  const hx = p[0] - p[6], hz = p[2] - p[8];
+  if (Math.hypot(hx, hz) > 0.2) c.yaw = c.yawV = Math.atan2(hx, hz);
+  c.vel.x = c.vel.z = c.vel.y = 0;
+  c.G = new Float32Array(p); c.getT = 0.55; c.state = 'walk'; c.rag = null; ragCount--; c.chain = 0; c.stag = 0;
+  c.grounded = true; c.air = 0;
+  if (c.isMe) onMeUp();
+}
+
+// ================= the walkable world =================
+// Floors (flat or stair ramps) and walls are axis-aligned boxes. The ground (street, platforms, bridges, stations)
+// never moves and sits in a 4 m grid; the train is a moving carrier with its own floors and walls in train space.
+const STATIC = { floors: [], walls: [], grid: new Map() };
+const CELL = 4;
+const gk = (ix, iz) => ix * 73856093 ^ iz * 19349663;
+function gridAdd(o) { const ax = Math.floor(o.x0 / CELL), bx = Math.floor(o.x1 / CELL), az = Math.floor(o.z0 / CELL), bz = Math.floor(o.z1 / CELL); for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) { const k = gk(i, j); let l = STATIC.grid.get(k); if (!l) STATIC.grid.set(k, l = { f: [], w: [] }); (o.isW ? l.w : l.f).push(o); } }
+function floor(x0, x1, z0, z1, y, o = {}) { const f = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y, ...o }; STATIC.floors.push(f); gridAdd(f); return f; }
+// stairs: y goes from y0 at a0 to y1 at a1 along the axis
+function stairs(ax, a0, a1, c0, c1, y0, y1, o = {}) { const f = ax === 'x' ? floor(a0, a1, c0, c1, Math.max(y0, y1), o) : floor(c0, c1, a0, a1, Math.max(y0, y1), o); f.ramp = { ax, a0, a1, y0, y1 }; return f; }
+function wall(x0, x1, z0, z1, y0 = -1, y1 = 3, o = {}) { const w = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0, y1, isW: true, ...o }; STATIC.walls.push(w); gridAdd(w); return w; }
+function floorY(f, x, z) { if (!f.ramp) return f.y; const r = f.ramp, a = r.ax === 'x' ? x : z, t = clamp((a - r.a0) / (r.a1 - r.a0), 0, 1); return lerp(r.y0, r.y1, t); }
+// carriers: things that move and carry people (the train). Local floors/walls are in carrier space (x - carrier.x)
+const CARRIERS = [];
+let GA_C = null, GA_F = null;
+function groundAt(x, z, yRef) {
+  let best = 0, bc = null, bf = null; // the street and the track bed are at y = 0 everywhere
+  const l = STATIC.grid.get(gk(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (l) for (const f of l.f) { if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1 || f.off) continue; const y = floorY(f, x, z); if (y <= yRef + 0.5 && y > best) { best = y; bf = f; } }
+  for (const C of CARRIERS) {
+    if (!C.on) continue;
+    const lx = x - C.x; if (lx < C.minX || lx > C.maxX || z < C.minZ || z > C.maxZ) continue;
+    for (const f of C.floors) { if (lx < f.x0 || lx > f.x1 || z < f.z0 || z > f.z1 || f.off) continue; if (f.y <= yRef + 0.5 && f.y > best) { best = f.y; bc = C; bf = f; } }
+  }
+  GA_C = bc; GA_F = bf; return best;
+}
+// push a circle at (x,z) with feet at y out of walls; returns the push or null
+const _wp = { x: 0, z: 0 };
+let WP_ME = false; // the player may jump onto a train that is still moving; the crowd waits till it slows
+function wallPush1(w, x, z, y, r, out) {
+  if (y > w.y1 - 0.05 || y + 1.5 < w.y0 || w.off) return false;
+  const cx = clamp(x, w.x0, w.x1), cz = clamp(z, w.z0, w.z1);
+  let dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz;
+  if (d2 > r * r) return false;
+  if (w.gate && w.gate(x, z, y)) return false;
+  if (d2 < 1e-8) {
+    // inside the box: leave by the nearest face
+    const l = x - w.x0, rgt = w.x1 - x, b = z - w.z0, t = w.z1 - z, m = Math.min(l, rgt, b, t);
+    if (m === l) out.x -= l + r; else if (m === rgt) out.x += rgt + r; else if (m === b) out.z -= b + r; else out.z += t + r;
+    return true;
+  }
+  const d = Math.sqrt(d2), k = (r - d) / d; out.x += dx * k; out.z += dz * k; return true;
+}
+function wallPush(x, z, y, r) {
+  _wp.x = 0; _wp.z = 0; let hit = false;
+  const ax = Math.floor((x - r) / CELL), bx = Math.floor((x + r) / CELL), az = Math.floor((z - r) / CELL), bz = Math.floor((z + r) / CELL);
+  for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) { const l = STATIC.grid.get(gk(i, j)); if (l) for (const w of l.w) if (wallPush1(w, x + _wp.x, z + _wp.z, y, r, _wp)) hit = true; }
+  for (const C of CARRIERS) {
+    if (!C.on) continue;
+    const lx = x - C.x; if (lx < C.minX - 1 || lx > C.maxX + 1 || z < C.minZ - 1 || z > C.maxZ + 1) continue;
+    for (const w of C.walls) if (wallPush1(w, lx + _wp.x, z + _wp.z, y, r, _wp)) hit = true;
+  }
+  return hit ? _wp : null;
+}
+// ---------------- crowd spatial hash ----------------
+const HC = 1.25, HASH = new Map();
+function hashBuild() { HASH.clear(); for (const c of CH) { if (c.dead || c.state === 'pack') continue; const k = gk(Math.floor(c.pos.x / HC), Math.floor(c.pos.z / HC)); let l = HASH.get(k); if (!l) HASH.set(k, l = []); l.push(c); } }
+function forNear(x, z, r, fn) { const ax = Math.floor((x - r) / HC), bx = Math.floor((x + r) / HC), az = Math.floor((z - r) / HC), bz = Math.floor((z + r) / HC); for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) { const l = HASH.get(gk(i, j)); if (l) for (const c of l) fn(c); } }
+
+// ---------------- moving the people ----------------
+const GRAV = 22;
+function moveChar(c, dt) {
+  if (c.state === 'rag') { ragStep(c, dt); return; }
+  if (c.getT > 0) c.getT -= dt;
+  if (c.state === 'pack' || c.state === 'sit') {
+    // packed riders and seated people ride along; they only sway
+    if (c.carrier) c.pos.x += c.carrier.vx * dt;
+    c.ph += dt; c.lean.x = damp(c.lean.x, (c.carrier ? c.carrier.lurch : 0) * 0.4, 4, dt);
+    return;
+  }
+  // desired velocity (relative to whatever we stand on) comes from the brain or the player
+  const want = c.want || { x: 0, z: 0 };
+  const onG = c.grounded;
+  const acc = c.isMe ? (onG ? 16 : 5) : (onG ? 7 : 2);
+  if (c.state === 'dive') {
+    c.diveT += dt;
+    const f = onG ? 3.2 : 0.4; c.vel.x = damp(c.vel.x, 0, f, dt); c.vel.z = damp(c.vel.z, 0, f, dt);
+    if (c.diveT > 0.75 && onG) { c.state = 'walk'; c.getT = 0.3; c.G = new Float32Array(c.J); }
+  } else {
+    c.vel.x = damp(c.vel.x, want.x, acc * 0.5, dt); c.vel.z = damp(c.vel.z, want.z, acc * 0.5, dt);
+  }
+  if (c.stag > 0) c.stag -= dt;
+  if (c.pushT > 0) c.pushT -= dt;
+  // ride the carrier
+  const C = c.carrier;
+  if (C) c.pos.x += C.vx * dt;
+  c.pos.x += c.vel.x * dt; c.pos.z += c.vel.z * dt;
+  // walls
+  WP_ME = c.isMe; const w = wallPush(c.pos.x, c.pos.z, c.pos.y, c.r); WP_ME = false;
+  if (w) { c.pos.x += w.x; c.pos.z += w.z; const l = Math.hypot(w.x, w.z); if (l > 1e-4) { const nx = w.x / l, nz = w.z / l, vn = c.vel.x * nx + c.vel.z * nz; if (vn < 0) { c.vel.x -= vn * nx; c.vel.z -= vn * nz; if (c.isMe && vn < -5 && c.state === 'dive') { knock(c, nx * 3, 2, nz * 3, 'wall'); return; } } } c.wallHit = true; } else c.wallHit = false;
+  // floor
+  const g = groundAt(c.pos.x, c.pos.z, c.pos.y + (onG ? 0.5 : 0.15));
+  const nc = GA_C, nf = GA_F;
+  if (c.pos.y > g + 0.06 || c.vel.y > 0) {
+    c.vel.y -= GRAV * dt; c.pos.y += c.vel.y * dt; c.air += dt; c.grounded = false;
+    if (c.pos.y <= g) { c.pos.y = g; landed(c, -c.vel.y); c.vel.y = 0; c.grounded = true; }
+  } else {
+    if (!onG) landed(c, -c.vel.y);
+    c.pos.y = g - c.pos.y > 0.3 ? damp(c.pos.y, g, 30, dt) : g; c.vel.y = 0; c.grounded = true; c.air = 0;
+  }
+  // stepping on or off something that moves keeps your momentum: off a moving train, that means a tumble
+  if (c.grounded && nc !== c.carrier) {
+    const vOld = c.carrier ? c.carrier.vx : 0, vNew = nc ? nc.vx : 0, dv = vOld - vNew;
+    c.vel.x += dv; c.carrier = nc;
+    if (Math.abs(dv) > (c.isMe ? 3.4 : 2.6)) { knock(c, c.vel.x * 0.8, 2.5, c.vel.z, 'train'); return; }
+  } else if (c.grounded) c.carrier = nc;
+  c.floor = nf;
+  // turn to face where we're going
+  const sp = Math.hypot(c.vel.x, c.vel.z);
+  c.spdNow = sp;
+  if (sp > 0.25 && c.state !== 'dive') { const ty = Math.atan2(c.vel.x, c.vel.z); c.yaw = ty; }
+  else if (c.faceYaw != null) c.yaw = c.faceYaw;
+  const turn = angW(c.yaw - c.yawV);
+  c.yawV += turn * (1 - Math.exp(-(c.isMe ? 16 : 9) * dt));
+  // lean into turns and bumps a little
+  c.lean.x = damp(c.lean.x, clamp(-turn * 0.25, -0.18, 0.18) + (c.carrier ? c.carrier.lurch * 0.6 : 0), 6, dt);
+  // gait
+  const prev = c.ph; c.ph += dt * (sp < 0.2 ? 1.2 : 2.4 + sp * 2.1);
+  if (c.isMe && c.grounded && sp > 1 && Math.floor(prev / Math.PI) !== Math.floor(c.ph / Math.PI)) sfx('step', 0.5 + sp * 0.1);
+}
+function landed(c, v) {
+  if (v > 4) { if (c.isMe) sfx('land', Math.min(1, v / 10)); dust(c.pos.x, c.pos.y + 0.05, c.pos.z, v > 7 ? 5 : 2); }
+  if (v > 11) knock(c, c.vel.x, 1, c.vel.z, 'fall');
+}
+// crowd pressure: overlapping people push apart, weighted by how hard each one pushes; returns nothing,
+// but leaves c.press (how squeezed you are) for the pose and for slowing the player down
+function separate(dt) {
+  for (const c of CH) c.press = 0;
+  for (const c of CH) {
+    if (c.dead || c.state === 'rag' || c.state === 'pack') continue;
+    forNear(c.pos.x, c.pos.z, 0.9, o => {
+      if (o === c || o.id < c.id || o.state === 'rag' || o.dead) return;
+      if (Math.abs(o.pos.y - c.pos.y) > 1.2) return;
+      const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, rr2 = c.r + o.r, d2 = dx * dx + dz * dz;
+      if (d2 >= rr2 * rr2) return;
+      const d = Math.sqrt(d2) || 1e-3, ov = rr2 - d, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
+      // who gives way: heavier, pushier and seated people move less
+      let wc = c.state === 'sit' ? 0.02 : 1 / (c.mass * c.pushW), wo = o.state === 'sit' ? 0.02 : 1 / (o.mass * o.pushW);
+      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : 0.75;
+      const s = wc + wo, kc = wc / s, ko = wo / s, push = Math.min(ov, 0.12) * 0.9;
+      if (c.state !== 'sit') { c.pos.x -= nx * push * kc; c.pos.z -= nz * push * kc; }
+      if (o.state !== 'sit') { o.pos.x += nx * push * ko; o.pos.z += nz * push * ko; }
+      c.press += ov; o.press += ov;
+      // velocity: bodies don't pass through; a fast hit transfers
+      const rv = (o.vel.x - c.vel.x) * nx + (o.vel.z - c.vel.z) * nz;
+      if (rv < 0) {
+        const j = -rv * 0.6;
+        c.vel.x -= nx * j * kc; c.vel.z -= nz * j * kc; o.vel.x += nx * j * ko; o.vel.z += nz * j * ko;
+        if (-rv > 2.5) { sfx('bump', Math.min(1, -rv / 6), c.pos.x, c.pos.z); bumpHit(c, o, -rv, nx, nz); }
+      }
+    });
+  }
+}
+// a diving or sprinting body bowls people over
+function bumpHit(a, b, v, nx, nz) {
+  const hit = (x, y, s) => { if (y.state === 'sit' || y.kind === 'coolie' && !x.isMe) return; if (x.state === 'dive' && v > 3.2 || v > 6.5) { if (knock(y, s * nx * v * 1.1, 2.5, s * nz * v * 1.1, 'bowled')) { sfx('oof', 0.8, y.pos.x, y.pos.z); if (x.isMe) STATS.bowled++; } } else if (v > 3.5) y.stag = 0.4; };
+  hit(a, b, 1); hit(b, a, -1);
+}
+
+// ================= drawing people: a few instanced meshes for the whole crowd =================
+const MAXC = 340;
+function outlineMat(k) {
+  const m = new THREE.MeshBasicMaterial({ color: 0x2a1a10, side: THREE.BackSide });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normal * ${k.toFixed(3)};`); };
+  return m;
+}
+const DR = {};
+function makeIM(name, geo, n, { ol = 0, cast = true, color = true, mat } = {}) {
+  const m = mat || new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad });
+  const im = new THREE.InstancedMesh(geo, m, n);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  if (color) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+  im.castShadow = cast; im.receiveShadow = false; im.frustumCulled = false; im.count = 0;
+  scene.add(im);
+  if (ol && !LOW) { const o = new THREE.InstancedMesh(geo, outlineMat(ol), n); o.instanceMatrix = im.instanceMatrix; o.frustumCulled = false; o.count = 0; scene.add(o); im.userData.ol = o; }
+  DR[name] = { im, i: 0 };
+  return im;
+}
+{
+  const cap = new THREE.CapsuleGeometry(0.5, 1, 3, 10);
+  makeIM('head', new THREE.SphereGeometry(1, 16, 12), MAXC, { ol: 0.09 });
+  makeIM('hair', new THREE.SphereGeometry(1.04, 14, 8, 0, TAU, 0, Math.PI * 0.52), MAXC, { ol: 0.06 });
+  makeIM('hairb', new THREE.SphereGeometry(1, 10, 8), MAXC, { ol: 0.1 });
+  makeIM('torso', cap, MAXC, { ol: 0.07 });
+  makeIM('limb', new THREE.CapsuleGeometry(0.5, 1, 2, 7), MAXC * 8, { ol: 0.14 });
+  makeIM('hand', new THREE.SphereGeometry(1, 8, 6), MAXC * 2, { cast: false });
+  makeIM('foot', new THREE.BoxGeometry(1, 1, 1), MAXC * 2, { ol: 0.12, cast: false });
+  makeIM('eye', new THREE.SphereGeometry(1, 8, 6), MAXC * 2, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x1a1010 }) });
+  makeIM('skirt', new THREE.ConeGeometry(1, 1, 12, 1, true), MAXC, { ol: 0.06, mat: new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, side: THREE.DoubleSide }) });
+  makeIM('acc', new THREE.BoxGeometry(1, 1, 1), MAXC * 2, { ol: 0.06 });
+  makeIM('must', new THREE.BoxGeometry(1, 1, 1), MAXC, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x1a1010 }) });
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new V3(), _sc = new V3(), _a = new V3(), _b = new V3(), _d = new V3(), _up = new V3(0, 1, 0);
+const _X = new V3(), _Y = new V3(), _Z = new V3(), _col = new THREE.Color();
+function put(name, m, col) { const D = DR[name]; if (D.i >= D.im.instanceMatrix.count) return; D.im.setMatrixAt(D.i, m); if (col != null && D.im.instanceColor) { _col.setHex(col); D.im.instanceColor.setXYZ(D.i, _col.r, _col.g, _col.b); } D.i++; }
+function seg(name, J, a, b, r, col, ext = 1.1) {
+  _a.set(J[a * 3], J[a * 3 + 1], J[a * 3 + 2]); _b.set(J[b * 3], J[b * 3 + 1], J[b * 3 + 2]);
+  _d.subVectors(_b, _a); const L = _d.length() || 1e-3; _d.multiplyScalar(1 / L);
+  _q.setFromUnitVectors(_up, _d); _p.addVectors(_a, _b).multiplyScalar(0.5); _sc.set(r * 2, (L + r * ext) / 2, r * 2);
+  _m.compose(_p, _q, _sc); put(name, _m, col);
+}
+function basisAt(name, pos, sx, sy, sz, col) { _m.makeBasis(_X, _Y, _Z); _m.scale(_sc.set(sx, sy, sz)); _m.setPosition(pos); put(name, _m, col); }
+const _hp = new V3();
+const CAMPOS = new V3();
+function drawChars() {
+  for (const k in DR) DR[k].i = 0;
+  const cx = camera.position.x, cz = camera.position.z;
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  for (const c of CH) {
+    if (c.dead || c.hidden) continue;
+    const dx = c.pos.x - cx, dz = c.pos.z - cz, d2 = dx * dx + dz * dz;
+    if (d2 > 110 * 110) continue;
+    if (d2 > 36 && dx * fx + dz * fz < -6) continue; // behind the camera
+    if (!c.isMe && d2 < (CAM.tight > 0.5 ? 2.6 : 1.3) && Math.abs(c.J[1] - camera.position.y) < 1.4) continue; // right in front of the lens
+    const J = c.J, L = c.look, s = L.scale, W = L.wide;
+    // torso basis from the joints
+    const chx = J[3], chy = J[4], chz = J[5], pvx = J[6], pvy = J[7], pvz = J[8];
+    _Y.set(chx - pvx, chy - pvy, chz - pvz).normalize();
+    _X.set(J[9] - J[12], J[10] - J[13], J[11] - J[14]);
+    _X.addScaledVector(_Y, -_X.dot(_Y)); if (_X.lengthSq() < 1e-6) _X.set(1, 0, 0); _X.normalize();
+    _Z.crossVectors(_X, _Y);
+    const top = L.top, skin = L.skin;
+    // torso
+    _p.set((chx + pvx) / 2 + _Y.x * 0.04, (chy + pvy) / 2 + _Y.y * 0.04, (chz + pvz) / 2 + _Y.z * 0.04);
+    const kurta = L.style === 'kurta';
+    basisAt('torso', _p, 0.46 * W * s, 0.34 * s * (kurta ? 1.12 : 1), 0.32 * s * W ** 0.5, top);
+    // head: sits on the chest, nods with it
+    _hp.set(J[0], J[1], J[2]);
+    const hr = 0.215 * s * (L.scale < 0.85 ? 1.15 : 1);
+    basisAt('head', _hp, hr, hr * 1.02, hr, skin);
+    if (L.hs !== 'bald') { _p.copy(_hp).addScaledVector(_Y, 0.025 * s).addScaledVector(_Z, -0.02); basisAt('hair', _p, hr, hr * (L.hs === 'spiky' ? 1.3 : 1), hr, L.hair); }
+    else { _p.copy(_hp).addScaledVector(_Y, -0.03).addScaledVector(_Z, -0.05); basisAt('hair', _p, hr * 0.98, hr * 0.6, hr * 0.98, L.hair); }
+    if (L.hs === 'bun') { _p.copy(_hp).addScaledVector(_Z, -hr * 0.95).addScaledVector(_Y, hr * 0.2); basisAt('hairb', _p, hr * 0.42, hr * 0.42, hr * 0.42, L.hair); }
+    else if (L.hs === 'long') { _p.copy(_hp).addScaledVector(_Z, -hr * 0.6).addScaledVector(_Y, -hr * 0.55); basisAt('hairb', _p, hr * 0.85, hr * 1.1, hr * 0.5, L.hair); }
+    // eyes (with a blink now and then)
+    const bl = ((c.blink + T_now) % 4.2) < 0.12 ? 0.15 : 1;
+    for (const sd of [-1, 1]) { _p.copy(_hp).addScaledVector(_Z, hr * 0.86).addScaledVector(_X, sd * hr * 0.36).addScaledVector(_Y, hr * 0.12); basisAt('eye', _p, hr * 0.17, hr * 0.2 * bl, hr * 0.12); }
+    if (L.must) { _p.copy(_hp).addScaledVector(_Z, hr * 0.93).addScaledVector(_Y, -hr * 0.28); basisAt('must', _p, hr * 0.62, hr * 0.13, hr * 0.12); }
+    // limbs
+    const armT = top, foreC = L.half ? skin : top, leg = L.pants;
+    seg('limb', J, 3, 5, 0.068 * s * (W > 1.15 ? 1.2 : 1), armT); seg('limb', J, 4, 6, 0.068 * s * (W > 1.15 ? 1.2 : 1), armT);
+    seg('limb', J, 5, 7, 0.06 * s, foreC); seg('limb', J, 6, 8, 0.06 * s, foreC);
+    seg('limb', J, 9, 11, 0.09 * s * W ** 0.5, leg); seg('limb', J, 10, 12, 0.09 * s * W ** 0.5, leg);
+    seg('limb', J, 11, 13, 0.078 * s, leg); seg('limb', J, 12, 14, 0.078 * s, leg);
+    for (const h of [7, 8]) { _p.set(J[h * 3], J[h * 3 + 1], J[h * 3 + 2]); _m.makeScale(0.075 * s, 0.075 * s, 0.075 * s); _m.setPosition(_p); put('hand', _m, skin); }
+    // shoes: point the way the body faces
+    const yaw = Math.atan2(_Z.x, _Z.z);
+    for (const f of [13, 14]) { _p.set(J[f * 3] + Math.sin(yaw) * 0.05, J[f * 3 + 1] - 0.02, J[f * 3 + 2] + Math.cos(yaw) * 0.05); _q.setFromAxisAngle(_up, yaw); _m.compose(_p, _q, _sc.set(0.14 * s, 0.08 * s, 0.25 * s)); put('foot', _m, L.shoe); }
+    // saree / kurta skirt: a cone from the waist
+    if (L.style === 'saree' || L.style === 'salwar' || kurta) {
+      const fy = Math.min(J[13 * 3 + 1], J[14 * 3 + 1]);
+      const low = L.style === 'saree' ? Math.max(c.state === 'rag' ? fy : c.pos.y, fy) + 0.04 : (J[11 * 3 + 1] + J[12 * 3 + 1]) / 2;
+      const h = Math.max(0.2, pvy + 0.08 - low);
+      if (c.state === 'rag') { _p.set(pvx, pvy, pvz); seg('skirt', J, 2, 11, 0.16 * s * W, top, 0.5); }
+      else { _p.set(pvx, pvy + 0.08 - h / 2, pvz); _q.setFromAxisAngle(_up, yaw); _m.compose(_p, _q, _sc.set(0.3 * s * W, h, 0.27 * s * W)); put('skirt', _m, top); }
+      if (L.style === 'saree') { _p.set((chx + pvx) / 2, (chy + pvy) / 2 + 0.04, (chz + pvz) / 2).addScaledVector(_Z, 0.13 * s); _m.makeBasis(_X, _Y, _Z); _m.multiply(new THREE.Matrix4().makeRotationZ(0.75)); _m.scale(_sc.set(0.14 * s, 0.62 * s, 0.05)); _m.setPosition(_p); put('acc', _m, shade(top, 0.75)); }
+    }
+    // bags and things people carry
+    if (L.bag === 1) { _p.set((chx + pvx) / 2, (chy + pvy) / 2 + 0.05, (chz + pvz) / 2).addScaledVector(_Z, -0.24 * s * W ** 0.5); basisAt('acc', _p, 0.32 * s, 0.38 * s, 0.16 * s, L.bagc); }
+    else if (L.bag === 2) { _p.set(J[6] + 0, J[7], J[8]).addScaledVector(_X, -0.3 * s * W).addScaledVector(_Y, -0.02); basisAt('acc', _p, 0.1 * s, 0.24 * s, 0.26 * s, L.bagc); }
+    else if (L.bag === 3) { _p.set(J[21], J[22] - 0.17 * s, J[23]); basisAt('acc', _p, 0.08 * s, 0.26 * s, 0.38 * s, L.bagc); }
+    if (c.prop === 1) { _p.set(J[0], J[1] + 0.32 * s, J[2]); basisAt('acc', _p, 0.62, 0.28, 0.42, c.propC || 0x6a4a2a); }
+    else if (c.prop === 2) { _p.set(J[21], J[22] - 0.12, J[23]); basisAt('acc', _p, 0.16, 0.24, 0.16, 0xc9ced2); }
+    else if (c.prop === 3) { _p.set(J[24], J[25] - 0.1, J[26]); basisAt('acc', _p, 0.14, 0.2, 0.14, 0xd0d6da); } // steel tiffin
+    else if (c.prop === 4) { _p.set(J[0], J[1] + 0.25, J[2]); basisAt('acc', _p, 0.5, 0.12, 0.5, 0xd9b26a); } // vendor basket
+  }
+  for (const k in DR) { const D = DR[k], im = D.im; im.count = D.i; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (im.userData.ol) im.userData.ol.count = D.i; }
+}
+// ---------------- little effects: dust puffs, screen shake, floating marks ----------------
+const FX = [];
+const dustGeo = new THREE.IcosahedronGeometry(1, 0);
+const dustIM = new THREE.InstancedMesh(dustGeo, new THREE.MeshToonMaterial({ color: 0xf2e6cc, gradientMap: grad, transparent: true, opacity: 0.85 }), 160);
+dustIM.frustumCulled = false; dustIM.count = 0; scene.add(dustIM);
+function dust(x, y, z, n = 4, sp = 1.4) { for (let i = 0; i < n; i++) { if (FX.length > 150) FX.shift(); FX.push({ x, y, z, vx: (Math.random() - 0.5) * sp, vy: Math.random() * sp * 0.6 + 0.3, vz: (Math.random() - 0.5) * sp, t: 0, life: 0.5 + Math.random() * 0.3, s: 0.08 + Math.random() * 0.08 }); } }
+function fxTick(dt) {
+  let n = 0;
+  for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dt; if (f.t > f.life) { FX.splice(i, 1); continue; } f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy -= 0.8 * dt; }
+  for (const f of FX) { const k = 1 - f.t / f.life, s = f.s * (0.6 + (1 - k) * 1.4) * k; _m.makeScale(s, s, s); _m.setPosition(f.x, f.y, f.z); dustIM.setMatrixAt(n++, _m); }
+  dustIM.count = n; dustIM.instanceMatrix.needsUpdate = true;
+}
+const SHAKE = { a: 0 };
+function shake(a) { SHAKE.a = Math.max(SHAKE.a, a); }
+
+// ================= you =================
+const STATS = { tumbles: 0, bowled: 0, dominos: 0, shoves: 0, vada: 0, missed: 0, swept: 0, seat: 0, ticket: false, dal: false, tcCaught: false, pulled: 0 };
+const ME_LOOK = { skin: 0xc48a5c, hair: 0x1a1210, shoe: 0x3a2414, style: 'shirt', top: 0xfff4c2, pants: 0x34404f, hs: 'short', half: false, bag: 0, bagc: 0x2a2a2a, glasses: false, must: true, scale: 1, wide: 1.02 };
+const PL = { boost: 0, jumpCd: 0, actCd: 0, airJump: false, lastHit: -9, coyote: 0, holdT: 0 };
+const RUN_SPD = 5.3, BOOST_SPD = 6.6;
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.75, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; scene.add(ring);
+function camRight() { return { x: -Math.cos(CAM.yaw), z: Math.sin(CAM.yaw) }; }
+function playerTick(dt) {
+  const c = ME; if (!c) return;
+  PL.boost = Math.max(0, PL.boost - dt); PL.jumpCd -= dt; PL.actCd -= dt;
+  const ctl = GAME.ctl && c.state !== 'rag' && !GAME.lockMe;
+  // camera-relative stick
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), r = camRight();
+  let mx = ctl ? IN.mx : 0, mz = ctl ? IN.mz : 0;
+  let wx = fx * mz + r.x * mx, wz = fz * mz + r.z * mx;
+  const press = c.press || 0;
+  // a packed crowd slows you down; squeezing turns your shoulders
+  const top = (PL.boost > 0 ? BOOST_SPD : RUN_SPD) / (1 + press * 2.2) * (c.hang ? 0.35 : 1);
+  c.squeeze = damp(c.squeeze || 0, clamp(press * 2.5, 0, 1), 6, dt);
+  c.want = c.want || { x: 0, z: 0 };
+  c.want.x = wx * top; c.want.z = wz * top;
+  if (c.state === 'sit') { c.want.x = c.want.z = 0; if (ctl && (Math.hypot(mx, mz) > 0.6 || IN.actP)) standFromSeat(c); }
+  // jump: also how you hop onto the footboard and over puddles
+  if (c.grounded) PL.coyote = 0.12; else PL.coyote -= dt;
+  if (ctl && IN.jumpP && PL.coyote > 0 && PL.jumpCd < 0 && (c.state === 'walk')) {
+    c.vel.y = 7.2; c.pos.y += 0.02; c.grounded = false; PL.jumpCd = 0.3; PL.coyote = 0; sfx('jump');
+    if (c.hang) c.hangLean = 0.6; // leaning in on the footboard
+  }
+  // ACTION: one button that does the obvious thing
+  if (ctl && IN.actP && PL.actCd < 0) doAction(c);
+  // hold a pole or strap: stand still in the train with the button held
+  c.hold = null;
+  if (ctl && c.carrier && c.state === 'walk' && (IN.act || c.hang) && TRAIN.nearPole(c)) { c.hold = 1; }
+  // you
+  ring.position.set(c.pos.x, (c.state === 'rag' ? groundAt(c.J[6], c.J[8], c.J[7]) : c.pos.y) + 0.03, c.state === 'rag' ? c.J[8] : c.pos.z);
+  if (c.state === 'rag') ring.position.x = c.J[6];
+  ring.visible = !GAME.cine;
+  IN.actP = false; IN.jumpP = false;
+}
+function doAction(c) {
+  PL.actCd = 0.3;
+  if (GAME.leg === 'office' && Math.hypot(c.pos.x - SPOTS.thumb.x, c.pos.z - SPOTS.thumb.z) < 1.3) { PUNCHM.want = true; return; }
+  // 1) a free seat right here? sit down
+  const seat = TRAIN.freeSeatNear(c);
+  if (seat) { sitDown(c, seat); return; }
+  // 2) somebody in front? shove
+  const fx = Math.sin(c.yawV), fz = Math.cos(c.yawV);
+  let best = null, bd = 1.25;
+  forNear(c.pos.x, c.pos.z, 1.4, o => {
+    if (o === c || o.state === 'rag' || o.dead || o.state === 'pack' || Math.abs(o.pos.y - c.pos.y) > 1) return;
+    const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+    if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.35) { bd = d; best = o; }
+  });
+  if (best || c.spdNow < 2.6 || !c.grounded || c.carrier) {
+    c.pushT = 0.3; sfx('shove');
+    if (best) {
+      STATS.shoves++;
+      const dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
+      const sp = c.spdNow, m = best.mass * (best.state === 'sit' ? 4 : 1);
+      if (best.kind === 'coolie' || best.tag === 'cow') { c.vel.x -= nx * 4; c.vel.z -= nz * 4; c.stag = 0.4; sfx('oof', 0.7); if (best.tag === 'cow') sfx('moo'); best.stag = 0.2; return; }
+      if (best.tag === 'aunty_guard') { auntyShoveBack(best, c); return; }
+      if (best.state === 'sit') { best.stag = 0.3; sfx('yell', 0.6, best.pos.x, best.pos.z); best.mood = 2; return; }
+      if (best.stag > 0 || sp > 3.6) { knock(best, nx * (6 + sp) / m, 3, nz * (6 + sp) / m, 'shove'); sfx('oof', 1, best.pos.x, best.pos.z); }
+      else { best.vel.x += nx * 5 / m; best.vel.z += nz * 5 / m; best.stag = 0.6; if (Math.random() < 0.5) sfx('yell', 0.6, best.pos.x, best.pos.z); }
+      best.mood = 2; best.angryAt = T_now;
+      if (best.onShoved) best.onShoved(c);
+    }
+    return;
+  }
+  // 3) running in the open: dive forward
+  c.state = 'dive'; c.diveT = 0; const sp = Math.max(c.spdNow, 4);
+  c.vel.x = fx * (sp + 3.4); c.vel.z = fz * (sp + 3.4); c.vel.y = 3.2; c.grounded = false; c.pos.y += 0.02;
+  sfx('whoosh'); sfx('yell', 0.5);
+}
+function sitDown(c, seat) { seat.by = c; c.seat = seat; c.state = 'sit'; c.pos.x = seat.x + TRAIN.x; c.pos.z = seat.z; c.pos.y = seat.y; c.yaw = c.yawV = c.faceYaw = seat.yaw; c.vel.x = c.vel.z = 0; sfx('coin'); STATS.seat = 1; say('Seat!', 1.2); }
+function standFromSeat(c) { if (c.seat) c.seat.by = null; c.seat = null; c.state = 'walk'; c.faceYaw = null; c.pos.z *= 0.8; }
+let lastKnockSay = -9;
+function onMeKnocked(why, v) {
+  STATS.tumbles++; shake(0.35); sfx('oof', 1); PL.lastHit = T_now;
+  if (why === 'train' || why === 'fall') sfx('thud');
+  if (TIFFIN.ok && v > 7 && Math.random() < 0.35) { TIFFIN.ok = false; STATS.dal = true; sfx('splash'); say('Dal everywhere!', 1.4); }
+}
+function onMeUp() {}
+const TIFFIN = { ok: true };
+// ================= camera: chase cam behind your back =================
+const CAM = { yaw: Math.PI, dist: 5.2, h: 2.5, look: new V3(), pos: new V3(), fovK: 0, cine: null, tight: 0 };
+function camTick(dt) {
+  const c = ME; if (!c) return;
+  const px = c.state === 'rag' ? c.J[6] : c.pos.x, py = c.state === 'rag' ? c.J[7] - 0.8 : c.pos.y, pz = c.state === 'rag' ? c.J[8] : c.pos.z;
+  // follow the way you run; in the train hold the view along the coach
+  const sp = Math.hypot(c.vel.x, c.vel.z);
+  if (CAM.cine) { CAM.cine(dt); return; }
+  if (c.state !== 'rag' && c.state !== 'sit' && sp > 1.2 && !c.hang) {
+    const vy = Math.atan2(c.vel.x, c.vel.z), d = angW(vy - CAM.yaw);
+    // turning hard sideways moves the camera slower, so A/D steer instead of spinning the view
+    const back = Math.abs(d) > 2.4;
+    if (!back) CAM.yaw += d * (1 - Math.exp(-dt * (1.6 + Math.min(sp, 5) * 0.25)));
+  }
+  if (GAME.guideYaw != null && sp < 0.5 && c.state === 'walk') CAM.yaw += angW(GAME.guideYaw - CAM.yaw) * (1 - Math.exp(-dt * 0.8));
+  if (c.hang) CAM.yaw += angW((c.hangYaw ?? CAM.yaw) - CAM.yaw) * (1 - Math.exp(-dt * 3));
+  const tight = GAME.camTight || 0;
+  CAM.tight = damp(CAM.tight, tight, 3, dt);
+  const dist = lerp(5.4, 3.0, CAM.tight) + (c.state === 'rag' ? 1 : 0), h = lerp(2.55, 2.25, CAM.tight);
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  const tx = px - fx * dist, ty = py + h + 0.3, tz = pz - fz * dist;
+  let k = 1 - Math.exp(-dt * 9);
+  if (CAM.snap) { k = 1; CAM.snap = false; }
+  CAM.pos.x = lerp(CAM.pos.x, tx, k); CAM.pos.y = lerp(CAM.pos.y, ty, k); CAM.pos.z = lerp(CAM.pos.z, tz, k);
+  // the moving train: keep up with it exactly
+  if (c.carrier) CAM.pos.x += 0;
+  CAM.look.set(px + fx * 2.2, py + lerp(1.25, 0.9, CAM.tight), pz + fz * 2.2);
+  // inside the coach, never let the camera poke out through the roof
+  if (CAM.tight > 0.3 && c.carrier === TRAIN) CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.75);
+  camera.position.copy(CAM.pos);
+  if (SHAKE.a > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.a * 0.5; camera.position.y += (Math.random() - 0.5) * SHAKE.a * 0.5; SHAKE.a *= Math.exp(-dt * 7); }
+  camera.lookAt(CAM.look);
+  // a little wider when sprinting with a boost or hanging off the door
+  const fov = (camera.aspect < 1 ? 72 : 60) + (PL.boost > 0 ? 5 : 0) + (c.hang ? 6 : 0);
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = damp(camera.fov, fov, 3, dt); camera.updateProjectionMatrix(); }
+  sun.position.set(px + SUN_OFF.x, SUN_OFF.y, pz + SUN_OFF.z); sun.target.position.set(px, 0, pz);
+}
+
+// ================= the local train =================
+// 9 coaches, open doors with the centre pole, benches facing each other, barred windows, fans.
+// The train is a carrier: people standing in it ride along. Only the coach you are near is filled with
+// full people; the rest are packed riders that only sway (and hang out of every door, like a real local).
+const NCO = 9, CO_L = 20, CO_GAP = 0.25, HW = 1.65, CFY = 1.12, DOOR_W = 1.35, DOORS = [-7.1, 0, 7.1];
+const coX = k => (k - (NCO - 1) / 2) * (CO_L + CO_GAP);
+const LADIES = 2, FIRST = 6; // coach indexes
+const TRAIN = {
+  x: -400, vx: 0, z: 0, on: true, lurch: 0, floors: [], walls: [], seats: [], poles: [], minX: -95, maxX: 95, minZ: 0, maxZ: 0,
+  mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 21, acc: 1.25, dec: 1.05,
+  nearPole(c) { const lx = c.pos.x - this.x; for (const p of this.poles) if (Math.abs(p.x - lx) < 0.55 && Math.abs(p.z - c.pos.z) < 0.6) return p; return null; },
+  freeSeatNear(c) { if (c.carrier !== this) return null; const lx = c.pos.x - this.x; let b = null, bd = 0.85; for (const s of this.seats) { if (s.by && !s.by.dead && s.by.seat === s) continue; const d = Math.hypot(s.x - lx, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return b; },
+  // is there an open door of this train at world x on the side facing z?
+  doorAt(xw, side, slack = 0) { const lx = xw - this.x; for (let k = 0; k < NCO; k++) { const cx = coX(k); for (const d of DOORS) if (Math.abs(lx - cx - d) < DOOR_W / 2 - 0.1 + slack) return { k, d, x: cx + d }; } return null; },
+  coachAt(xw) { const lx = xw - this.x; const k = Math.round(lx / (CO_L + CO_GAP) + (NCO - 1) / 2); return k >= 0 && k < NCO && Math.abs(lx - coX(k)) < CO_L / 2 + 0.2 ? k : -1; }
+};
+CARRIERS.push(TRAIN);
+scene.add(TRAIN.group);
+const TCOL = { body: 0xf1ede2, band: 0x6a2b63, stripe: 0xf2b33d, roof: 0x9ea4a8, inner: 0xbcd6c8, innerD: 0x93b3a2, floor: 0x6e675c, bench: 0xa7b2b7, benchF: 0x6d7a9a, pole: 0xd8dde0, dark: 0x262a2e, ladies: 0x2f9a6a, first: 0xf2c94c };
+function buildTrain() {
+  const B = new Batch(), Bi = new Batch();
+  const T = TRAIN; T.floors = []; T.walls = []; T.seats = []; T.poles = [];
+  const W = (x0, x1, z0, z1, y0, y1, o) => T.walls.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0, y1, isW: true, ...(o || {}) });
+  const F = (x0, x1, z0, z1, y, o) => T.floors.push({ x0, x1, z0, z1, y, ...(o || {}) });
+  for (let k = 0; k < NCO; k++) {
+    const cx = coX(k), x0 = cx - CO_L / 2, x1 = cx + CO_L / 2;
+    const ladies = k === LADIES, first = k === FIRST;
+    // floor and footboards
+    F(x0, x1, -HW - 0.02, HW + 0.02, CFY);
+    for (const d of DOORS) for (const s of [-1, 1]) {
+      F(cx + d - DOOR_W / 2, cx + d + DOOR_W / 2, s > 0 ? HW : -HW - 0.32, s > 0 ? HW + 0.32 : -HW, CFY - 0.1, { foot: s });
+      // the door's centre pole
+      W(cx + d - 0.05, cx + d + 0.05, s * HW - 0.05, s * HW + 0.05, CFY, CFY + 2.2, { pole: 1 });
+      T.poles.push({ x: cx + d, z: s * (HW - 0.15), door: true, s });
+      // guard beyond the footboard: off only when a platform is right there
+      W(cx + d - DOOR_W / 2, cx + d + DOOR_W / 2, s * (HW + 0.42), s * (HW + 0.52), 0, CFY + 3, { gate: (x, z) => LINE.platformBeside(T.x + x, s) && Math.abs(T.vx) < 6.5 });
+    }
+    // side walls with door gaps; windows are real holes with bars so you can see out
+    const gaps = DOORS.map(d => [cx + d - DOOR_W / 2, cx + d + DOOR_W / 2]);
+    const segs = []; let a = x0; for (const [g0, g1] of gaps) { segs.push([a, g0]); a = g1; } segs.push([a, x1]);
+    for (const s of [-1, 1]) {
+      for (const [a0, a1] of segs) {
+        W(a0, a1, s * HW - 0.06 * s, s * HW + 0.06 * s, CFY - 1, CFY + 3);
+        const L = a1 - a0, m = (a0 + a1) / 2, zz = s * (HW + 0.03);
+        B.box(m, CFY + 0.42, zz, L, 0.95, 0.1, TCOL.body);               // below windows
+        B.box(m, CFY - 0.12, s * (HW + 0.06), L, 0.18, 0.04, TCOL.stripe);
+        B.box(m, CFY + 2.55, zz, L, 0.9, 0.1, TCOL.body);                // above windows
+        B.box(m, CFY + 2.02, s * (HW + 0.06), L, 0.16, 0.04, TCOL.band);
+        B.box(m, CFY - 0.55, zz, L, 0.95, 0.12, ladies ? TCOL.ladies : first ? TCOL.first : TCOL.band); // skirt band
+        // windows: pillars and bars
+        const nW = Math.max(1, Math.round(L / 1.35));
+        for (let i = 0; i <= nW; i++) { const px = a0 + L * i / nW; B.box(px, CFY + 1.48, zz, 0.16, 1.2, 0.1, TCOL.body); }
+        for (let b = 0; b < 4; b++) B.box(m, CFY + 1.02 + b * 0.26, s * (HW + 0.02), L, 0.035, 0.035, TCOL.dark);
+        Bi.box(m, CFY + 0.4, s * (HW - 0.06), L, 0.85, 0.02, TCOL.inner);
+        Bi.box(m, CFY + 2.5, s * (HW - 0.06), L, 0.85, 0.02, TCOL.inner);
+      }
+      // door frames, headers, footboards
+      for (const d of DOORS) {
+        const dx = cx + d;
+        B.box(dx, CFY + 2.55, s * (HW + 0.03), DOOR_W, 0.9, 0.12, TCOL.body);
+        B.box(dx, CFY - 0.13, s * (HW + 0.2), DOOR_W, 0.05, 0.4, 0x8a8f92);
+        B.box(dx, CFY + 1.08, s * HW, 0.07, 2.2, 0.07, TCOL.pole);
+        for (const e of [-1, 1]) B.box(dx + e * DOOR_W / 2, CFY + 1.1, s * (HW + 0.05), 0.07, 2.2, 0.14, 0xe0e4e6);
+        if (ladies) B.box(dx, CFY + 2.25, s * (HW + 0.1), DOOR_W * 0.9, 0.3, 0.02, TCOL.ladies);
+        if (first) for (let i = 0; i < 5; i++) B.box(dx - 0.5 + i * 0.25, CFY + 2.25, s * (HW + 0.1), 0.12, 0.3, 0.02, i % 2 ? 0xd23b2f : TCOL.first);
+      }
+    }
+    // roof, ends, underframe
+    B.box(cx, CFY + 3.12, 0, CO_L, 0.18, HW * 2 + 0.2, TCOL.roof);
+    B.box(cx, CFY + 3.3, 0, CO_L - 0.4, 0.18, HW * 1.6, shade(TCOL.roof, 0.92));
+    for (const e of [-1, 1]) { B.box(cx + e * (CO_L / 2), CFY + 1.4, 0, 0.12, 3.5, HW * 2, TCOL.body); W(cx + e * CO_L / 2 - 0.08, cx + e * CO_L / 2 + 0.08, -HW, HW, CFY - 1, CFY + 3); }
+    B.box(cx, CFY - 0.65, 0, CO_L - 1, 0.5, HW * 1.4, 0x3a3d40);
+    for (const bx of [-7, 7]) for (const s of [-1, 1]) B.box(cx + bx, 0.45, s * 0.75, 2.4, 0.5, 0.25, 0x2a2c2e);
+    // inside: floor, ceiling, fans, grab rails, benches facing each other with a narrow aisle
+    Bi.box(cx, CFY - 0.02, 0, CO_L, 0.04, HW * 2, TCOL.floor);
+    Bi.box(cx, CFY + 2.95, 0, CO_L, 0.04, HW * 2, 0xf4f2ea);
+    for (let fx = -8; fx <= 8; fx += 2.7) { Bi.box(cx + fx, CFY + 2.82, 0, 0.5, 0.06, 0.5, 0x5a6a70); Bi.box(cx + fx, CFY + 2.88, 0, 0.08, 0.12, 0.08, 0x5a6a70); }
+    T.poles.push({ x: cx - 3.6, z: 0 }, { x: cx + 3.6, z: 0 });
+    const bays = [[-5.9, -1.2], [1.2, 5.9]];
+    for (const [b0, b1] of bays) {
+      // two compartments: bench, legroom, bench | bench, legroom, bench
+      const bx = [b0 + 0.25, b0 + 1.95, b0 + 2.45, b1 - 0.25];
+      bx.forEach((bxx, i) => {
+        const face = i % 2 === 0 ? 1 : -1; // which way the people on it look (+x or -x)
+        for (const s of [-1, 1]) {
+          const z0 = s * 0.42, z1 = s * (HW - 0.05);
+          W(cx + bxx - 0.24, cx + bxx + 0.24, z0, z1, CFY, CFY + 0.48);
+          Bi.box(cx + bxx, CFY + 0.22, (z0 + z1) / 2, 0.48, 0.44, Math.abs(z1 - z0), first ? TCOL.benchF : TCOL.bench);
+          Bi.box(cx + bxx - face * 0.24, CFY + 0.75, (z0 + z1) / 2, 0.06, 0.6, Math.abs(z1 - z0), shade(first ? TCOL.benchF : TCOL.bench, 0.85));
+          // seats: three plus the famous "fourth seat" on the aisle edge
+          for (let j = 0; j < 4; j++) {
+            const zz = s * (HW - 0.3 - j * 0.32);
+            T.seats.push({ x: cx + bxx + face * 0.05, z: zz, y: CFY, yaw: face > 0 ? Math.PI / 2 : -Math.PI / 2, k, by: null, fourth: j === 3 });
+          }
+        }
+      });
+    }
+    // number and name boards on the side
+    T.coaches[k] = { k, x: cx, ladies, first, active: false, people: [] };
+  }
+  // motorman cab at the front (toward CSMT, +x) and the back
+  for (const e of [-1, 1]) {
+    const ex = coX(e > 0 ? NCO - 1 : 0) + e * (CO_L / 2 + 0.3);
+    B.box(ex, CFY + 1.3, 0, 0.6, 3.4, HW * 2 + 0.1, TCOL.body);
+    B.box(ex + e * 0.31, CFY + 1.75, 0, 0.04, 0.8, HW * 1.7, 0x2a3e4e);
+    B.box(ex + e * 0.31, CFY + 0.6, 0, 0.05, 0.5, HW * 2, TCOL.band);
+    for (const s of [-1, 1]) B.box(ex + e * 0.32, CFY + 0.25, s * 1.1, 0.05, 0.2, 0.3, 0xfff6c0);
+    B.box(ex + e * 0.32, CFY + 2.75, 0, 0.05, 0.25, 0.9, 0x111111);
+  }
+  T.mesh = B.flush(T.group, { cast: true, recv: true });
+  T.meshIn = Bi.flush(T.group, { cast: false, recv: true });
+  // destination boards in front ("CSMT" in orange LED)
+  for (const e of [-1, 1]) { const ex = coX(e > 0 ? NCO - 1 : 0) + e * (CO_L / 2 + 0.62); sign(T.group, 'F  CSMT', ex, CFY + 2.75, 0, 0.88, 0.24, e * Math.PI / 2, { bg: '#111', fg: '#ff9d2e', border: false, font: 'Courier New, monospace' }); }
+  for (let k = 0; k < NCO; k++) for (const s of [-1, 1]) { const t = TRAIN.coaches[k]; if (t.ladies) sign(T.group, 'LADIES', t.x - 3.6, CFY + 2.05, s * (HW + 0.12), 1.6, 0.36, s > 0 ? 0 : Math.PI, { bg: '#2f9a6a', fg: '#fff', border: false }); if (t.first) sign(T.group, 'FIRST CLASS', t.x - 3.6, CFY + 2.05, s * (HW + 0.12), 2.2, 0.36, s > 0 ? 0 : Math.PI, { bg: '#f2c94c', border: false }); }
+  T.minX = coX(0) - CO_L / 2 - 1; T.maxX = coX(NCO - 1) + CO_L / 2 + 1;
+}
+// floor/wall lookups use world z, so z bounds move with the track the train is on
+function trainZ(z) {
+  const d = z - TRAIN.z; TRAIN.group.position.z = z; TRAIN.z = z;
+  for (const f of TRAIN.floors) { f.z0 += d; f.z1 += d; } for (const w of TRAIN.walls) { w.z0 += d; w.z1 += d; } for (const s of TRAIN.seats) s.z += d; for (const p of TRAIN.poles) p.z += d;
+  TRAIN.minZ = z - HW - 0.6; TRAIN.maxZ = z + HW + 0.6;
+}
+// ---- motion: arrive, dwell, depart, cruise, brake ----
+function trainMotion(dt) {
+  const T = TRAIN;
+  if (T.mode === 'arrive' || T.mode === 'cruise') {
+    const rem = T.stopX - T.x;
+    const need = T.vx * T.vx / (2 * T.dec);
+    if (T.mode === 'cruise' && rem > need + 2) T.vx = Math.min(T.cruise, T.vx + T.acc * dt);
+    else { const a = rem > 0.05 ? Math.min(T.vx * T.vx / (2 * rem), 3) : 3; T.vx = Math.max(0, T.vx - a * dt); if (T.vx < 0.25 && rem < 0.6) { T.vx = 0; T.x = T.stopX; T.mode = 'dwell'; T.dwellT = 0; if (T.onStop) T.onStop(); } }
+    if (rem > 0 && T.vx > 0 && T.vx < 3.5 && !T.brakeSnd) { T.brakeSnd = 1; sfx('brake', 0.7, T.x, ME ? ME.pos.z : 0); }
+  } else if (T.mode === 'dwell') {
+    T.dwellT += dt;
+    if (T.dwellT > T.dwell && T.canGo !== false) { T.mode = 'depart'; sfx('horn', 1); T.brakeSnd = 0; if (T.onDepart) T.onDepart(); }
+  } else if (T.mode === 'depart') {
+    T.vx = Math.min(T.cruise, T.vx + T.acc * dt);
+    if (T.next != null) { T.stopX = T.next; T.next = null; T.mode = 'cruise'; }
+  }
+  T.x += T.vx * dt;
+  T.group.position.x = T.x;
+  // sway: curves, points and braking throw everyone about
+  const t = T_now;
+  const sway = T.vx > 2 ? Math.sin(t * 0.7 + T.x * 0.01) * 0.6 + Math.sin(t * 1.9) * 0.25 + (Math.sin(T.x * 0.045) > 0.96 ? 1.2 : 0) : 0;
+  T.lurch = damp(T.lurch, sway * clamp(T.vx / 14, 0, 1), 3, dt);
+  T.group.rotation.x = T.lurch * 0.012;
+}
+
+// ================= Thane: your lane, Station Road, the booking hall, the footbridge, platforms 5 and 6 =================
+const PFY = 0.95, FOBY = 7.2;
+const ISL = { z0: -4.65, z1: 4.65, x0: -96, x1: 96 }; // island platform 5/6
+const SPOTS = {}; // named places the crowd and the game use
+const COL = { plat: 0xd8c9a8, platEdge: 0xf2d23c, tile: 0xcfbf9c, rail: 0x7a7470, ballast: 0x8d8070, sleeper: 0x6a5240, road: 0x5c5a58, lane: 0x8a7f72, walk: 0xb8aa94, wall1: 0xe8d6b8, wall2: 0xd9b48c, wall3: 0xa8c8c0, wall4: 0xe6a98c, wall5: 0xc9c2e0, wall6: 0xf2e2a0, roofT: 0x6a7a80, shed: 0xa24a3a, fob: 0xb9b2a6, iron: 0x3c4a52, green: 0x5a8a4a, tarp: 0x2f6fb8 };
+const B0 = new Batch(); // static Thane batch
+function track(B, x0, x1, z) {
+  B.box((x0 + x1) / 2, 0.06, z, x1 - x0, 0.12, 3.2, COL.ballast);
+  for (const s of [-0.72, 0.72]) B.box((x0 + x1) / 2, 0.2, z + s, x1 - x0, 0.12, 0.08, COL.rail);
+  for (let x = x0; x < x1; x += 1.4) B.box(x, 0.13, z, 0.25, 0.06, 2.4, COL.sleeper);
+}
+// a platform slab between z0 and z1 with yellow edge lines and edge walls that open only at train doors
+function platform(B, x0, x1, z0, z1, o = {}) {
+  floor(x0, x1, z0, z1, PFY, { plat: o.name || true });
+  B.box((x0 + x1) / 2, PFY / 2, (z0 + z1) / 2, x1 - x0, PFY, z1 - z0, COL.plat);
+  for (const [ez, s] of [[z0, -1], [z1, 1]]) {
+    if (o.noEdge === s) continue;
+    B.box((x0 + x1) / 2, PFY + 0.005, ez - s * 0.25, x1 - x0, 0.012, 0.18, COL.platEdge);
+    B.box((x0 + x1) / 2, PFY - 0.05, ez + s * 0.04, x1 - x0, 0.1, 0.1, 0xf4f0e0);
+    // the edge: solid unless a train door is right there; an invisible strip over the gap so nobody drops onto the track
+    wall(x0, x1, ez + s * 0.0, ez + s * 0.12, 0, PFY + 3, { gate: (x, z, y) => TRAIN.on && Math.abs(TRAIN.z - (ez + s * (HW + 0.2))) < 0.6 && !!TRAIN.doorAt(x, -s, 0.05) && Math.abs(TRAIN.vx) < (WP_ME ? 5.5 : 2.4) });
+    floor(x0, x1, s > 0 ? ez : ez - 0.3, s > 0 ? ez + 0.3 : ez, PFY, { gap: true });
+  }
+  wall(x0 - 0.2, x0, z0, z1, 0, PFY + 3); if (!o.openEnd) wall(x1, x1 + 0.2, z0, z1, 0, PFY + 3);
+  // ramps off the ends would lead onto the tracks: closed
+  // shelter roof on poles
+  if (o.roof !== false) {
+    const zc = (z0 + z1) / 2, rw = z1 - z0 - 0.6;
+    for (let x = x0 + 6; x < x1 - 3; x += 12) { B.box(x, PFY + 2, zc, 0.22, 4, 0.22, COL.iron); wall(x - 0.15, x + 0.15, zc - 0.15, zc + 0.15, PFY, PFY + 3); }
+    B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT);
+    B.box((x0 + x1) / 2, PFY + 4.25, zc, x1 - x0 - 4, 0.12, rw * 0.4, shade(o.shed || COL.roofT, 0.85));
+  }
+}
+function bench(B, x, z, ry = 0) { B.box(x, PFY + 0.22, z, 1.8, 0.44, 0.5, 0x9aa7ad, ry); B.box(x, PFY + 0.6, z - 0.22 * Math.cos(ry), 1.8, 0.4, 0.08, 0x8a979d, ry); wall(x - 0.9, x + 0.9, z - 0.26, z + 0.26, PFY, PFY + 0.5); }
+function building(B, x, z, w, d, h, col, o = {}) {
+  B.box(x, h / 2, z, w, h, d, col);
+  // windows with grilles and the odd AC box
+  const fz = o.face ?? 1; // which side faces the street: +x(1) -x(-1) or z (2/-2)
+  const nx = Math.max(1, Math.floor(h / 3));
+  for (let f = 1; f < nx; f++) {
+    const y = f * 3 + 0.2;
+    const along = Math.abs(fz) === 1 ? d : w;
+    for (let a = -along / 2 + 1.2; a < along / 2 - 0.8; a += 2.4) {
+      const wc = rnd() < 0.2 ? 0xffe9a8 : 0x3a4048;
+      if (Math.abs(fz) === 1) { B.box(x + fz * (w / 2 + 0.02), y, z + a, 0.05, 1.2, 1.2, wc); B.box(x + fz * (w / 2 + 0.1), y - 0.62, z + a, 0.2, 0.08, 1.4, 0x8a8a8a); if (rnd() < 0.15) B.box(x + fz * (w / 2 + 0.3), y - 0.2, z + a + 0.4, 0.5, 0.5, 0.7, 0xe8e8e0); if (rnd() < 0.3) B.box(x + fz * (w / 2 + 0.06), y + 0.2, z + a, 0.04, 0.9, 1.25, pick([0xd23b2f, 0x2a7bd6, 0xf29b30, 0xe2456a])); }
+      else { const s = Math.sign(fz); B.box(x + a, y, z + s * (d / 2 + 0.02), 1.2, 1.2, 0.05, wc); B.box(x + a, y - 0.62, z + s * (d / 2 + 0.1), 1.4, 0.08, 0.2, 0x8a8a8a); if (rnd() < 0.3) B.box(x + a, y + 0.2, z + s * (d / 2 + 0.06), 1.25, 0.9, 0.04, pick([0xd23b2f, 0x2a7bd6, 0xf29b30, 0xe2456a])); }
+    }
+  }
+  if (o.tank) { B.box(x + w * 0.2, h + 0.8, z, 1.4, 1.6, 1.4, 0x2a2a2a); }
+  if (o.solid !== false) wall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, -1, h);
+}
+const MOVERS = []; // autos, buses, bikes, carts: moving obstacles that knock you over
+const HAZ = []; // puddles, stalls, cricket ball etc.
+function buildThane() {
+  const B = B0;
+  // ---- the ground plane and the tracks ----
+  B.box(0, -0.05, 40, 520, 0.1, 340, 0x9a8a72);
+  for (const z of [-6.5, 6.5, -20.5, 20.5]) track(B, -260, 260, z);
+  // ---- platform 5/6 (the island you need), plus 3/4 and 7/8 for the view ----
+  platform(B, ISL.x0, ISL.x1, ISL.z0, ISL.z1, { name: 'thane56', shed: 0x8a3a32 });
+  platform(B, -96, 96, 8.35, 18.65, { name: 'thane34', shed: 0x8a3a32 });
+  platform(B, -96, 96, -18.65, -8.35, { name: 'thane78', shed: 0x8a3a32 });
+  // platform number boards and station name boards (English only)
+  for (const x of [-70, -35, 35, 70]) { sign(null, 'THANE', x, PFY + 2.9, 0, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, 13.5, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, -13.5, 3.4, 0.8, 0, { ds: true }); }
+  for (const x of [-50, 25, 60]) { sign(null, '5', x, PFY + 3.2, -3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); sign(null, '6', x, PFY + 3.2, 3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); }
+  for (let x = -88; x <= 88; x += 22) { if (Math.abs(x - 8) < 10) continue; bench(B, x, 0); }
+  // ladies boarding area painted on the platform where coach 3 stops
+  const lx = coX(LADIES);
+  for (const z of [ISL.z0 + 0.9, ISL.z1 - 0.9]) { B.box(lx, PFY + 0.008, z, 18, 0.01, 1.2, 0x5fb88a); }
+  sign(null, 'LADIES', lx, PFY + 2.6, -2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true }); sign(null, 'LADIES', lx, PFY + 2.6, 2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true });
+  // chai stall and newspaper stand on the island
+  B.box(-24, PFY + 1.1, 0, 2.6, 2.2, 1.8, 0x7a4a2a); B.box(-24, PFY + 2.35, 0, 3, 0.15, 2.3, 0xd23b2f); wall(-25.3, -22.7, -0.9, 0.9, PFY, PFY + 3);
+  sign(null, 'CHAI', -24, PFY + 2.6, 1.2, 1.4, 0.4, 0, { bg: '#d23b2f', fg: '#fff', ds: true });
+  B.box(42, PFY + 0.9, 0, 2, 1.8, 1.5, 0x2f5a8a); wall(41, 43, -0.75, 0.75, PFY, PFY + 3);
+  // ---- the footbridge (FOB) over everything ----
+  const fx0 = -2.2, fx1 = 2.2, fz0 = -22, fz1 = 32;
+  floor(fx0, fx1, fz0, fz1, FOBY, { fob: true });
+  B.box(0, FOBY - 0.2, (fz0 + fz1) / 2, 4.6, 0.4, fz1 - fz0, COL.fob);
+  B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32);
+  for (let z = fz0; z <= fz1; z += 6) for (const s of [-1, 1]) { B.box(s * 2.3, FOBY + 1.6, z, 0.15, 3.2, 0.15, COL.iron); }
+  for (const s of [-1, 1]) {
+    // railings: open at the stairs down to platforms 5/6 (+x side) and 3/4 (-x side)
+    const gapsP = s > 0 ? [[-1.45, 1.45]] : [[11.9, 14.6]];
+    let a = fz0; const segs = []; for (const [g0, g1] of gapsP) { segs.push([a, g0]); a = g1; } segs.push([a, fz1]);
+    for (const [z0, z1] of segs) { wall(s * 2.2, s * 2.35, z0, z1, FOBY - 0.2, FOBY + 3); B.box(s * 2.28, FOBY + 0.55, (z0 + z1) / 2, 0.08, 1.1, z1 - z0, COL.iron); B.box(s * 2.28, FOBY + 1.1, (z0 + z1) / 2, 0.12, 0.08, z1 - z0, 0xf2d23c); }
+  }
+  wall(-2.2, 2.2, fz0 - 0.2, fz0, FOBY - 0.2, FOBY + 3);
+  // stairs down to the island, platform 5/6 (going +x)
+  const sx0 = 2.2, sx1 = 15.8;
+  stairs('x', sx0, sx1, -1.4, 1.4, FOBY, PFY);
+  for (let i = 0; i < 26; i++) { const t0 = i / 26, t1 = (i + 1) / 26, a = lerp(sx0, sx1, t0), b = lerp(sx0, sx1, t1), y = lerp(FOBY, PFY, t1); B.box((a + b) / 2, y - 0.12, 0, b - a + 0.02, 0.24, 2.8, i % 2 ? COL.fob : shade(COL.fob, 0.92)); }
+  B.box((sx0 + sx1) / 2 - 2, (FOBY + PFY) / 2 - 1.2, 0, 9, 0.3, 2.6, shade(COL.fob, 0.8));
+  wall(sx0, 11.2, -1.45, 1.45, PFY - 0.1, 2.55);
+  for (const s of [-1, 1]) {
+    wall(sx0, 11.2, s * 1.45, s * 1.6, 2.55, FOBY + 1.5); wall(11.2, sx1, s * 1.45, s * 1.6, PFY - 0.1, 3.6);
+    for (let i = 0; i < 6; i++) { const t = i / 5, x = lerp(sx0, sx1, t), y = lerp(FOBY, PFY, t); B.box(x, y + 0.5, s * 1.52, 0.1, 1, 0.1, COL.iron); }
+    const L = Math.hypot(sx1 - sx0, FOBY - PFY), ang = Math.atan2(FOBY - PFY, sx1 - sx0);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.1, 0.12), toon(0xf2d23c)); m.position.set((sx0 + sx1) / 2, (FOBY + PFY) / 2 + 1.05, s * 1.52); m.rotation.z = -ang; scene.add(m);
+  }
+  // stairs down to platform 3/4 (going -x), for the crowd coming off the Kalyan train
+  stairs('x', -2.2, -15.8, 11.95, 14.55, FOBY, PFY);
+  for (let i = 0; i < 26; i++) { const t0 = i / 26, t1 = (i + 1) / 26, a = lerp(-2.2, -15.8, t0), b = lerp(-2.2, -15.8, t1), y = lerp(FOBY, PFY, t1); B.box((a + b) / 2, y - 0.12, 13.25, Math.abs(b - a) + 0.02, 0.24, 2.6, i % 2 ? COL.fob : shade(COL.fob, 0.92)); }
+  wall(-11.2, -2.2, 11.9, 14.6, PFY - 0.1, 2.55); for (const z of [11.9, 14.6]) { wall(-11.2, -2.2, z - 0.08, z + 0.08, 2.55, FOBY + 1.5); wall(-15.8, -11.2, z - 0.08, z + 0.08, PFY - 0.1, 3.6); }
+  // ---- stairs from the street up to the FOB (going -z), inside the booking hall ----
+  stairs('z', 46, fz1, fx0, fx1, 0, FOBY);
+  for (let i = 0; i < 26; i++) { const t1 = (i + 1) / 26, a = lerp(46, fz1, i / 26), b = lerp(46, fz1, t1), y = lerp(0, FOBY, t1); B.box(0, y - 0.12, (a + b) / 2, 4.4, 0.24, Math.abs(b - a) + 0.02, i % 2 ? COL.fob : shade(COL.fob, 0.92)); }
+  for (const s of [-1, 1]) { wall(s * 2.2, s * 2.35, fz1, 41, 0, FOBY + 2); wall(s * 2.2, s * 2.35, 41, 46, -1, 2.5); }
+  // the space under the FOB stairs, between the hall and the tracks, is a wall of the station building
+  wall(-14, -2.4, 22, 40, -1, 6.9); wall(2.4, 14, 22, 40, -1, 6.9);
+  B.box(-8.2, 3.4, 31, 11.6, 6.8, 18, COL.wall1); B.box(8.2, 3.4, 31, 11.6, 6.8, 18, COL.wall1);
+  // booking hall: a roof over the stair foot, ticket windows on the left
+  B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f);
+  for (const x of [-13, 13]) for (const z of [41, 55]) B.box(x, 2.6, z, 0.5, 5.2, 0.5, 0xb85c3a);
+  B.box(-13.5, 2.6, 46, 1, 5.2, 10, COL.wall2); wall(-14.2, -13, 40, 52, -1, 5);
+  for (let i = 0; i < 3; i++) { const z = 43 + i * 2.6; B.box(-12.9, 1.4, z, 0.2, 1.2, 1.2, 0x3a3a3a); sign(null, 'TICKETS', -12.75, 2.4, z, 1.4, 0.4, Math.PI / 2, { bg: '#1d3f8a', fg: '#fff' }); }
+  SPOTS.ticket = { x: -12.2, z: 45.6 }; SPOTS.queue = { x: -11.6, z: 45.6, dir: { x: 1, z: 0 } };
+  B.box(13.5, 2.6, 46, 1, 5.2, 10, COL.wall2); wall(13, 14.2, 40, 52, -1, 5);
+  sign(null, 'THANE', 0, 6.4, 56.2, 8, 1.6, 0, { bg: '#ffd23f' });
+  sign(null, 'THANE', 0, 6.4, 56.1, 8, 1.6, Math.PI, { bg: '#ffd23f' });
+  // ---- Station Road, with traffic both ways ----
+  B.box(0, 0.01, 65, 520, 0.02, 10, COL.road);
+  for (let x = -250; x < 250; x += 5) B.box(x, 0.025, 65, 2.4, 0.01, 0.15, 0xf2f2e8);
+  for (let x = -6; x <= 6; x += 1.2) B.box(x, 0.026, 62.5, 0.6, 0.01, 4, 0xf2f2e8), B.box(x, 0.026, 67.5, 0.6, 0.01, 4, 0xf2f2e8); // zebra crossing (that nobody uses)
+  B.box(0, 0.08, 58, 520, 0.16, 4, COL.walk); B.box(0, 0.08, 72, 520, 0.16, 4, COL.walk);
+  floor(-260, 260, 56, 60, 0.16); floor(-260, 260, 70, 74, 0.16);
+  // shops along the road on the station side and the far side
+  for (let x = -60; x < 60; x += 9) { if (Math.abs(x) < 16) continue; building(B, x, 52, 8.6, 8, rr(7, 14), pick([COL.wall1, COL.wall2, COL.wall4, COL.wall6])); sign(null, pick(['CHEMIST', 'MOBILE', 'SWEETS', 'XEROX', 'BATA', 'HOTEL', 'TAILOR', 'SAREE']), x, 3.3, 56.1, 5, 0.9, 0, { bg: pick(['#ffd23f', '#e2456a', '#2a7bd6', '#3a8a6a', '#f29b30', '#ffffff']) }); }
+  // ---- your lane: from the gate of your building to Station Road ----
+  const LZ0 = 74, LZ1 = 152;
+  B.box(0, 0.02, (LZ0 + LZ1) / 2, 10, 0.04, LZ1 - LZ0, COL.lane);
+  for (const s of [-1, 1]) {
+    let z = LZ0 + 1;
+    while (z < LZ1) {
+      const d = rr(7, 11), h = rr(6, 13), w = rr(7, 10);
+      const col = pick([COL.wall1, COL.wall2, COL.wall3, COL.wall4, COL.wall5, COL.wall6]);
+      building(B, s * (5 + w / 2), z + d / 2, w, d, h, col, { face: -s, tank: rnd() < 0.4 });
+      // ground-floor shop shutters and awnings
+      B.box(s * 5.05, 1.4, z + d / 2, 0.06, 2.6, d - 1, pick([0x8a8f92, 0x6a6f72, 0xb0a890]));
+      B.box(s * 4.4, 2.9, z + d / 2, 1.4, 0.08, d - 0.6, pick([0x2f6fb8, 0xd23b2f, 0x3a8a6a, 0xf29b30]));
+      z += d;
+    }
+    wall(s * 5, s * 5.3, LZ0, LZ1, -1, 6);
+    // overhead wires
+    for (let z2 = LZ0; z2 < LZ1; z2 += 9) B.box(0, 6.5 + Math.sin(z2) * 0.3, z2, 10, 0.03, 0.03, 0x222222);
+  }
+  wall(-5, 5, LZ1, LZ1 + 0.3, -1, 6);
+  // your building's gate, where the morning starts
+  B.box(0, 2.2, LZ1 - 0.2, 4, 0.3, 0.4, 0x5a6a70); for (const s of [-1, 1]) B.box(s * 2, 1.1, LZ1 - 0.2, 0.3, 2.2, 0.3, 0x5a6a70);
+  sign(null, 'SHANTI NIWAS CHS', 0, 2.65, LZ1 - 0.45, 3.6, 0.5, Math.PI, { bg: '#ffffff' });
+  SPOTS.start = { x: 0.5, z: LZ1 - 6.5 };
+  // ---- far scenery: the rest of the station and the city ----
+  for (let i = 0; i < 30; i++) building(B, rr(-200, 200), rr(-90, -40), rr(10, 20), rr(10, 20), rr(10, 40), pick([COL.wall1, COL.wall3, COL.wall5, 0xd8d0c8]), { solid: false, face: 2 });
+  for (let i = 0; i < 26; i++) { const x = rr(-220, 220); if (Math.abs(x) < 70) continue; building(B, x, rr(84, 130), rr(10, 20), rr(10, 20), rr(10, 36), pick([COL.wall1, COL.wall3, COL.wall5, COL.wall4]), { solid: false, face: -2 }); }
+  B.flush(scene);
+  buildLaneLife();
+}
+// ---- life in the lane: things that move, things you can grab, things that trip you ----
+function buildLaneLife() {
+  const G = new Batch();
+  // the cow, lying right in the middle of the lane, chewing
+  const cow = new THREE.Group(); const cb = new Batch();
+  cb.box(0, 0.55, 0, 1.0, 0.75, 2.0, 0xf2ede4); cb.box(0, 0.9, 1.15, 0.5, 0.5, 0.6, 0xf2ede4); cb.box(0, 1.25, 1.05, 0.6, 0.12, 0.12, 0x4a3a2a);
+  cb.box(0.22, 0.55, -0.4, 0.5, 0.4, 0.6, 0x4a3a2a); cb.box(0, 0.75, 1.5, 0.3, 0.25, 0.2, 0xe6a98c); cb.box(0, 0.6, -1.1, 0.08, 0.6, 0.08, 0x4a3a2a);
+  cb.flush(cow); cow.position.set(-1.2, 0, 129); cow.rotation.y = 0.4; scene.add(cow);
+  wall(-2.0, -0.4, 128, 130.2, -1, 1.4, { cow: true });
+  HAZ.push({ kind: 'cow', x: -1.2, z: 129, r: 1.6, mesh: cow, t: 0 });
+  // vada pav stall: run past the counter and grab one (a short sprint boost)
+  G.box(4.1, 0.9, 123, 1.4, 1.8, 2.6, 0x8a5a2a); G.box(3.9, 2.3, 123, 2.0, 0.12, 3.2, 0xf29b30); G.box(3.6, 1.85, 123, 0.6, 0.1, 2, 0xd9a24a);
+  wall(3.4, 4.9, 121.7, 124.3, -1, 2);
+  sign(null, 'VADA PAV', 3.35, 2.65, 123, 2.4, 0.5, -Math.PI / 2, { bg: '#f29b30' });
+  HAZ.push({ kind: 'vada', x: 2.9, z: 123, r: 1.3, cd: 0 });
+  // a burst water pipe: the whole lane is a puddle, keep to the dry strip by the wall or jump it
+  const wet = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 4.2), new THREE.MeshBasicMaterial({ color: 0x7fb6d6, transparent: true, opacity: 0.55, depthWrite: false }));
+  wet.rotation.x = -Math.PI / 2; wet.position.set(-1.1, 0.05, 114); scene.add(wet);
+  HAZ.push({ kind: 'puddle', x0: -4.8, x1: 2.6, z0: 111.9, z1: 116.1 });
+  const spray = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.4, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); spray.position.set(-4.4, 1.2, 114); scene.add(spray);
+  HAZ.push({ kind: 'spray', mesh: spray });
+  // kids playing cricket across the lane: the ball comes at you
+  HAZ.push({ kind: 'cricket', z: 139, t: 2.5, ball: null });
+  // hawkers' mats narrow the lane near the main road
+  for (const [x, z, c] of [[-3.8, 86, 0xd23b2f], [3.8, 84, 0x3a8a6a], [-3.8, 80, 0xf2b33d], [3.9, 79, 0x7a3a9a]]) { G.box(x, 0.03, z, 1.8, 0.04, 2.6, c); for (let i = 0; i < 6; i++) G.box(x + rr(-0.6, 0.6), 0.12, z + rr(-1, 1), 0.25, 0.18, 0.25, pick([0xd23b2f, 0x5a8a4a, 0xf29b30, 0xe8e0c8])); HAZ.push({ kind: 'mat', x, z, r: 1.3 }); }
+  G.flush(scene);
+  // moving things
+  addMover('auto', { x: 3, z: 104, path: [[3, 104], [-1, 101.5], [-1.5, 97], [-1.5, 96]], speed: 3.2, delay: 0, back: true });
+  addMover('cycle', { x: 1.5, z: 74, path: [[1.5, 76], [1.8, 150]], speed: 4.2, delay: 9, loop: true });
+  addMover('cart', { x: -0.5, z: 92, path: [[-0.5, 92], [0.5, 87], [-0.5, 82]], speed: 0.6, delay: 0, pingpong: true });
+  // Station Road traffic: two lanes each way, never-ending
+  for (let i = 0; i < 9; i++) addMover(pick(['auto', 'auto', 'taxi', 'bike', 'auto', 'taxi']), { lane: 1, z: 62.6 + (i % 2) * 1.6, x: -120 + i * 27, speed: rr(6, 9) });
+  for (let i = 0; i < 9; i++) addMover(pick(['auto', 'taxi', 'bike', 'auto', 'taxi']), { lane: -1, z: 67.4 - (i % 2) * 1.6, x: 120 - i * 27, speed: rr(6, 9) });
+  addMover('bus', { lane: 1, z: 63.4, x: -60, speed: 6 });
+  addMover('bus', { lane: -1, z: 66.6, x: 90, speed: 5.5 });
+}
+const MOVER_LOOK = {
+  auto: { w: 1.4, l: 2.6, h: 1.8, c: 0x2a2a2a, top: 0xf2d23c, body: 0x2f9a43 },
+  taxi: { w: 1.6, l: 3.8, h: 1.5, c: 0x1a1a1a, top: 0xf2d23c, body: 0x1a1a1a },
+  bus: { w: 2.5, l: 10, h: 3.0, c: 0xc0302a, top: 0xe8e0d0, body: 0xc0302a },
+  bike: { w: 0.6, l: 1.8, h: 1.4, c: 0x2a2a2a, top: 0x2a2a2a, body: 0xd23b2f },
+  cycle: { w: 0.6, l: 1.8, h: 1.6, c: 0x2a2a2a, top: 0xffffff, body: 0x6a6a6a },
+  cart: { w: 1.4, l: 2.2, h: 1.1, c: 0x7a5a3a, top: 0x5a8a4a, body: 0x7a5a3a }
+};
+function addMover(kind, o) {
+  const L = MOVER_LOOK[kind], g = new THREE.Group(), B = new Batch();
+  if (kind === 'auto') { B.box(0, 0.75, 0, L.w, 0.9, L.l, L.body); B.box(0, 1.5, 0.1, L.w, 0.7, L.l - 0.6, 0xf2d23c); B.box(0, 1.85, 0.05, L.w + 0.1, 0.08, L.l - 0.3, 0x1a1a1a); B.box(0, 0.25, L.l / 2 - 0.3, 0.2, 0.5, 0.5, 0x1a1a1a); for (const s of [-1, 1]) B.box(s * 0.65, 0.25, -0.8, 0.2, 0.5, 0.5, 0x1a1a1a); }
+  else if (kind === 'taxi') { B.box(0, 0.6, 0, L.w, 0.7, L.l, 0x1a1a1a); B.box(0, 1.15, -0.2, L.w - 0.1, 0.5, L.l * 0.55, 0xf2d23c); B.box(0, 1.45, -0.2, 0.5, 0.15, 0.25, 0xf2d23c); for (const s of [-1, 1]) for (const e of [-1, 1]) B.box(s * 0.75, 0.3, e * 1.2, 0.2, 0.55, 0.55, 0x111111); }
+  else if (kind === 'bus') { B.box(0, 1.6, 0, L.w, 2.6, L.l, 0xc0302a); B.box(0, 2.1, 0, L.w + 0.04, 0.8, L.l - 0.6, 0x2a3e4e); B.box(0, 2.95, 0, L.w, 0.1, L.l, 0xe8e0d0); B.box(0, 0.85, 0, L.w + 0.02, 0.2, L.l, 0xe8e0d0); for (const s of [-1, 1]) for (const e of [-1, 1]) B.box(s * 1.1, 0.45, e * 3.5, 0.3, 0.9, 0.9, 0x111111); }
+  else if (kind === 'bike' || kind === 'cycle') { B.box(0, 0.5, 0, 0.12, 0.7, L.l, L.body); B.box(0, 0.35, 0.7, 0.1, 0.7, 0.7, 0x111111); B.box(0, 0.35, -0.7, 0.1, 0.7, 0.7, 0x111111); if (kind === 'cycle') { B.box(0, 1.2, -0.6, 0.9, 0.5, 0.8, 0x8a6a3a); B.box(0, 1.55, -0.6, 0.6, 0.35, 0.6, 0xc9ced2); } }
+  else if (kind === 'cart') { B.box(0, 0.8, 0, L.w, 0.15, L.l, 0x7a5a3a); for (let i = 0; i < 14; i++) B.box(rr(-0.5, 0.5), 1.0, rr(-0.9, 0.9), 0.3, 0.3, 0.3, pick([0xd23b2f, 0x5a8a4a, 0xf29b30, 0x3a8a3a])); for (const s of [-1, 1]) B.box(s * 0.75, 0.4, 0, 0.1, 0.8, 0.8, 0x3a2a1a); }
+  B.flush(g); scene.add(g);
+  const m = { kind, L, g, x: o.x, z: o.z, yaw: 0, sp: o.speed, o, t: 0, i: 0, hitT: -9, honkT: rr(1, 5) };
+  // a driver or rider sits on it (plain mesh, cheap)
+  if (kind !== 'cart') { const d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), toon(pick(SKINS))); d.position.set(0, kind === 'bus' ? 2.3 : kind === 'auto' ? 1.45 : 1.55, kind === 'bus' ? 4 : kind === 'auto' ? 0.7 : -0.2); g.add(d); }
+  MOVERS.push(m); return m;
+}
+function moverTick(dt) {
+  for (const m of MOVERS) {
+    m.t += dt;
+    const o = m.o; let vx = 0, vz = 0;
+    if (o.lane) {
+      // traffic: drive along x, wrap around, slow down for people in the road (a little)
+      let sp = m.sp;
+      const ahead = o.lane * 1;
+      if (ME && Math.abs(ME.pos.z - m.z) < 1.4 && (ME.pos.x - m.x) * ahead > 0 && (ME.pos.x - m.x) * ahead < 6) { sp *= 0.55; m.honkT -= dt * 3; }
+      vx = sp * o.lane; m.x += vx * dt; if (m.x > 160) m.x -= 320; if (m.x < -160) m.x += 320;
+      m.yaw = o.lane > 0 ? Math.PI / 2 : -Math.PI / 2;
+      m.honkT -= dt; if (m.honkT < 0) { m.honkT = rr(2, 6); if (m.kind === 'bus') sfx('bus', 0.8, m.x, m.z); else sfx('auto', 0.7, m.x, m.z); }
+    } else if (o.lane2) {
+      let sp = m.sp; const tz = TRAIN.z;
+      if (ME && Math.abs(ME.pos.x - m.x) < 1.4 && (ME.pos.z - m.z) * o.lane2 > 0 && (ME.pos.z - m.z) * o.lane2 < 6) { sp *= 0.55; m.honkT -= dt * 3; }
+      vz = sp * o.lane2; m.z += vz * dt; if (m.z > tz + 75) m.z -= 150; if (m.z < tz - 75) m.z += 150;
+      m.yaw = o.lane2 > 0 ? 0 : Math.PI;
+      m.honkT -= dt; if (m.honkT < 0) { m.honkT = rr(2, 6); sfx(m.kind === 'bus' ? 'bus' : 'auto', 0.6, m.x, m.z); }
+    } else if (o.path) {
+      if (m.t < (o.delay || 0)) { } else {
+        const P = o.path, tgt = P[Math.min(m.i + 1, P.length - 1)];
+        const dx = tgt[0] - m.x, dz = tgt[1] - m.z, d = Math.hypot(dx, dz);
+        if (d < 0.2) { m.i++; if (m.i >= P.length - 1) { if (o.loop) { m.i = 0; m.x = P[0][0]; m.z = P[0][1]; } else if (o.pingpong) { o.path = P.slice().reverse(); m.i = 0; } else if (o.back) { o.path = P.slice().reverse(); m.i = 0; o.back = false; o.delay = m.t + 4; } } }
+        else { vx = dx / d * m.sp; vz = dz / d * m.sp; m.x += vx * dt; m.z += vz * dt; m.yaw = Math.atan2(vx, vz); if (o.back === false || o.back) m.yaw = Math.atan2(vx, vz); }
+        m.honkT -= dt; if (m.honkT < 0 && near(m.x, m.z, 15) > 0) { m.honkT = rr(2, 5); sfx(m.kind === 'cycle' ? 'bell' : 'auto', 0.6, m.x, m.z); }
+      }
+    }
+    m.g.position.set(m.x, 0.16 * (o.lane ? 0 : 0), m.z); m.g.rotation.y = m.yaw;
+    m.vx = vx; m.vz = vz;
+    // hit people: anyone standing in the way gets knocked flying (you get a bigger cartoon tumble)
+    const sp = Math.hypot(vx, vz); if (sp < 0.4) continue;
+    const hl = m.L.l / 2 + 0.2, hw = m.L.w / 2 + 0.2, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+    forNear(m.x, m.z, hl + 0.5, c => {
+      if (c.state === 'rag' || c.dead || c.pos.y > 2) return;
+      const dx = c.pos.x - m.x, dz = c.pos.z - m.z, a = dx * fx + dz * fz, b = -dx * fz + dz * fx;
+      if (Math.abs(a) < hl && Math.abs(b) < hw) {
+        if (sp > 2.5 && (c.isMe || Math.random() < 0.5)) { const side = b >= 0 ? 1 : -1; knock(c, vx * 1.3 - fz * side * 3, 4 + sp * 0.3, vz * 1.3 + fx * side * 3, 'vehicle'); sfx('thud', 1, c.pos.x, c.pos.z); sfx(m.kind === 'bus' ? 'bus' : 'auto', 1, m.x, m.z); if (c.isMe) STATS.hitByCar = (STATS.hitByCar || 0) + 1; }
+        else { const side = b >= 0 ? 1 : -1; c.pos.x += -fz * side * 0.1; c.pos.z += fx * side * 0.1; c.vel.x += vx; c.vel.z += vz; }
+      }
+    });
+  }
+}
+function hazTick(dt) {
+  const c = ME; if (!c) return;
+  for (const h of HAZ) {
+    if (h.kind === 'vada') { h.cd -= dt; if (h.cd < 0 && c.state === 'walk' && Math.hypot(c.pos.x - h.x, c.pos.z - h.z) < h.r) { h.cd = 30; PL.boost = 7; STATS.vada++; sfx('vada'); say('Vada pav!', 1.3); } }
+    else if (h.kind === 'puddle') {
+      if (c.grounded && c.state === 'walk' && c.pos.x > h.x0 && c.pos.x < h.x1 && c.pos.z > h.z0 && c.pos.z < h.z1) {
+        if (!c.wet) { c.wet = 1; sfx('splash', 0.9); dust(c.pos.x, 0.1, c.pos.z, 4); }
+        if (c.spdNow > 3.4 && Math.random() < dt * 2.4) { knock(c, c.vel.x * 1.1, 3.5, c.vel.z * 1.1, 'slip'); sfx('slip'); }
+      } else c.wet = 0;
+      // the crowd slips too
+      for (const o of CH) if (!o.isMe && o.state === 'walk' && o.spdNow > 2 && o.pos.x > h.x0 && o.pos.x < h.x1 && o.pos.z > h.z0 && o.pos.z < h.z1 && Math.random() < dt * 0.6) { knock(o, o.vel.x, 3, o.vel.z, 'slip'); sfx('slip', 0.6, o.pos.x, o.pos.z); }
+    }
+    else if (h.kind === 'spray') { h.mesh.scale.y = 1 + Math.sin(T_now * 9) * 0.12; h.mesh.rotation.z = Math.sin(T_now * 3) * 0.15; }
+    else if (h.kind === 'cow') { h.t -= dt; if (h.t < 0 && Math.hypot(c.pos.x - h.x, c.pos.z - h.z) < 6) { h.t = rr(4, 7); sfx('moo', 0.9, h.x, h.z); } h.mesh.children[0].position.y = Math.sin(T_now * 2) * 0.01; }
+    else if (h.kind === 'mat') { if (c.state === 'walk' && Math.hypot(c.pos.x - h.x, c.pos.z - h.z) < h.r && c.spdNow > 1.5 && !h.yelled) { h.yelled = 1; sfx('yell', 0.8, h.x, h.z); c.vel.x *= 0.4; c.vel.z *= 0.4; setTimeout(() => h.yelled = 0, 3000); } }
+    else if (h.kind === 'cricket') {
+      h.t -= dt;
+      if (!h.ball && h.t < 0 && Math.abs(c.pos.z - h.z) < 14 && c.pos.z > h.z - 4) {
+        // the batsman hits it down the lane toward whoever is coming
+        h.ball = { x: -2.5, y: 1, z: h.z - 2, vx: (c.pos.x + 2.5) * 0.7, vy: 3.5, vz: (c.pos.z - h.z + 2) * 0.9, m: h.mesh };
+        sfx('clap', 0.6, -2.5, h.z);
+        if (!h.mesh) { h.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), toon(0xd23b2f)); scene.add(h.mesh); }
+      }
+      if (h.ball) {
+        const b = h.ball; b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+        if (b.y < 0.08) { b.y = 0.08; b.vy = Math.abs(b.vy) * 0.55; b.vx *= 0.8; b.vz *= 0.8; }
+        h.mesh.position.set(b.x, b.y, b.z);
+        if (c.state === 'walk' && Math.hypot(c.pos.x - b.x, c.pos.z - b.z) < 0.45 && b.y < 1.7) { c.stag = 0.6; c.vel.x += b.vx * 0.5; c.vel.z += b.vz * 0.5; sfx('bump', 1); sfx('yell', 0.8, -2.5, h.z); h.ball = null; h.t = 8; say('Howzat!', 1.1); }
+        if (h.ball && (Math.abs(b.vx) + Math.abs(b.vz) < 1 || b.z > h.z + 30 || b.z < h.z - 30)) { h.ball = null; h.t = 8; }
+      }
+    }
+  }
+}
+
+// ================= the line: Thane -> CSMT, stations, the city going past, the terminus and the office =================
+// Distances are squeezed (about 1:20) so the ride is a few minutes; the clock speeds up between stations.
+const LINE = {
+  stations: [],
+  platformBeside(xw, s) { const tz = TRAIN.z; if (Math.abs(xw) < 97 && Math.abs(Math.abs(tz) - 6.5) < 0.1) return s === (tz < 0 ? 1 : -1); for (const st of this.stations) { if (Math.abs(xw - st.x) > st.len / 2) continue; if (st.sides.includes(s)) return true; } return false; },
+  built: false
+};
+// fast stops are where the 9:01 stops; the slow stops everywhere
+const STOPS = [
+  { name: 'THANE', x: 0, fast: true },
+  { name: 'MULUND', x: 330, fast: false },
+  { name: 'VIKHROLI', x: 560, fast: false },
+  { name: 'GHATKOPAR', x: 800, fast: true, side: 1, swap: 0.25 },
+  { name: 'KURLA', x: 1100, fast: true, side: 0, swap: 0.3 },
+  { name: 'SION', x: 1330, fast: false },
+  { name: 'DADAR', x: 1600, fast: true, side: 0, swap: 0.6 },
+  { name: 'BYCULLA', x: 1880, fast: false },
+  { name: 'CSMT', x: 2200, fast: true, side: 0, end: true }
+];
+const CSMT_X = 2200;
+function buildLine() {
+  if (LINE.built) return; LINE.built = true;
+  const tz = TRAIN.z, B = new Batch(), Bs = new Batch();
+  const pz = (s, w = 7.5) => s > 0 ? [tz + HW + 0.2, tz + HW + 0.2 + w] : [tz - HW - 0.2 - w, tz - HW - 0.2];
+  // the track you are on, the one beside it (trains the other way), and ballast all the way
+  track(B, 150, CSMT_X + 110, tz); track(B, 150, CSMT_X + 60, tz - 4.6 * Math.sign(tz || 1)); track(B, 150, CSMT_X + 60, tz + 4.6 * Math.sign(tz || 1));
+  B.box((150 + CSMT_X) / 2, -0.04, tz, CSMT_X - 150, 0.08, 40, 0x8a7c68);
+  for (const st of STOPS) {
+    if (st.name === 'THANE') continue;
+    const sides = st.side === 0 ? [-1, 1] : st.side ? [st.side] : [pick([-1, 1])];
+    const len = st.end ? 205 : 192;
+    const x0 = st.x - len / 2 + (st.end ? 0 : 0), x1 = st.x + len / 2;
+    const S = { name: st.name, x: st.x, len, sides, fast: st.fast, end: st.end, swap: st.swap || 0 };
+    for (const s of sides) {
+      const [z0, z1] = pz(s, st.end ? 9 : 7.5);
+      platform(B, x0, x1, z0, z1, { name: st.name, shed: st.end ? 0x6a3a3a : pick([0x8a3a32, 0x3a5a7a, 0x6a6a6a]), openEnd: st.end });
+      // far edge of a side platform: a wall and the station building
+      wall(x0, x1, s > 0 ? z1 : z0 - 0.3, s > 0 ? z1 + 0.3 : z0, -1, 6);
+      if (!st.end) for (let x = x0 + 8; x < x1 - 8; x += 16) building(B, x, s > 0 ? z1 + 4 : z0 - 4, 15, 7, rr(5, 9), pick([COL.wall1, COL.wall2, 0xd8d0c8]), { face: s > 0 ? -2 : 2 });
+      for (const x of [x0 + 30, st.x, x1 - 30]) sign(null, st.name, x, PFY + 2.9, (z0 + z1) / 2, Math.max(3.4, st.name.length * 0.42), 0.8, 0, { ds: true });
+      for (let x = x0 + 14; x < x1 - 10; x += 26) bench(B, x, (z0 + z1) / 2 + s * 1.4);
+      S['z' + s] = [z0, z1];
+    }
+    LINE.stations.push(S);
+  }
+  // ---- the city along the way: chawls, slums with blue tarps, towers, hoardings, masts ----
+  for (let x = 120; x < CSMT_X - 80; x += rr(7, 13)) {
+    if (STOPS.some(s => Math.abs(s.x - x) < 105 && s.name !== 'THANE')) continue;
+    for (const s of [-1, 1]) {
+      const d = rr(10, 18), zc = tz + s * (12 + d / 2 + rr(0, 6));
+      if (rnd() < 0.45) {
+        // slum: low huts, tin and blue tarps, close to the tracks
+        for (let i = 0; i < 4; i++) { const hx = x + rr(-3, 3), hz = tz + s * rr(9, 16); Bs.box(hx, 1.2, hz, rr(2.5, 4), rr(2, 3), rr(2.5, 4), pick([0x9a8a7a, 0xb8a890, 0x8a7a6a, 0xc9b8a0])); Bs.box(hx, 2.5, hz, rr(3, 4.5), 0.12, rr(3, 4.5), pick([COL.tarp, COL.tarp, 0x8a8f92, 0x6a6f72, 0xa84a3a])); }
+      } else building(Bs, x, zc, rr(8, 12), d, rr(8, 30), pick([COL.wall1, COL.wall2, COL.wall3, COL.wall4, COL.wall5, COL.wall6, 0xd8d0c8, 0xe8e8e0]), { solid: false, face: -2 * s, tank: rnd() < 0.5 });
+    }
+    if (rnd() < 0.2) { const s = pick([-1, 1]); const hb = sign(null, pick(['CHAI', 'MOBILE SALE', 'GOLD LOAN', 'CRICKET LIVE', 'VADA PAV', 'TOOTHPASTE', 'BIG SALE', 'LAND FOR SALE']), x, 8, tz + s * 10, 7, 3, s > 0 ? Math.PI : 0, { bg: pick(['#ffd23f', '#e2456a', '#2a7bd6', '#3a8a6a', '#f29b30', '#fff']) }); Bs.box(x, 3.4, tz + s * 10.1, 0.25, 6.8, 0.25, COL.iron); }
+    if (rnd() < 0.25) { const s = pick([-1, 1]); Bs.box(x, 2.5, tz + s * rr(9, 12), 0.5, 5, 0.5, 0x6a4a2a); Bs.box(x, 5.5, tz + s * rr(9, 12), 3.5, 2.5, 3.5, pick([0x4a8a3a, 0x5a9a4a, 0x3a7a3a])); }
+  }
+  // overhead line masts on both sides every 30 m, and portal gantries
+  for (let x = 120; x < CSMT_X + 60; x += 30) for (const s of [-1, 1]) { Bs.box(x, 3.6, tz + s * 7.2, 0.3, 7.2, 0.3, COL.iron); Bs.box(x, 6.9, tz + s * 4.6, 0.15, 0.15, 5.2, COL.iron); }
+  // the overhead wire itself
+  Bs.box((120 + CSMT_X) / 2, 5.7, tz, CSMT_X - 100, 0.04, 0.04, 0x222222);
+  // ---- CSMT: the big shed, the concourse, the exit, D.N. Road and your office ----
+  buildCSMT(B);
+  B.flush(scene); Bs.flush(scene, { cast: false });
+  buildHangHazards();
+}
+// close poles and signal boxes right beside the track: lean in (JUMP) when you hang off the door
+const HANGHAZ = [];
+function buildHangHazards() {
+  const tz = TRAIN.z, B = new Batch();
+  for (let x = 220; x < CSMT_X - 120; x += rr(55, 90)) {
+    if (STOPS.some(s => Math.abs(s.x - x) < 110 && s.name !== 'THANE')) continue;
+    const s = pick([-1, 1]), z = tz + s * (HW + 1.05);
+    B.box(x, 2.2, z, 0.28, 4.4, 0.28, 0x5a5f62); B.box(x, 4.2, z, 0.7, 0.5, 0.4, 0x2a2a2a);
+    for (let i = 0; i < 4; i++) B.box(x, 0.8 + i * 0.9, z, 0.32, 0.12, 0.32, i % 2 ? 0xf2f2e8 : 0x1a1a1a);
+    HANGHAZ.push({ x, s, z, hit: false });
+  }
+  B.flush(scene);
+}
+// trains going the other way, on the next track: a blast of wind and a horn
+const OTHER = [];
+function makeOtherTrain(z, dir) {
+  const g = TRAIN.mesh.clone(); const gi = TRAIN.meshIn.clone(); const G = new THREE.Group(); G.add(g); G.add(gi);
+  G.position.set(dir > 0 ? -300 : 3000, 0, z); scene.add(G);
+  // packed riders on the other train: a few cheap cubes hanging out of the doors
+  const hb = new Batch();
+  for (let k = 0; k < NCO; k++) for (const d of DOORS) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const cx = coX(k) + d + rr(-0.4, 0.4), cz = s * (HW + 0.15 + i * 0.12); hb.box(cx, CFY + 0.9, cz, 0.35, 0.7, 0.3, pick(SHIRTS)); hb.box(cx, CFY + 1.45, cz, 0.3, 0.3, 0.3, pick(SKINS)); hb.box(cx, CFY + 0.3, cz, 0.3, 0.55, 0.25, pick(PANTS)); }
+  hb.flush(G);
+  const o = { g: G, x: G.position.x, z, dir, v: 18, on: false };
+  OTHER.push(o); return o;
+}
+function otherTick(dt) {
+  for (const o of OTHER) {
+    if (!o.on) continue;
+    o.x += o.dir * o.v * dt; o.g.position.x = o.x;
+    const d = Math.abs(o.x - (ME ? ME.pos.x : 0));
+    if (d < 100 && !o.honk) { o.honk = 1; sfx('horn', 0.8); }
+    if (ME && ME.hang && d < 95 && Math.abs(o.z - ME.pos.z) < 5) { PL.wind = 0.5; }
+    if (o.x > 3200 || o.x < -400) { o.on = false; o.honk = 0; }
+  }
+}
+function sendOther(o, x) { o.x = x; o.g.position.x = x; o.on = true; o.honk = 0; }
+// ---------------- CSMT and the office ----------------
+const OFFICE = { x0: 0, x1: 0, y: 0 };
+function buildCSMT(B) {
+  const tz = TRAIN.z, X = CSMT_X;
+  const pEnd = X + 102.5; // platform ends here, then the concourse
+  // buffer stops at the end of the track
+  B.box(pEnd - 2.2, 0.8, tz, 0.6, 1.2, 2.6, 0xd23b2f); for (const s of [-1, 1]) B.box(pEnd - 2.6, 0.9, tz + s * 0.8, 0.5, 0.5, 0.5, 0xf2d23c);
+  // the great shed roof over everything
+  for (let x = X - 100; x < pEnd + 30; x += 14) for (const s of [-1, 1]) { B.box(x, 5.5, tz + s * 12, 0.4, 11, 0.4, 0x5a3a3a); }
+  B.box(X + 10, 11.2, tz, 240, 0.3, 26, 0x9a5a4a); B.box(X + 10, 12.2, tz, 240, 1.6, 6, 0xb86a4a);
+  // concourse: a wide hall across the platform ends, gates in the middle, the city beyond
+  const c0 = pEnd, c1 = pEnd + 26;
+  floor(c0, c1, tz - 16, tz + 16, PFY);
+  B.box((c0 + c1) / 2, PFY / 2, tz, c1 - c0, PFY, 32, 0xd9cdb8);
+  for (let x = c0 + 2; x < c1; x += 3) B.box(x, PFY + 0.005, tz, 1.4, 0.01, 32, 0xcfc2aa);
+  wall(c0, c1, tz - 16.3, tz - 16, -1, 8); wall(c0, c1, tz + 16, tz + 16.3, -1, 8);
+  B.box((c0 + c1) / 2, 4, tz - 16.2, c1 - c0, 8, 0.4, 0xe8d6b8); B.box((c0 + c1) / 2, 4, tz + 16.2, c1 - c0, 8, 0.4, 0xe8d6b8);
+  // the space between the platform ends and the walls is closed
+  wall(c0 - 0.3, c0, tz - 1.9, tz + 1.9, -1, 4); wall(c0 - 0.3, c0, tz - 16, tz - 11.1, -1, 4); wall(c0 - 0.3, c0, tz + 11.1, tz + 16, -1, 4);
+  // ticket checking gates: a row of posts with gaps, the TC waits here
+  const gx = c0 + 16;
+  for (let z = -10; z <= 10; z += 2.5) { B.box(gx, PFY + 0.55, tz + z, 0.5, 1.1, 0.35, 0x8a9096); wall(gx - 0.25, gx + 0.25, tz + z - 0.18, tz + z + 0.18, PFY, PFY + 1.2); }
+  wall(gx - 0.25, gx + 0.25, tz - 16, tz - 10.2, PFY, PFY + 2); wall(gx - 0.25, gx + 0.25, tz + 10.2, tz + 16, PFY, PFY + 2);
+  SPOTS.gate = { x: gx, z: tz + 1.25 };
+  sign(null, 'CHHATRAPATI SHIVAJI MAHARAJ TERMINUS', (c0 + c1) / 2, 7.5, tz - 15.9, 16, 1.4, 0, { bg: '#ffd23f' });
+  sign(null, 'WAY OUT', gx + 4, 4.6, tz, 4, 0.8, -Math.PI / 2, { bg: '#2f9a43', fg: '#fff', ds: true });
+  // exit steps down to D.N. Road
+  stairs('x', c1, c1 + 3, tz - 8, tz + 8, PFY, 0.16);
+  for (let i = 0; i < 5; i++) B.box(c1 + 0.3 + i * 0.6, (PFY - i * 0.17) / 2, tz, 0.62, PFY - i * 0.17, 16, 0xcfc2aa);
+  wall(c1, c1 + 3, tz - 8.3, tz - 8, -1, 3); wall(c1, c1 + 3, tz + 8, tz + 8.3, -1, 3);
+  // D.N. Road: traffic along z, both ways; the office across it
+  const r0 = c1 + 3, r1 = r0 + 4, r2 = r1 + 10, r3 = r2 + 3;
+  floor(r0, r1, tz - 60, tz + 60, 0.16); B.box((r0 + r1) / 2, 0.08, tz, 4, 0.16, 120, COL.walk);
+  B.box((r1 + r2) / 2, 0.01, tz, 10, 0.02, 160, COL.road);
+  for (let z = -70; z < 70; z += 5) B.box((r1 + r2) / 2, 0.025, tz + z, 0.15, 0.01, 2.4, 0xf2f2e8);
+  floor(r2, r3, tz - 60, tz + 60, 0.16); B.box((r2 + r3) / 2, 0.08, tz, 3, 0.16, 120, COL.walk);
+  for (let i = 0; i < 7; i++) addMover(pick(['taxi', 'taxi', 'bike', 'taxi']), { lane2: 1, x: r1 + 2.4 + (i % 2) * 1.6, z: tz - 60 + i * 18, speed: rr(6, 8.5) });
+  for (let i = 0; i < 7; i++) addMover(pick(['taxi', 'bike', 'taxi']), { lane2: -1, x: r2 - 2.4 - (i % 2) * 1.6, z: tz + 60 - i * 18, speed: rr(6, 8.5) });
+  addMover('bus', { lane2: 1, x: r1 + 3.2, z: tz - 20, speed: 5.5 }); addMover('bus', { lane2: -1, x: r2 - 3.2, z: tz + 30, speed: 5 });
+  // buildings along D.N. Road (old stone Fort buildings), your office in the middle
+  for (let z = -70; z < 70; z += 14) { if (Math.abs(z) < 9) continue; building(B, r3 + 9, tz + z, 18, 13, rr(16, 24), pick([0xd8c8a8, 0xc9b896, 0xe0d0b0, 0xbfae8e]), { face: -1 }); }
+  for (let z = -70; z < 70; z += 14) building(B, r0 - 12, tz + z + 120, 1, 1, 1, 0xffffff, { solid: false });
+  // the office building: lobby with the guard, the lift, and the biometric machine
+  const o0 = r3, o1 = r3 + 18, oz0 = tz - 7, oz1 = tz + 7;
+  floor(o0, o1, oz0, oz1, 0.3);
+  B.box((o0 + o1) / 2, 0.15, tz, o1 - o0, 0.3, 14, 0xe8e2d4);
+  for (const [z0, z1] of [[oz0 - 0.3, oz0], [oz1, oz1 + 0.3]]) { wall(o0, o1, z0, z1, -1, 8); B.box((o0 + o1) / 2, 4, (z0 + z1) / 2, o1 - o0, 8, 0.3, 0xd8c8a8); }
+  wall(o1, o1 + 0.3, oz0, oz1, -1, 8); B.box(o1 + 0.15, 4, tz, 0.3, 8, 14, 0xc9b896);
+  B.box((o0 + o1) / 2, 8.1, tz, o1 - o0 + 0.6, 0.3, 14.6, 0xbfae8e);
+  // front wall with a wide door
+  wall(o0 - 0.3, o0, oz0, tz - 2, -1, 8); wall(o0 - 0.3, o0, tz + 2, oz1, -1, 8);
+  B.box(o0 - 0.15, 4, (oz0 + tz - 2) / 2, 0.3, 8, 5, 0xd8c8a8); B.box(o0 - 0.15, 4, (oz1 + tz + 2) / 2, 0.3, 8, 5, 0xd8c8a8); B.box(o0 - 0.15, 6, tz, 0.3, 4, 4, 0xd8c8a8);
+  sign(null, 'MEHTA & SONS PVT LTD', o0 - 0.35, 5, tz, 6, 1, -Math.PI / 2, { bg: '#1d3f8a', fg: '#fff' });
+  // guard desk, lift doors, the thumb machine on the wall by the lift
+  B.box(o0 + 4, 0.8, tz - 4.5, 1.2, 1, 2.4, 0x7a5a3a); wall(o0 + 3.4, o0 + 4.6, tz - 5.7, tz - 3.3, 0, 1.4);
+  B.box(o1 - 0.3, 1.5, tz - 2, 0.2, 2.6, 2, 0xb8bec4); B.box(o1 - 0.25, 1.5, tz - 2, 0.1, 2.5, 0.05, 0x2a2a2a);
+  B.box(o1 - 0.3, 1.5, tz + 2, 0.2, 2.6, 2, 0xb8bec4);
+  B.box(o1 - 0.35, 1.35, tz, 0.16, 0.36, 0.26, 0x2a2a2a); B.box(o1 - 0.44, 1.32, tz, 0.02, 0.1, 0.12, 0x3fdc6a);
+  SPOTS.thumb = { x: o1 - 1.0, z: tz }; SPOTS.office = { x: (o0 + o1) / 2, z: tz }; SPOTS.officeDoor = { x: o0, z: tz };
+  SPOTS.guard = { x: o0 + 4, z: tz - 3.1 };
+  SPOTS.road = { r0, r1, r2, r3 };
+  OFFICE.x0 = o0; OFFICE.x1 = o1;
+  const clock = sign(null, '10:00', o1 - 0.4, 3, tz, 1.2, 0.5, -Math.PI / 2, { bg: '#fff', font: 'Courier New, monospace' });
+  OFFICE.clock = clock;
+}
+
+// ================= the crowd's brains =================
+// Kept simple on purpose: everyone has one job (walk this way, wait here, get on, stand there, get off), and
+// the pushing, tides and pile-ups come out of hundreds of bodies doing their one job in the same place.
+function steer(c, tx, tz, sp, arrive = 0.6) {
+  const dx = tx - c.pos.x, dz = tz - c.pos.z, d = Math.hypot(dx, dz);
+  c.want = c.want || { x: 0, z: 0 };
+  if (d < 0.05) { c.want.x = c.want.z = 0; return d; }
+  const s = sp * Math.min(1, d / arrive);
+  c.want.x = dx / d * s; c.want.z = dz / d * s;
+  return d;
+}
+const jit = (a) => a + rr(-0.6, 0.6);
+// ---- spawning helpers ----
+function walker(x, z, path, o = {}) {
+  const c = makeChar(x, z, { kind: o.kind || pick(['office', 'office', 'uncle', 'lady', 'college', 'office', 'aunty', 'lady']), spd: o.spd || rr(1.2, 1.7), ...o });
+  c.ai = { t: 'path', path, i: 0, end: o.end || 'despawn', spot: o.spot, side: o.side };
+  return c;
+}
+function waiter(x, z, side, o = {}) {
+  const c = makeChar(x, z, { kind: o.kind || pick(['office', 'office', 'uncle', 'lady', 'college', 'aunty', 'office', 'lady']), spd: rr(1.3, 1.8), yaw: side > 0 ? 0 : Math.PI, ...o });
+  c.ai = { t: 'wait', spot: { x, z }, side, st: o.st || null, dest: o.dest || null, look: rr(0, 6) };
+  c.faceYaw = side < 0 ? Math.PI : 0;
+  return c;
+}
+// ---- the brain tick ----
+function aiTick(dt) {
+  for (const c of CH) {
+    if (c.dead || c.isMe || !c.ai || c.state === 'rag' || c.state === 'pack') continue;
+    const a = c.ai;
+    c.want = c.want || { x: 0, z: 0 };
+    switch (a.t) {
+      case 'path': {
+        const p = a.path[a.i]; if (!p) { c.want.x = c.want.z = 0; break; }
+        const d = steer(c, p[0], p[1], c.spd, 0.3);
+        if (d < (a.i === a.path.length - 1 ? 0.5 : 1.1)) {
+          a.i++;
+          if (a.i >= a.path.length) {
+            if (a.end === 'despawn') killChar(c);
+            else if (a.end === 'wait') { c.ai = { t: 'wait', spot: { x: c.pos.x, z: c.pos.z }, side: a.side, look: rr(0, 6), dest: a.dest }; c.faceYaw = a.side < 0 ? Math.PI : 0; }
+            else if (a.end === 'loop') a.i = 0;
+            else if (a.end === 'stop') { c.ai = { t: 'idle' }; }
+          }
+        }
+        break;
+      }
+      case 'idle': c.want.x = damp(c.want.x, 0, 4, dt); c.want.z = damp(c.want.z, 0, 4, dt); break;
+      case 'wait': {
+        // drift back to the spot, look about, check the phone; the train coming changes everything
+        const s = a.spot; const d = Math.hypot(s.x - c.pos.x, s.z - c.pos.z);
+        if (d > 0.4) steer(c, s.x, s.z, 1, 1); else { c.want.x *= 0.9; c.want.z *= 0.9; }
+        a.look -= dt; if (a.look < 0) { a.look = rr(2, 7); c.look2 = rr(-1, 1); }
+        const T = TRAIN;
+        // which side the train is on, from this person's edge of the platform
+        const tSide = Math.sign(T.z - c.pos.z);
+        if (tSide === a.side && T.on && Math.abs(T.z - c.pos.z) < 6.5 && (T.mode === 'dwell' || T.mode === 'arrive' && T.vx < 2.4 && Math.abs(T.stopX - T.x) < 20)) {
+          const door = nearestDoor(c.pos.x, 9);
+          if (door && rnd() < dt * 6) { c.ai = { t: 'board', door, dest: a.dest || pickDest(), give: rr(5, 11) }; c.spd *= 1.25; c.pushW *= 1.4; }
+        }
+        break;
+      }
+      case 'board': {
+        // shove toward the door; once inside, find a spot, or end up hanging off the footboard
+        const T = TRAIN, dx = T.x + a.door.x, edge = T.z - Math.sign(T.z - c.pos.z) * (HW + 0.2);
+        a.give -= dt;
+        if (c.carrier === T) { becomeRider(c, a.dest); break; }
+        const fromSide = Math.sign(c.pos.z - T.z);
+        const onEdge = Math.abs(c.pos.z - edge) < 1.2;
+        steer(c, dx + (c.pos.x > dx ? 0.36 : -0.36), onEdge ? T.z + fromSide * (HW - 0.6) : edge + fromSide * 0.4, c.spd * 1.15, 0.2);
+        if (T.mode === 'depart' && T.vx > 5 || a.give < 0 && T.mode !== 'dwell') { c.ai = { t: 'wait', spot: { x: c.pos.x, z: c.pos.z + fromSide * 1.2 }, side: -fromSide, look: 2 }; c.pushW /= 1.4; }
+        break;
+      }
+      case 'rider': {
+        const T = TRAIN;
+        if (c.carrier !== T) { c.ai = { t: 'path', path: platExitPath(c), i: 0, end: 'despawn' }; break; }
+        const hx = T.x + a.hx, hz = a.hz;
+        const d = Math.hypot(hx - c.pos.x, hz - c.pos.z);
+        if (d > 0.3) steer(c, hx, hz, 0.9, 0.8); else { c.want.x *= 0.85; c.want.z *= 0.85; }
+        c.hold = a.hold;
+        // the lurch pushes standing people about
+        c.vel.z += T.lurch * dt * 1.4;
+        break;
+      }
+      case 'exit': {
+        const T = TRAIN, st = a.st;
+        const s = a.side;
+        if (c.carrier !== T) { c.ai = { t: 'path', path: platExitPath(c), i: 0, end: 'despawn' }; c.pushW = KIND[c.kind].push * 1.2; break; }
+        // aim at the door, then straight out onto the platform
+        const dx = T.x + a.door.x, inDoor = Math.abs(c.pos.x - dx) < 0.9;
+        steer(c, dx + clamp(c.pos.x - dx, -0.3, 0.3), inDoor ? T.z + s * (HW + 2.2) : T.z + s * (HW - 0.55), c.spd * 1.2, 0.2);
+        break;
+      }
+      case 'vendor': {
+        // walks the aisle shouting; everyone shuffles out of the way
+        const T = TRAIN; if (c.carrier !== T) break;
+        const k = a.k, x0 = coX(k) - 8.5, x1 = coX(k) + 8.5;
+        const tx = T.x + (a.dir > 0 ? x1 : x0);
+        const d = steer(c, tx, T.z + Math.sin(T_now * 0.5) * 0.15, 0.8, 0.5);
+        if (d < 0.6) a.dir = -a.dir;
+        a.call -= dt; if (a.call < 0) { a.call = rr(2.5, 4.5); sfx('yell', 0.7, c.pos.x, c.pos.z); }
+        break;
+      }
+      case 'chai': {
+        const d = steer(c, a.pts[a.i][0], a.pts[a.i][1], 0.9, 0.5); if (d < 0.6) a.i = (a.i + 1) % a.pts.length;
+        a.call -= dt; if (a.call < 0) { a.call = rr(3, 6); sfx('yell', 0.6, c.pos.x, c.pos.z); }
+        break;
+      }
+      case 'tc': tcBrain(c, a, dt); break;
+      case 'guardL': ladiesBrain(c, a, dt); break;
+      case 'static': c.want.x = c.want.z = 0; if (a.face != null) c.faceYaw = a.face; break;
+    }
+  }
+}
+function nearestDoor(xw, maxD) { const lx = xw - TRAIN.x; let b = null, bd = maxD; for (let k = 0; k < NCO; k++) for (const d of DOORS) { const x = coX(k) + d, dd = Math.abs(lx - x); if (dd < bd) { bd = dd; b = { k, x }; } } return b; }
+function pickDest() { const r = rnd(); const fast = TRAIN.fast; if (r < 0.15) return 'GHATKOPAR'; if (r < 0.3) return 'KURLA'; if (r < 0.62) return 'DADAR'; if (!fast && r < 0.7) return 'SION'; return 'CSMT'; }
+// standing spot inside a coach: door areas, the aisle, legroom between benches
+function coachSpot(k) {
+  for (let i = 0; i < 20; i++) {
+    const r = rnd(); let lx, lz;
+    if (r < 0.55) { const d = pick(DOORS); lx = coX(k) + d + rr(-1.2, 1.2); lz = TRAIN.z + rr(-HW + 0.3, HW - 0.3); }
+    else if (r < 0.8) { lx = coX(k) + rr(-8.5, 8.5); lz = TRAIN.z + rr(-0.3, 0.3); }
+    else { lx = coX(k) + pick([-1, 1]) * rr(1.3, 5.8); lz = TRAIN.z + rr(-HW + 0.3, HW - 0.3); }
+    if (!wallPush(TRAIN.x + lx, lz, CFY, 0.28)) return { x: lx, z: lz };
+  }
+  return { x: coX(k) + pick(DOORS), z: TRAIN.z };
+}
+function becomeRider(c, dest) {
+  const k = TRAIN.coachAt(c.pos.x); if (k < 0) return;
+  const sp = coachSpot(k);
+  if (!TRAIN.coaches[k].active) { c.state = 'pack'; c.packK = k; c.coach = k; c.carrier = TRAIN; c.pos.x = TRAIN.x + sp.x; c.pos.z = sp.z; c.pos.y = CFY; c.hold = 1; return; }
+  c.ai = { t: 'rider', hx: sp.x, hz: sp.z, dest, hold: rnd() < 0.5 ? 1 : null, k };
+  c.coach = k; c.spd = rr(0.8, 1.2); c.pushW = KIND[c.kind].push;
+  c.phone = rnd() < 0.4;
+}
+// where people go once they are off the train: the nearest stairs or the platform end
+function platExitPath(c) {
+  const st = curStation(c.pos.x);
+  if (!st || st.name === 'THANE') {
+    // Thane: up the stairs to the bridge and out to the street
+    if (Math.abs(c.pos.z) < 5) return [[jit(16.5), rr(-1, 1)], [jit(3), rr(-1, 1)], [rr(-1.5, 1.5), 4], [rr(-1.5, 1.5), 31], [rr(-1.5, 1.5), 47], [rr(-10, 10), 57], [rr(-40, 40), 58]];
+    return [[c.pos.x + rr(-20, 20), c.pos.z]];
+  }
+  if (st.end) return [[CSMT_X + 104, c.pos.z], [CSMT_X + 112, TRAIN.z + rr(-8, 8)], [CSMT_X + 122, TRAIN.z + rr(-6, 6)], [CSMT_X + 131, TRAIN.z + rr(-12, 12)], [CSMT_X + 134, TRAIN.z + rr(-40, 40)]];
+  const s = Math.sign(c.pos.z - TRAIN.z), z = TRAIN.z + s * (HW + rr(3, 6));
+  const ex = c.pos.x < st.x ? st.x - st.len / 2 + 6 : st.x + st.len / 2 - 6;
+  return [[c.pos.x + rr(-2, 2), z], [ex, z]];
+}
+function curStation(xw) { if (Math.abs(xw) < 100) return { name: 'THANE', x: 0, len: 192 }; for (const s of LINE.stations) if (Math.abs(xw - s.x) < s.len / 2 + 10) return s; return null; }
+// ---- filling a coach: seats first, then standing people, then the door ----
+function populateCoach(k, o = {}) {
+  const C = TRAIN.coaches[k]; if (C.active) return; C.active = true;
+  const ladies = C.ladies, first = C.first;
+  const fill = o.fill ?? (first ? 0.3 : 0.72);
+  const kinds = ladies ? ['lady', 'aunty', 'lady', 'college'] : ['office', 'office', 'uncle', 'college', 'uncle', 'office', 'kid'];
+  const ppl = C.people = [];
+  for (const s of TRAIN.seats) {
+    if (s.k !== k || s.by || rnd() > fill * (s.fourth ? 0.6 : 1)) continue;
+    const c = makeChar(TRAIN.x + s.x, s.z, { kind: pick(kinds), y: CFY, yaw: s.yaw, carrier: TRAIN });
+    if (ladies && c.kind === 'college') c.look = newLook('lady');
+    c.state = 'sit'; c.seat = s; s.by = c; c.faceYaw = s.yaw; c.carrier = TRAIN; c.ai = { t: 'seated', dest: pickDest() }; c.coach = k;
+    ppl.push(c);
+  }
+  // card game on a briefcase in one compartment, a bhajan group clapping in another (not in ladies or first)
+  if (!ladies && !first && rnd() < 0.8) { C.cards = true; }
+  const nStand = o.stand ?? (first ? 5 : ladies ? 12 : 18);
+  for (let i = 0; i < nStand; i++) {
+    const sp = coachSpot(k);
+    const c = makeChar(TRAIN.x + sp.x, sp.z, { kind: pick(kinds), y: CFY, carrier: TRAIN, yaw: rnd() * TAU });
+    if (ladies) { c.look = newLook(pick(['lady', 'aunty'])); c.kind = 'lady'; }
+    c.carrier = TRAIN; c.ai = { t: 'rider', hx: sp.x, hz: sp.z, dest: pickDest(), hold: rnd() < 0.5 ? 1 : null, k }; c.coach = k; c.spd = rr(0.8, 1.2);
+    if (ladies && rnd() < 0.4) { c.ai.t = 'guardL'; c.ai.home = sp; }
+    if (!ladies && rnd() < 0.25) c.clap = C.bhajan = true;
+    ppl.push(c);
+  }
+  if (!ladies && !first && rnd() < 0.7) {
+    // the vendor: hair clips, chikki, earphones
+    const c = makeChar(TRAIN.x + coX(k) - 6, TRAIN.z, { kind: 'vendor', y: CFY, carrier: TRAIN }); c.prop = 4; c.carrier = TRAIN;
+    c.ai = { t: 'vendor', k, dir: 1, call: 1 }; c.pushW = 1.6; ppl.push(c);
+  }
+}
+function depopulateCoach(k) {
+  const C = TRAIN.coaches[k]; if (!C.active) return; C.active = false;
+  for (const c of CH) if (c.coach === k && c.carrier === TRAIN && !c.isMe && c.state !== 'pack') { if (c.seat) c.seat.by = null; killChar(c); }
+}
+// hangers: packed riders dangling out of the doors of the other coaches (cheap: they never think)
+function packCoach(k, sides) {
+  const C = TRAIN.coaches[k]; if (C.packed) return; C.packed = true;
+  for (const d of DOORS) for (const s of sides) {
+    const n = rnd() < 0.35 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const lx = coX(k) + d + (i ? 0.35 : -0.3) + rr(-0.1, 0.1), z = TRAIN.z + s * (HW + 0.12 + i * 0.05);
+      const c = makeChar(TRAIN.x + lx, z, { kind: C.ladies ? 'lady' : pick(['office', 'college', 'office', 'uncle']), y: CFY - 0.1, carrier: TRAIN, yaw: s > 0 ? Math.PI : 0 });
+      c.state = 'pack'; c.packPose = 'hang'; c.carrier = TRAIN; c.coach = k; c.hangSide = s; c.hang = rr(0.2, 0.8); c.packK = k;
+    }
+    // and a couple just inside the door
+    for (let i = 0; i < (Math.abs(k - (TRAIN.focusK ?? 4)) < 2 ? 1 : 0); i++) { const c = makeChar(TRAIN.x + coX(k) + d + rr(-0.6, 0.6), TRAIN.z + s * rr(0.6, 1.2), { kind: C.ladies ? 'lady' : 'office', y: CFY, carrier: TRAIN, yaw: rnd() * TAU }); c.state = 'pack'; c.carrier = TRAIN; c.coach = k; c.packK = k; c.hold = rnd() < 0.6 ? 1 : null; }
+  }
+}
+function unpackCoach(k) { const C = TRAIN.coaches[k]; if (!C.packed) return; C.packed = false; for (const c of CH) if (c.packK === k) killChar(c); }
+// ---- the ticket checker at CSMT: no ticket and he will find you ----
+function tcBrain(c, a, dt) {
+  const me = ME, g = SPOTS.gate;
+  if (!a.hunt) {
+    steer(c, g.x - 1.2, a.z0, 1, 1); c.faceYaw = -Math.PI / 2;
+    if (!STATS.ticket && !STATS.tcCaught && me.pos.x > g.x - 14 && me.pos.x < g.x + 3 && Math.abs(me.pos.z - c.pos.z) < 9) { a.hunt = 1; sfx('whistle', 1, c.pos.x, c.pos.z); say('Ticket!', 1.2); }
+  } else {
+    const d = steer(c, me.pos.x, me.pos.z, 4.4, 0.2);
+    if (d < 0.7 && me.state !== 'rag') { a.hunt = 0; STATS.tcCaught = true; tcFine(); }
+    if (me.pos.x > g.x + 6 || d > 14) { a.hunt = 0; if (me.pos.x > g.x + 6) say('Got away!', 1); }
+  }
+}
+// ---- the ladies coach: walk in and the aunties walk you straight back out ----
+function ladiesBrain(c, a, dt) {
+  const me = ME, T = TRAIN;
+  const meIn = me.carrier === T && TRAIN.coachAt(me.pos.x) === LADIES && me.state !== 'rag';
+  if (meIn) {
+    const d = steer(c, me.pos.x, me.pos.z, 2.2, 0.2);
+    if (d < 0.75 && (a.cd || 0) < T_now) {
+      a.cd = T_now + 0.9;
+      // push you toward the nearest door, and out
+      const dr = nearestDoor(me.pos.x, 20), dx = T.x + dr.x - me.pos.x, s = me.pos.z > T.z ? 1 : -1;
+      const nx = clamp(dx, -1, 1), nz = Math.abs(dx) < 1 ? s : 0;
+      me.vel.x += nx * 4.5; me.vel.z += nz * 5; me.stag = 0.4; c.pushT = 0.3; sfx('aunty', 1, c.pos.x, c.pos.z);
+      if (!a.said && T_now - (LADIES_SAY.t || 0) > 4) { LADIES_SAY.t = T_now; say('Ladies coach!', 1.4); }
+    }
+  } else { steer(c, T.x + a.home.x, a.home.z, 1, 0.8); }
+}
+const LADIES_SAY = { t: 0 };
+function auntyShoveBack(o, me) { me.vel.x -= Math.sin(me.yawV) * 5; me.vel.z -= Math.cos(me.yawV) * 5; me.stag = 0.5; sfx('aunty'); }
+
+// ================= the morning: clock, timetable, trains, legs of the journey =================
+const H = (h, m, s = 0) => h * 3600 + m * 60 + s;
+const PUNCH = H(10, 0);
+const GAME = { phase: 'title', clock: H(8, 52), rate: 6, ctl: false, leg: 'lane', ti: 0, rideStop: 0, ended: false, lockMe: false, cine: false, guideYaw: null, camTight: 0, obj: null, waitFF: false, events: {} };
+const clockStr = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')}`; };
+// this morning's timetable at Thane (the platform change is decided by the day's seed)
+let TT = [];
+let CHANGE = false;
+function makeTimetable() {
+  CHANGE = rnd() < 0.4;
+  TT = [
+    { label: '9:01', fast: true, arr: H(9, 0, 30), dep: H(9, 1), pf: CHANGE ? 6 : 5, dly: 0 },
+    { label: '9:04', fast: false, arr: H(9, 4), dep: H(9, 4, 30), pf: 5, dly: 0 },
+    { label: '9:08', fast: true, arr: H(9, 7, 40), dep: H(9, 8, 10), pf: 5, dly: 0 },
+    { label: '9:12', fast: false, arr: H(9, 11, 40), dep: H(9, 12, 10), pf: 5, dly: 0 }
+  ];
+  // some mornings the 9:01 is running late too
+  if (rnd() < 0.3) { TT[0].dly = 90; TT[0].arr += 90; TT[0].dep += 90; }
+}
+// minutes from Thane to each stop (fast skips the slow stations)
+const RUNT = { fast: { GHATKOPAR: 15, KURLA: 22, DADAR: 32, CSMT: 52 }, slow: { MULUND: 5, VIKHROLI: 11, GHATKOPAR: 17, KURLA: 25, SION: 31, DADAR: 38, BYCULLA: 49, CSMT: 61 } };
+function stopsFor(fast) { return STOPS.filter(s => s.name !== 'THANE' && (fast ? s.fast : true)); }
+// ---- a train pulls into a station ----
+function trainArrive(xStop, tt, o = {}) {
+  const T = TRAIN;
+  for (let k = 0; k < NCO; k++) { depopulateCoach(k); unpackCoach(k); }
+  T.x = xStop - (o.from || 330); T.vx = o.v0 || 17; T.mode = 'arrive'; T.stopX = xStop; T.fast = tt.fast; T.tt = tt; T.brakeSnd = 0;
+  T.dwell = o.dwell || 16; T.canGo = true;
+  const ps = Math.sign(ME.pos.z - (o.z ?? T.z)) || 1; for (let k = 0; k < NCO; k++) packCoach(k, [ps]);
+  T.onStop = () => { onTrainStop(curStation(T.x) || { name: 'THANE' }); };
+  T.onDepart = () => onTrainDepart();
+  sfx('horn', 0.6);
+}
+function etaReal() { const T = TRAIN, rem = Math.max(0, T.stopX - T.x), v = Math.max(1, T.vx), bd = v * v / (2 * T.dec); if (T.mode === 'dwell') return 0; if (rem > bd) { const vc = T.mode === 'cruise' ? Math.max(v, Math.min(T.cruise, v + 6)) : v; return (rem - bd) / vc + 2 * bd / v + 1.5; } return 2 * rem / v + 1; }
+function onTrainStop(st) {
+  const T = TRAIN, name = st.name;
+  if (!T.thaneArr && name === 'THANE') T.thaneArr = true;
+  // riders getting down here head for the doors on the platform side (Dadar: half the train)
+  for (const c of CH) {
+    if (c.dead || c.isMe || c.carrier !== T || c.state === 'pack') continue;
+    const a = c.ai || {};
+    const leave = a.dest === name || name === 'CSMT' || (name === 'THANE' && rnd() < 0.25);
+    if (!leave) continue;
+    if (c.state === 'sit') { if (c.seat) c.seat.by = null; c.seat = null; c.state = 'walk'; c.faceYaw = null; }
+    const sides = st.sides || [Math.sign(ME.pos.z - T.z) || 1];
+    const side = sides.length > 1 ? (c.pos.z > T.z ? 1 : -1) * (rnd() < 0.8 ? 1 : -1) : sides[0];
+    const door = nearestDoor(c.pos.x, 30);
+    c.ai = { t: 'exit', st: name, side, door }; c.spd = rr(1.3, 1.7); c.pushW = KIND[c.kind].push * 2.4;
+  }
+  if (name === 'CSMT') { T.canGo = false; GAME.atCSMT = true; }
+  if (name !== 'THANE') stopBanner(name);
+  // people on the platform at the doors near you pile in
+  if (name !== 'THANE' && name !== 'CSMT' && ME.carrier === T) spawnBoarders(st);
+}
+function onTrainDepart() {
+  const T = TRAIN;
+  const st = curStation(T.x);
+  if (ME.carrier === T && ME.state !== 'rag' || ME.state === 'rag' && Math.abs(ME.J[8] - T.z) < HW + 0.1 && ME.J[7] > CFY - 0.2) {
+    // you're on: on to the next stop
+    GAME.leg = 'train';
+    const list = stopsFor(T.fast), here = st ? st.name : 'THANE';
+    const i = list.findIndex(s => s.x > T.x + 50);
+    const nx = list[i];
+    if (nx) { T.next = nx.x; GAME.nextStop = nx; GAME.nextArr = T.tt.dep0 + RUNT[T.fast ? 'fast' : 'slow'][nx.name] * 60 + (T.tt.shift || 0); }
+    if (here === 'THANE') { say(T.fast ? 'On the fast!' : 'On the slow...', 1.4); sfx('win', 0.6); GAME.boardedAt = GAME.clock; }
+  } else {
+    // missed it
+    STATS.missed++;
+    GAME.missed = { st: st ? st.name : 'THANE', x: st ? st.x : 0 };
+    T.next = (st ? st.x : 0) + 900; // it goes on without you
+    say(pick(['Missed it!', 'Gone!', 'Next one...']), 1.6); sfx('late', 0.8);
+  }
+}
+// boarders at intermediate stations: a rush at the doors of your coach
+function spawnBoarders(st) {
+  const k = TRAIN.coachAt(ME.pos.x); if (k < 0) return;
+  const n = Math.round(6 + st.swap * 26);
+  for (let i = 0; i < n; i++) {
+    const s = pick(st.sides), d = pick(DOORS), x = TRAIN.x + coX(k) + d + rr(-2.5, 2.5);
+    const z = TRAIN.z + s * (HW + 0.6 + rr(0.2, 2.5));
+    const c = makeChar(x, z, { kind: pick(['office', 'office', 'uncle', 'college', 'aunty', 'lady']), spd: rr(1.4, 1.9), y: PFY });
+    c.ai = { t: 'board', door: { k, x: coX(k) + d }, dest: pickDest(), give: rr(4, 9) }; c.pushW *= 1.5; c.spd *= 1.2;
+  }
+}
+// ---- things that happen this morning at Thane ----
+function thaneEvents() {
+  const E = GAME.events, t = GAME.clock;
+  // the Kalyan train on platform 3/4 unloads a river of people onto the bridge
+  if (!E.kalyan && t > H(8, 52, 30)) { E.kalyan = 1; sendOther(KALYAN, -260); KALYAN.stopAt = 0; }
+  if (KALYAN.on && KALYAN.stopAt != null && KALYAN.x > -10 && !E.kalyanStop) { E.kalyanStop = 1; KALYAN.v = 0; KALYAN.stopT = 0; for (let i = 0; i < 26; i++) { const x = rr(-60, 40), z = rr(15, 18); walker(x, z, [[jit(-17), rr(12.6, 14)], [jit(-3), rr(12.6, 14)], [rr(-1.4, 1.4), 18], [rr(-1.5, 1.5), 31], [rr(-1.5, 1.5), 47], [rr(-10, 10), 57], [rr(-40, 40), 58]], { y: PFY, spd: rr(1.5, 2.1) }); } }
+  if (KALYAN.v === 0) { KALYAN.stopT += 1 / 60; if (KALYAN.stopT > 14) { KALYAN.v = 12; KALYAN.stopAt = null; sfx('horn', 0.5); } }
+  // the announcement: platform change
+  if (CHANGE && !E.change && t > H(8, 56, 30)) {
+    E.change = 1; announce('9:01 fast now on platform 6');
+    for (const c of CH) if (c.ai && c.ai.t === 'wait' && Math.abs(c.pos.x) < 100 && Math.abs(c.pos.z) < 5 && c.pos.y > 0.5) { c.ai.side = 1; c.ai.spot = { x: c.pos.x + rr(-3, 3), z: rr(1.5, 4) }; c.spd *= 1.4; if (rnd() < 0.3) sfx('yell', 0.5, c.pos.x, c.pos.z); }
+    trainZ(6.5);
+  }
+  // the 9:01 (or the next one) pulls in
+  const tt = TT[GAME.ti];
+  if (tt && !tt.came && t > tt.arr - 175) { tt.came = 1; tt.dep0 = tt.dep; if (tt.pf === 5 && TRAIN.z > 0) trainZ(-6.5); trainArrive(0, tt, { dwell: 17 }); if (GAME.ti > 0) announce(`${tt.label} ${tt.fast ? 'fast' : 'slow'} arriving platform ${tt.pf}`); else if (!CHANGE) announce(`${tt.label} fast arriving platform ${tt.pf}`); }
+  if (tt && tt.came && tt.dly && !E.late && t > tt.arr - 400) { E.late = 1; announce('9:01 fast is running late'); }
+}
+// trains: keep the clock in step with the timetable while a train is coming or standing
+function clockRate() {
+  const T = TRAIN;
+  let r = 6;
+  if (GAME.leg === 'lane' || GAME.leg === 'station' || GAME.leg === 'platform') {
+    const tt = TT[GAME.ti];
+    if (tt && tt.came) {
+      if (T.mode === 'arrive') r = clamp((tt.arr - GAME.clock) / etaReal(), 1.5, 14);
+      else if (T.mode === 'dwell') r = clamp((tt.dep - GAME.clock) / Math.max(1, T.dwell - T.dwellT), 1, 6);
+    } else if (GAME.leg === 'platform' && tt && tt.arr - GAME.clock > 120 && GAME.ti > 0) r = 14; // waiting for the next one: time flies
+  } else if (GAME.leg === 'train') {
+    if (T.mode === 'cruise' || T.mode === 'depart') { const eta = etaReal(); r = clamp(((GAME.nextArr || GAME.clock) - GAME.clock) / Math.max(2, eta), 3, 60); }
+    else if (T.mode === 'dwell') r = 2.5;
+  } else if (GAME.leg === 'stranded') r = 12;
+  else r = 6;
+  return r;
+}
+// you got swept out (or got off) at a station and the train left: the next one is four minutes behind
+function strandedTick(dt) {
+  const T = TRAIN, M = GAME.missed;
+  if (!M || M.st === 'THANE') return;
+  if (T.x > M.x + 420 && !M.re) {
+    M.re = 1; GAME.leg = 'stranded';
+    const tt = { label: 'next', fast: T.fast, dep0: (T.tt.dep0 || 0), shift: (T.tt.shift || 0) + 240 };
+    GAME.missed = null;
+    setTimeout(() => { if (GAME.leg === 'stranded') { trainArrive(M.x, tt, { dwell: 12 }); TRAIN.tt = tt; announce('Next train arriving'); } }, 2500);
+  }
+}
+// ---- what the player should aim for now ----
+function legTick() {
+  const c = ME, p = c.state === 'rag' ? { x: c.J[6], y: c.J[7], z: c.J[8] } : c.pos, T = TRAIN;
+  let leg = GAME.leg;
+  if (leg !== 'train' && leg !== 'csmt' && leg !== 'office' && leg !== 'stranded' && leg !== 'done') {
+    if (c.carrier === T) leg = 'boarded';
+    else if (p.z > 56) leg = 'lane';
+    else if (p.y > 0.6 && Math.abs(p.z) < 4.8 && Math.abs(p.x) < 100 && p.y < 1.6) leg = 'platform';
+    else leg = 'station';
+  }
+  if (leg === 'stranded' && c.carrier === T && T.mode !== 'depart') leg = 'boarded';
+  if ((leg === 'train' || leg === 'boarded') && GAME.atCSMT && c.carrier !== T && c.state !== 'rag') leg = 'csmt';
+  if (leg === 'train' && c.carrier !== T && c.state !== 'rag' && !GAME.atCSMT) { const st = curStation(p.x); if (st && T.mode !== 'cruise') leg = 'getoff'; }
+  if (leg === 'getoff' && c.carrier === T) leg = 'train';
+  if (leg === 'getoff' && GAME.missed == null && T.mode === 'cruise' && Math.abs(T.x - p.x) > 120) { leg = 'stranded'; }
+  if (leg === 'csmt' && p.x > SPOTS.officeDoor.x - 0.5) leg = 'office';
+  GAME.leg = leg;
+  // objective
+  let o = null;
+  const tz = T.z;
+  if (leg === 'lane') o = { x: 0, z: 47 };
+  else if (leg === 'station') {
+    if (p.y < 5 && p.z > 31) o = { x: 0, z: 33, y: 7 };
+    else if (p.x > 2.3 && p.y > 1.2) o = { x: 18, z: 0 };
+    else if (p.y > 5 && p.z > 1.5) o = { x: 0, z: 0 };
+    else if (p.y > 5) o = { x: 6, z: 0 };
+    else o = { x: 18, z: 0 };
+  } else if (leg === 'platform' || leg === 'boarded' && T.mode !== 'depart' && T.vx < 1) {
+    const d = T.on && Math.abs(T.x) < 200 ? nearestDoor(p.x, 40) : null;
+    if (d && T.mode !== 'away' && Math.abs(T.x - T.stopX) < 120) { const dx = T.x + d.x; o = { x: dx + (p.x > dx ? 0.36 : -0.36), z: tz - Math.sign(tz) * (HW - 0.6) }; }
+    else o = { x: p.x, z: Math.sign(tz) * 3.6 };
+    if (leg === 'boarded') o = null;
+  } else if (leg === 'getoff' || leg === 'stranded') { const d = nearestDoor(p.x, 40); if (d && T.mode === 'dwell') o = { x: T.x + d.x, z: tz + Math.sign(p.z - tz) * HW }; }
+  else if ((leg === 'train' || leg === 'boarded') && GAME.atCSMT) { const d = nearestDoor(p.x, 40), s = p.z > tz ? 1 : -1; if (d) o = Math.abs(p.x - (T.x + d.x)) > 0.5 && Math.abs(p.z - tz) < HW - 0.3 ? { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * 0.5 } : { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * (HW + 2.5) }; }
+  else if (leg === 'csmt') { const g = SPOTS.gate; o = p.x < g.x + 1 ? { x: g.x + 1, z: g.z } : { x: SPOTS.officeDoor.x + 1, z: SPOTS.officeDoor.z }; }
+  else if (leg === 'office') o = SPOTS.thumb;
+  GAME.obj = o;
+  GAME.guideYaw = o ? Math.atan2(o.x - p.x, o.z - p.z) : null;
+  // camera: tighter inside the coach
+  GAME.camTight = c.carrier === T && Math.abs(c.pos.z - tz) < HW && !c.hang ? 1 : (leg === 'office' ? 0.6 : 0);
+}
+// ---- hanging off the footboard ----
+function hangTick(dt) {
+  const c = ME, T = TRAIN;
+  const out = c.carrier === T && c.state === 'walk' && Math.abs(c.pos.z - T.z) > HW - 0.1 && Math.abs(T.vx) > 1.2;
+  c.hang = out ? 1 : 0;
+  c.poseOv = out ? 'hang' : null;
+  if (!out) { c.grip = Math.min(1, (c.grip ?? 1) + dt * 0.25); PL.leanT = 0; showGrip(false); return; }
+  const s = Math.sign(c.pos.z - T.z); c.hangSide = s;
+  c.faceYaw = s > 0 ? Math.PI : 0; c.hangYaw = Math.PI / 2;
+  PL.leanT = Math.max(0, (PL.leanT || 0) - dt);
+  if (IN.jumpP || (IN.jump && PL.leanT < 0.2)) PL.leanT = 0.9;
+  c.hang = PL.leanT > 0 ? 0.15 : 0.6 + Math.sin(T_now * 2) * 0.15;
+  // grip: wind, lurch and the other train's blast wear it down
+  PL.wind = Math.max(0, (PL.wind || 0) - dt);
+  c.grip = (c.grip ?? 1) - dt * (0.018 + Math.abs(T.lurch) * 0.05 + PL.wind * 0.35 + (T.vx > 15 ? 0.01 : 0));
+  showGrip(true, c.grip);
+  ambSet('wind', 0.25 + T.vx / 50);
+  // a pole right beside the track: lean in or get swatted back inside
+  for (const h of HANGHAZ) {
+    if (h.s !== s || h.hit) continue;
+    const dx = h.x - c.pos.x;
+    if (dx > 0 && dx < 28 && !h.warn) { h.warn = 1; tip(TOUCH ? 'Tap <kbd>JUMP</kbd> to lean in!' : '<kbd>Space</kbd> lean in!', 1.6); sfx('beep', 0.8); }
+    if (Math.abs(dx) < 0.7) { h.hit = 1; if (PL.leanT <= 0) { knock(c, 1, 2.5, -s * 7, 'pole'); STATS.pulled++; sfx('thud'); say('Pole!', 1.1); } else { sfx('whoosh', 0.8); STATS.dodged = (STATS.dodged || 0) + 1; } }
+  }
+  if (c.grip <= 0) { c.grip = 0.6; knock(c, 0, 2, -s * 5.5, 'grip'); STATS.pulled++; say('Someone pulled you in!', 1.6); }
+}
+// ---- the ticket queue at Thane ----
+const QUEUE = { people: [], t: 0, me: false, done: false };
+function queueTick(dt) {
+  if (QUEUE.done) return;
+  const q = SPOTS.queue, me = ME;
+  QUEUE.t += dt;
+  // the line moves every couple of seconds
+  if (QUEUE.t > 2.2) { QUEUE.t = 0; const f = QUEUE.people.shift(); if (f) { f.ai = { t: 'path', path: [[-6, 44], [rr(-1.2, 1.2), 46], [rr(-1.4, 1.4), 31.5], [rr(-1.4, 1.4), 2], [4, rr(-1, 1)], [16.5, rr(-1, 1)], [rr(-60, 60), rr(-3.5, 3.5) * (TRAIN.z > 0 ? -1 : 1) * -1]], i: 0, end: 'wait', side: Math.sign(TRAIN.z) || -1 }; } else if (QUEUE.me) { QUEUE.done = true; STATS.ticket = true; sfx('coin'); say('Ticket!', 1.2); GAME.lockMe = false; tip('', 0); } }
+  QUEUE.people.forEach((c, i) => { c.ai = { t: 'static', face: -Math.PI / 2 }; steer(c, q.x + i * 0.75, q.z, 1.2, 0.3); });
+  // standing at the back of the line puts you in it
+  const back = { x: q.x + QUEUE.people.length * 0.75 + 0.75, z: q.z };
+  if (!QUEUE.me && me.state === 'walk' && Math.hypot(me.pos.x - back.x, me.pos.z - back.z) < 1.1 && me.pos.y < 1) { QUEUE.me = true; GAME.lockMe = true; tip('Waiting for a ticket... (move to skip)', 3); }
+  if (QUEUE.me && !QUEUE.done) { steer(me, back.x, back.z, 1.5, 0.3); me.faceYaw = -Math.PI / 2; if (Math.hypot(IN.mx, IN.mz) > 0.7 && QUEUE.t > 0.5) { QUEUE.me = false; GAME.lockMe = false; } }
+}
+// ---- CSMT: ticket checker; the office: the guard, the boss and the thumb machine ----
+function tcFine() { GAME.clock += 150; GAME.lockMe = true; say('No ticket? Fine!', 1.8); sfx('whistle'); setTimeout(() => { GAME.lockMe = false; }, 2200); }
+const PUNCHM = { tries: 0, cd: 0, guard: false };
+function officeTick(dt) {
+  const me = ME; if (GAME.leg !== 'office' || GAME.ended) return;
+  if (!PUNCHM.guard && Math.hypot(me.pos.x - SPOTS.guard.x, me.pos.z - SPOTS.guard.z) < 2.4) { PUNCHM.guard = true; say('ID card?', 1); GAME.lockMe = true; sfx('whistle', 0.4); setTimeout(() => { GAME.lockMe = false; say('...in the tiffin bag', 1.2); }, 1000); }
+  const d = Math.hypot(me.pos.x - SPOTS.thumb.x, me.pos.z - SPOTS.thumb.z);
+  PUNCHM.cd -= dt;
+  if (d < 1.3) {
+    if (!PUNCHM.tip) { PUNCHM.tip = 1; tip(TOUCH ? 'Tap <kbd>PUNCH</kbd>' : '<kbd>E</kbd> punch in', 3); }
+    if (PUNCHM.want && PUNCHM.cd < 0) {
+      PUNCHM.want = false; PUNCHM.cd = 0.5; PUNCHM.tries++;
+      const ok = PUNCHM.tries >= 3 || PUNCHM.tries === 2 && rnd() < 0.5;
+      if (!ok) { sfx('buzz'); say(PUNCHM.tries === 1 ? 'Try again' : 'Wipe your thumb', 0.9); if (BOSS) { BOSS.ai.face = Math.atan2(me.pos.x - BOSS.pos.x, me.pos.z - BOSS.pos.z); } }
+      else finish();
+    }
+  }
+}
+let BOSS = null;
+function finish() {
+  GAME.ended = true; GAME.ctl = false; sfx('punch'); GAME.punchAt = GAME.clock;
+  setTimeout(() => showEnd(), 900);
+}
+// ---------------- HUD ----------------
+const HUDC = {};
+const setT = (id, v) => { if (HUDC[id] !== v) { HUDC[id] = v; $(id).textContent = v; } };
+const setH = (id, v) => { if (HUDC['h' + id] !== v) { HUDC['h' + id] = v; $(id).innerHTML = v; } };
+let sayT = 0, tipT = 0, gripOn = null, stopT = 0;
+function say(t, d = 1.2) { const e = $('say'); e.textContent = t; e.classList.add('on'); sayT = d; }
+function tip(h, d = 2) { const e = $('tip'); if (!h) { e.classList.remove('on'); tipT = 0; return; } e.innerHTML = h; e.classList.add('on'); tipT = d; }
+function showGrip(on, v) { const e = $('grip'); if (gripOn !== on) { gripOn = on; e.classList.toggle('on', on); } if (on) { const w = Math.round(clamp(v, 0, 1) * 100); if (HUDC.grip !== w) { HUDC.grip = w; e.firstChild.style.width = w + '%'; e.firstChild.style.background = w < 30 ? '#ff6a5a' : '#7ee07a'; } } }
+function stopBanner(n) { const e = $('stopname'); e.textContent = n; e.classList.add('on'); stopT = 3; }
+function announce(t) { sfx('chime', 1); setTimeout(() => say(t, 2.6), 900); $('board').classList.remove('flip'); void $('board').offsetWidth; $('board').classList.add('flip'); }
+function hudTick(dt) {
+  if (sayT > 0) { sayT -= dt; if (sayT <= 0) $('say').classList.remove('on'); }
+  if (tipT > 0) { tipT -= dt; if (tipT <= 0) $('tip').classList.remove('on'); }
+  if (stopT > 0) { stopT -= dt; if (stopT <= 0) $('stopname').classList.remove('on'); }
+  const t = GAME.clock;
+  // watch hands (rounded so the DOM only changes a few times a second)
+  const sec = Math.floor(t);
+  if (HUDC.sec !== sec) {
+    HUDC.sec = sec;
+    $('wh').style.transform = `rotate(${((t / 3600) % 12) * 30}deg)`; $('wm').style.transform = `rotate(${((t / 60) % 60) * 6}deg)`; $('ws').style.transform = `rotate(${(t % 60) * 6}deg)`;
+  }
+  setT('wd', clockStr(t));
+  const late = t > PUNCH; if (HUDC.late !== late) { HUDC.late = late; $('watch').classList.toggle('late', late); }
+  setT('wsub', late ? `late ${Math.ceil((t - PUNCH) / 60)} min` : 'punch in 10:00');
+  // indicator board
+  let html = '';
+  const T = TRAIN;
+  if (GAME.leg === 'train' || GAME.leg === 'boarded' && T.mode !== 'dwell') {
+    const n = GAME.nextStop; html = `<div class="r"><span>${T.fast ? 'F' : 'S'} CSMT</span><span class="cd">${n ? n.name : ''}</span></div><div class="r dim"><span>due</span><span>${n ? clockStr(GAME.nextArr) : ''}</span></div>`;
+  } else if (GAME.leg === 'csmt' || GAME.leg === 'office') {
+    html = `<div class="r"><span>OFFICE</span><span class="cd">10:00</span></div>`;
+  } else {
+    const tt = TT[GAME.ti], t2 = TT[GAME.ti + 1];
+    if (tt) {
+      let cd = Math.ceil((tt.arr - t) / 60) + ' min';
+      if (tt.came && T.mode === 'arrive') cd = 'ARRIVING'; else if (T.mode === 'dwell' && Math.abs(T.x) < 50) cd = 'NOW'; else if (T.mode === 'depart' && Math.abs(T.x) < 200) cd = 'LEAVING';
+      html = `<div class="r"><span>${tt.label} ${tt.fast ? 'F' : 'S'} CSMT</span><span>${tt.pf}</span></div><div class="r"><span class="cd">${cd}</span><span>${tt.dly ? 'LATE' : ''}</span></div>`;
+      if (t2) html += `<div class="r dim"><span>${t2.label} ${t2.fast ? 'F' : 'S'} CSMT</span><span>${t2.pf}</span></div>`;
+    }
+  }
+  setH('board', html);
+  // guide arrow: only when the goal is off to the side or behind you
+  const o = GAME.obj, ar = $('arrow');
+  let show = false;
+  if (o && ME && GAME.ctl) {
+    const p = ME.pos, a = Math.atan2(o.x - p.x, o.z - p.z), rel = angW(a - CAM.yaw), d = Math.hypot(o.x - p.x, o.z - p.z);
+    show = Math.abs(rel) > 0.9 && d > 3;
+    if (show) { const deg = Math.round(-rel * 180 / Math.PI / 5) * 5; if (HUDC.arr !== deg) { HUDC.arr = deg; const r = Math.min(innerWidth, innerHeight) * 0.28; const rad = -deg * Math.PI / 180; ar.style.transform = `translate(${Math.sin(-rad) * -r}px, ${-Math.cos(rad) * r}px)`; ar.firstChild.style.transform = `rotate(${deg}deg)`; } }
+  }
+  if (HUDC.arrOn !== show) { HUDC.arrOn = show; ar.classList.toggle('on', show); }
+  // the big button says what it will do
+  if (TOUCH && ME) {
+    let lab = 'PUSH';
+    if (GAME.leg === 'office' && Math.hypot(ME.pos.x - SPOTS.thumb.x, ME.pos.z - SPOTS.thumb.z) < 1.3) lab = 'PUNCH';
+    else if (ME.state === 'sit') lab = 'STAND';
+    else if (TRAIN.freeSeatNear(ME)) lab = 'SIT';
+    else if (ME.spdNow > 2.6 && !ME.carrier && GAME.leg !== 'train') lab = 'DIVE';
+    setT('bAct', lab);
+  }
+}
+// ---- end of the morning ----
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function showEnd() {
+  const t = GAME.punchAt, diff = Math.round((t - PUNCH) / 60);
+  let stamp, cls, boss;
+  if (diff < -5) { stamp = 'EARLY'; cls = 'early'; boss = pick(['"The office isn\'t even open. Make chai."', '"Who are you? Security!"']); }
+  else if (diff <= 0) { stamp = 'ON TIME'; cls = 'ok'; boss = pick(['"Hmm. Just made it."', '"Good. Now the files."', '"Sit. Work."']); }
+  else if (diff <= 10) { stamp = `LATE ${diff} MIN`; cls = 'late'; boss = pick(['"Train late again, is it?"', '"Every day the same story."', '"Signal failure again?"']); }
+  else { stamp = `LATE ${diff} MIN`; cls = 'late'; boss = pick(['"Half day cut. Again."', '"Come tomorrow, on time."']); }
+  if (STATS.dal) boss += ' "And why is there dal on your shirt?"';
+  else if (STATS.tumbles > 8) boss += ' "Why do you look like a tractor ran you over?"';
+  $('eT').textContent = clockStr(t); $('eStamp').textContent = stamp; $('eStamp').className = 'stamp ' + cls; $('eBoss').textContent = boss;
+  const day = DAYS[(store.get('la_days', 0)) % 6];
+  $('eWho').textContent = `${day} · ${TT[GAME.ti] ? TT[GAME.ti].label : ''} ${TRAIN.fast ? 'fast' : 'slow'} from Thane`;
+  const f = [['Tumbles', STATS.tumbles], ['Bowled over', STATS.bowled + STATS.dominos], ['Trains missed', STATS.missed]];
+  if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
+  $('eFacts').innerHTML = f.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+  $('end').classList.add('on'); sfx(cls === 'late' ? 'late' : 'win'); setTimeout(() => sfx('stamp'), 400);
+  const best = store.get('la_best', null); if (best == null || t < best) store.set('la_best', t);
+  store.set('la_days', store.get('la_days', 0) + 1);
+  MUS.on = false;
+}
+
+// ================= setting up the morning =================
+let T_now = 0;
+let KALYAN = null, DOWN = null;
+function spawnThane() {
+  const side1 = TRAIN.z < 0 ? -1 : 1; // the edge the 9:01 will come in on (as everyone first thinks)
+  const s0 = CHANGE ? -1 : side1;
+  // waiting on the island: thickest near the stairs and the middle of the train
+  for (let i = 0; i < 58; i++) {
+    const x = rnd() < 0.5 ? rr(-20, 50) : rr(-85, 85), s = rnd() < 0.72 ? s0 : -s0;
+    const z = s * rr(1.7, 4.1);
+    if (x > 1 && x < 17 && Math.abs(z) < 1.8) continue;
+    waiter(x, z, s, { y: PFY });
+  }
+  // chai wala, coolie, a man asleep on a bench
+  const ch = makeChar(-30, 2.4, { kind: 'vendor', y: PFY }); ch.prop = 2; ch.ai = { t: 'chai', pts: [[-30, 2.6], [30, 2.6], [30, -2.6], [-30, -2.6]], i: 1, call: 2 };
+  const co = makeChar(60, -2, { kind: 'coolie', y: PFY }); co.prop = 1; co.propC = 0x3a5a8a; co.ai = { t: 'chai', pts: [[60, -2], [-60, -2.2], [-60, 2.2], [60, 2.2]], i: 1, call: 9 };
+  const sl = makeChar(-66, 0.1, { kind: 'uncle', y: PFY, yaw: 0 }); sl.state = 'sit'; sl.ai = { t: 'static' }; sl.faceYaw = 0;
+  // platform 3/4 across the tracks (just for the view)
+  for (let i = 0; i < 16; i++) waiter(rr(-80, 80), rr(10, 17), -1, { y: PFY });
+  // the lane: people walking to the station with you, and a few going the other way
+  for (let i = 0; i < 16; i++) { const z = rr(78, 146), x = rr(-3.5, 3.5); walker(x, z, toPlatformPath(s0), { end: 'wait', side: s0, spd: rr(1.1, 1.6) }).ai.side = s0; }
+  for (let i = 0; i < 6; i++) walker(rr(-3, 3), rr(76, 120), [[rr(-3, 3), 151]], { spd: rr(0.9, 1.3) });
+  // kids playing cricket
+  const bat = makeChar(-2.5, 139.5, { kind: 'kid', yaw: Math.PI }); bat.ai = { t: 'static', face: -0.4 };
+  const bowl = makeChar(3, 133.5, { kind: 'kid', yaw: 0 }); bowl.ai = { t: 'static', face: Math.PI + 0.4 };
+  // the ticket queue
+  for (let i = 0; i < 5; i++) { const c = makeChar(SPOTS.queue.x + i * 0.75, SPOTS.queue.z, { kind: pick(['uncle', 'aunty', 'office']) }); c.ai = { t: 'static', face: -Math.PI / 2 }; QUEUE.people.push(c); }
+  // hall crowd
+  for (let i = 0; i < 8; i++) walker(rr(-10, 10), rr(42, 54), [[rr(-1.4, 1.4), 46], ...toPlatformPath(s0).slice(3)], { end: 'wait', side: s0 });
+}
+function toPlatformPath(s) { return [[rr(-3, 3), 75], [rr(-2, 2), 63], [rr(-2, 2), 57], [rr(-1.4, 1.4), 47], [rr(-1.4, 1.4), 31.5], [rr(-1.2, 1.2), 1.2], [4, rr(-1.1, -0.2)], [16.6, rr(-1.1, -0.2)], [rr(18, 70), s * rr(1.8, 4)]]; }
+// people keep coming: off trains, up the stairs, across the bridge, out to the street
+const SPAWN = { up: 0, down: 0 };
+function spawnTick(dt) {
+  const n = CH.length;
+  if (GAME.leg === 'lane' || GAME.leg === 'station' || GAME.leg === 'platform') {
+    SPAWN.up -= dt; SPAWN.down -= dt;
+    if (SPAWN.up < 0 && n < 200) { SPAWN.up = rr(1.4, 2.6); const lz = rr(0.35, 1.15); walker(rr(17, 30), lz, [[16.5, lz], [3, lz], [rr(-1.5, 1.5), 3], [rr(-1.5, 1.5), 31], [rr(-1.5, 1.5), 46.5], [rr(-10, 10), 57], [rr(-60, 60), 58.5]], { y: PFY, spd: rr(1.4, 2) }); }
+    if (SPAWN.down < 0 && n < 200 && GAME.clock < H(9, 0)) { SPAWN.down = rr(1.6, 3); const s0 = TRAIN.z < 0 ? -1 : 1; walker(rr(-40, 40), 58.5, [[rr(-2, 2), 57], [rr(-1.4, 1.4), 47], [rr(-1.4, 1.4), 31.5], [rr(-1.2, 1.2), 1.2], [4, rr(-1.1, -0.2)], [16.6, rr(-1.1, -0.2)], [rr(18, 70), s0 * rr(1.8, 4)]], { end: 'wait', side: s0 }); }
+  }
+  // tidy up: far away people, finished paths
+  const mx = ME.pos.x;
+  for (const c of CH) if (!c.dead && !c.isMe && c.carrier !== TRAIN && Math.abs(c.pos.x - mx) > 260) killChar(c);
+  if (CH.some(c => c.dead)) CH = CH.filter(c => !c.dead);
+}
+// which coach gets real people: the one you are at
+function coachTick() {
+  const T = TRAIN, me = ME;
+  if (T.mode === 'away') return;
+  T.focusK = clamp(Math.round((me.pos.x - T.x) / (CO_L + CO_GAP) + (NCO - 1) / 2), 0, NCO - 1);
+  const near = Math.abs(me.pos.z - T.z) < 9 && me.pos.x > T.x + T.minX - 6 && me.pos.x < T.x + T.maxX + 6;
+  if (!near) return;
+  let k = T.coachAt(me.pos.x);
+  if (k < 0) { const lx = me.pos.x - T.x; k = clamp(Math.round(lx / (CO_L + CO_GAP) + (NCO - 1) / 2), 0, NCO - 1); }
+  const C = T.coaches[k];
+  if (!C.active && (me.carrier === T || T.mode === 'arrive' || T.mode === 'dwell' || T.mode === 'depart' && T.vx < 7)) {
+    // switch which coach is real (only if you're not riding in the old one)
+    for (let j = 0; j < NCO; j++) if (j !== k && T.coaches[j].active && me.carrier !== T && Math.abs(coX(j) + T.x - me.pos.x) > 24) { depopulateCoach(j); packCoach(j, [Math.sign(me.pos.z - T.z) || 1]); }
+    unpackCoach(k); populateCoach(k, { fill: GAME.atCSMT ? 0 : undefined });
+  }
+}
+// ---- boot ----
+function boot() {
+  makeTimetable();
+  if (CHANGE) for (let i = 1; i < TT.length; i++) TT[i].pf = 6;
+  buildTrain(); trainZ(CHANGE ? 6.5 : -6.5); TRAIN.mode = 'away'; TRAIN.x = -900; TRAIN.group.position.x = -900;
+  // the line is built for whichever track the 9:01 really uses; before the announcement it shows on platform 5
+  buildThane(); buildLine();
+  if (CHANGE) trainZ(-6.5);
+  KALYAN = makeOtherTrain(20.5, 1); KALYAN.v = 13;
+  DOWN = makeOtherTrain((CHANGE ? 6.5 : -6.5) + (CHANGE ? 4.6 : -4.6), -1);
+  ME = makeChar(SPOTS.start.x, SPOTS.start.z, { kind: 'me', isMe: true, look: ME_LOOK, yaw: Math.PI });
+  ME.prop = 3; ME.pushW = KIND.me.push; ME.spd = RUN_SPD;
+  spawnThane();
+  // the office: guard, boss, a few colleagues
+  const g = makeChar(SPOTS.guard.x, SPOTS.guard.z, { kind: 'uncle', yaw: -Math.PI / 2 }); g.look.top = 0x4a5a7a; g.look.pants = 0x4a5a7a; g.ai = { t: 'static', face: -Math.PI / 2 };
+  BOSS = makeChar(SPOTS.thumb.x - 0.2, SPOTS.thumb.z + 1.6, { kind: 'uncle', yaw: -Math.PI / 2 }); BOSS.look.top = 0xf4f0e6; BOSS.look.must = true; BOSS.look.wide = 1.3; BOSS.ai = { t: 'static', face: -Math.PI / 2 };
+  for (let i = 0; i < 4; i++) { const c = makeChar(SPOTS.office.x + rr(-3, 4), SPOTS.office.z + rr(-5, 5), { kind: 'office' }); c.ai = { t: 'static', face: rr(-3, 3) }; c.phone = true; }
+  const tc = makeChar(SPOTS.gate.x - 1.2, SPOTS.gate.z, { kind: 'tc', yaw: -Math.PI / 2 }); tc.look.top = 0x1a1a1a; tc.look.pants = 0xffffff; tc.ai = { t: 'tc', z0: SPOTS.gate.z };
+  CAM.yaw = Math.PI; CAM.snap = true;
+  GAME.phase = 'title';
+}
+// ---- the start button: one click and you're running ----
+function startRun() {
+  if (QS.get('skip') === 'pf') { GAME.clock = H(8, 58, 30); ME.pos.x = 30; ME.pos.z = (TRAIN.z < 0 || CHANGE ? -1 : 1) * -3.5 * -1; ME.pos.z = CHANGE ? 3.5 : -3.5; ME.pos.y = PFY; CAM.snap = true; GAME.events.kalyan = 1; }
+  $('start').style.display = 'none';
+  audioInit(); GAME.phase = 'run'; GAME.ctl = true; MUS.on = true; MUS.next = 0;
+  tip(TOUCH ? 'Stick to run &middot; <kbd>PUSH</kbd> push / dive &middot; <kbd>JUMP</kbd> jump' : '<kbd>WASD</kbd> run &middot; <kbd>Space</kbd> jump &middot; <kbd>E</kbd> / click push, dive', 4.5);
+  setTimeout(() => say('Punch in by 10:00!', 1.6), 600);
+}
+$('goBtn').addEventListener('click', e => { e.stopPropagation(); startRun(); });
+$('againBtn').addEventListener('click', () => { try { sessionStorage.setItem('la_go', '1'); } catch (e) {} location.href = location.pathname + (QS.get('dbg') ? '?dbg=' + QS.get('dbg') : ''); });
+if (TOUCH) $('keys').textContent = 'Left thumb runs. PUSH pushes, dives and grabs. JUMP jumps.';
+// ---- main loop: fixed 60 Hz steps ----
+const STEP = 1 / 60;
+let acc = 0, last = performance.now(), frames = 0, fpsT = 0, FPS = 60;
+function step(dt) {
+  T_now += dt;
+  if (QS.has('log') && Math.floor(T_now * 60) % 300 === 0) { const T = TRAIN; console.log(`t=${T_now.toFixed(0)} ${clockStr(GAME.clock)}:${String(Math.floor(GAME.clock % 60)).padStart(2,'0')} leg=${GAME.leg} me=${ME.pos.x.toFixed(1)},${ME.pos.y.toFixed(1)},${ME.pos.z.toFixed(1)} ${ME.state} car=${ME.carrier ? 'T' : '-'} hang=${ME.hang} T=${T.mode} ${T.x.toFixed(0)} v=${T.vx.toFixed(1)} ti=${GAME.ti} n=${CH.length} rag=${ragCount} tum=${STATS.tumbles} miss=${STATS.missed}`); }
+  if (GAME.phase === 'run' && !GAME.ended) GAME.clock += dt * (GAME.rate = clockRate());
+  playerTick(dt);
+  aiTick(dt);
+  if (GAME.lockMe && QUEUE.me && !QUEUE.done) { } else if (GAME.lockMe && ME.state === 'walk') { ME.want.x = ME.want.z = 0; }
+  queueTick(dt);
+  trainMotion(dt);
+  moverTick(dt); otherTick(dt);
+  if (KALYAN.on && KALYAN.stopAt != null) { const rem = KALYAN.stopAt - KALYAN.x; if (rem > 0 && KALYAN.v > 0) KALYAN.v = Math.min(KALYAN.v, Math.sqrt(2 * 1.1 * rem) + 0.2); }
+  hashBuild();
+  for (const c of CH) if (!c.dead) moveChar(c, dt);
+  hashBuild();
+  separate(dt);
+  hazTick(dt);
+  if (GAME.phase === 'run') {
+    legTick(); hangTick(dt); coachTick(); strandedTick(dt); officeTick(dt);
+    if (GAME.leg === 'lane' || GAME.leg === 'station' || GAME.leg === 'platform' || GAME.leg === 'boarded') thaneEvents();
+    // a missed train at Thane: the next one in the timetable
+    const T = TRAIN;
+    if (GAME.missed && GAME.missed.st === 'THANE' && T.x > 420) { GAME.missed = null; GAME.ti++; if (GAME.ti >= TT.length - 1) { const l = TT[TT.length - 1], f = !l.fast, a = l.arr + 240; TT.push({ label: clockStr(a + 30), fast: f, arr: a, dep: a + 30, pf: l.pf, dly: 0 }); } T.mode = 'away'; }
+    // trains the other way while you ride
+    if (GAME.leg === 'train' && T.vx > 10 && !DOWN.on && rnd() < dt * 0.12) { sendOther(DOWN, ME.pos.x + 260); }
+  }
+  spawnTick(dt);
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  readInput();
+  if (QS.has('auto') && GAME.phase === 'run') autoPilot(dt);
+  const TSC = DBG.includes('g') ? 8 : DBG.includes('f') ? 4 : 1;
+  acc += dt * TSC; let n = 0;
+  while (acc >= STEP && n < 3 * TSC) { step(STEP); acc -= STEP; n++; }
+  if (n === 3 * TSC) acc = 0;
+  for (const c of CH) if (!c.dead && c.state !== 'rag') poseChar(c, dt);
+  camTick(dt);
+  drawChars(); fxTick(dt); hudTick(dt);
+  // sound beds follow where you are
+  if (AU.ctx) {
+    const L = GAME.leg, crowdV = L === 'lane' ? 0.3 : L === 'csmt' ? 0.6 : 0.5;
+    ambSet('crowd', crowdV * 0.5); ambSet('crowd2', crowdV * 0.25);
+    ambSet('rumble', ME.carrier === TRAIN ? clamp(TRAIN.vx / 20, 0, 1) * 0.5 : 0.05);
+    ambSet('traffic', ME.pos.z > 50 || L === 'csmt' || L === 'office' ? 0.25 : 0.05);
+    if (!ME.hang) ambSet('wind', ME.carrier === TRAIN ? TRAIN.vx / 120 : 0);
+    if (ME.carrier === TRAIN && TRAIN.vx > 4) { TRAIN.clackD = (TRAIN.clackD || 0) + TRAIN.vx * dt; if (TRAIN.clackD > 20) { TRAIN.clackD = 0; sfx('clack', 0.7); } }
+    MUS.bpm = GAME.clock > H(9, 50) ? 132 : 118;
+    musicTick();
+  }
+  if (!DBG.includes('r') || frames % 20 === 0 || window.__SHOT) renderer.render(scene, camera);
+  frames++; fpsT += dt; if (fpsT > 1) { FPS = frames / fpsT; frames = 0; fpsT = 0; if (DBG.includes('s')) setT('wsub', FPS.toFixed(0) + ' fps ' + CH.length); }
+}
+// test autopilot (?auto): runs toward each goal, shoves when stuck, leans in on the footboard, punches in
+const AP = { stuck: 0, lastP: null, t: 0 };
+function autoPilot(dt) {
+  const me = ME, o = GAME.obj; AP.t += dt;
+  let wx = 0, wz = 0;
+  if (o) { const dx = o.x - me.pos.x, dz = o.z - me.pos.z, d = Math.hypot(dx, dz); if (d > 0.4) { wx = dx / d; wz = dz / d; } }
+  if (GAME.leg === 'train' || GAME.leg === 'boarded') { const dz = TRAIN.z - me.pos.z; if (Math.abs(dz) > 0.6) { wz = Math.sign(dz) * 0.7; wx = 0; } else { wx = wz = 0; } if (GAME.atCSMT && o) { const dx = o.x - me.pos.x, dz = o.z - me.pos.z, d = Math.hypot(dx, dz); wx = dx / d; wz = dz / d; } }
+  if (GAME.leg === 'platform' && o && (TRAIN.mode === 'dwell' || TRAIN.vx < 3)) { const dx = o.x - me.pos.x; const edge = Math.abs(Math.abs(me.pos.z) - 4.65) < 0.7; if (edge && Math.abs(dx) > 0.12) { wx = Math.sign(dx); wz = 0.15 * Math.sign(o.z - me.pos.z); } }
+  if (GAME.leg === 'platform' && !(TRAIN.mode === 'dwell' || TRAIN.mode === 'arrive' && TRAIN.vx < 4 && Math.abs(TRAIN.x) < 60)) { if (o) { const dx = o.x - me.pos.x, dz = o.z - me.pos.z, d = Math.hypot(dx, dz); if (d < 1.2) wx = wz = 0; } }
+  // camera-relative: forward = cam yaw
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), r = camRight();
+  IN.mz = wx * fx + wz * fz; IN.mx = wx * r.x + wz * r.z;
+  const moved = AP.lastP ? Math.hypot(me.pos.x - AP.lastP.x, me.pos.z - AP.lastP.z) : 1; AP.lastP = { x: me.pos.x, z: me.pos.z };
+  if ((wx || wz) && moved < 0.02) AP.stuck += dt; else AP.stuck = 0;
+  if (AP.stuck > 0.6 && Math.random() < 0.1) { IN.actP = true; }
+  if (AP.stuck > 2.5) { IN.jumpP = true; AP.stuck = 0; }
+  const h = HAZ.find(h => h.kind === 'puddle'); if (h && me.pos.z > h.z1 && me.pos.z < h.z1 + 1.2 && me.pos.x < h.x1) IN.jumpP = true;
+  if (me.hang) { for (const hz of HANGHAZ) if (hz.s === me.hangSide && hz.x - me.pos.x > 0 && hz.x - me.pos.x < 12) IN.jumpP = true; }
+  if (GAME.leg === 'office' && o && Math.hypot(o.x - me.pos.x, o.z - me.pos.z) < 1.2 && Math.random() < 0.05) IN.actP = true;
+}
+boot();
+// intro view: the camera looks at you at your building gate
+camTick(0.016);
+requestAnimationFrame(frame);
+try { if (sessionStorage.getItem('la_go')) { sessionStorage.removeItem('la_go'); startRun(); } } catch (e) {}
+window.__LA = { GAME, ME: () => ME, TRAIN, CH: () => CH, STATS, IN, KEY, startRun, H, SPOTS, CAM };
+
+</script>
+</body>
+</html>
