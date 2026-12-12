@@ -13,6 +13,7 @@ function spawnThane() {
   }
   // chai wala, coolie, a man asleep on a bench
   const ch = makeChar(-30, 2.4, { kind: 'vendor', y: PFY }); ch.prop = 2; ch.ai = { t: 'chai', pts: [[-30, 2.6], [30, 2.6], [30, -2.6], [-30, -2.6]], i: 1, call: 2 };
+  const cf = makeChar(0.7, 24, { kind: 'vendor', y: FOBY }); cf.prop = 2; cf.ai = { t: 'chai', pts: [[0.7, 26], [0.8, -16], [-0.8, -16], [-0.7, 26]], i: 1, call: 3 };
   const co = makeChar(60, -2, { kind: 'coolie', y: PFY }); co.prop = 1; co.propC = 0x3a5a8a; co.ai = { t: 'chai', pts: [[60, -2], [-60, -2.2], [-60, 2.2], [60, 2.2]], i: 1, call: 9 };
   const sl = makeChar(-66, 0.1, { kind: 'uncle', y: PFY, yaw: 0 }); sl.state = 'sit'; sl.ai = { t: 'static' }; sl.faceYaw = 0;
   // platform 3/4 across the tracks (just for the view)

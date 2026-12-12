@@ -163,6 +163,11 @@ function separate(dt) {
 }
 // a diving or sprinting body bowls people over
 function bumpHit(a, b, v, nx, nz) {
+  // run into the chai-wala and the whole tray goes up
+  for (const [p, q, sg] of [[a, b, 1], [b, a, -1]]) if (q.prop === 2 && v > 2.6 && p.isMe && T_now - (q.spillT || -9) > 5) {
+    q.spillT = T_now; knock(q, sg * nx * v * 0.9, 3.5, sg * nz * v * 0.9, 'chai'); if (rnd() < 0.6) knock(p, p.vel.x * 0.7, 3, p.vel.z * 0.7, 'slip');
+    sfx('splash', 1); sfx('yell', 0.9, q.pos.x, q.pos.z); dust(q.pos.x, q.pos.y + 1.1, q.pos.z, 12, 2.4); say('Chai everywhere!', 1.4); STATS.chai = 1; return;
+  }
   const hit = (x, y, s) => { if (y.state === 'sit' || y.kind === 'coolie' && !x.isMe) return; if (x.state === 'dive' && v > 3.2 || v > 6.5) { if (knock(y, s * nx * v * 1.1, 2.5, s * nz * v * 1.1, 'bowled')) { sfx('oof', 0.8, y.pos.x, y.pos.z); if (x.isMe) { STATS.bowled++; hitStop(0.06); CAM.kick = Math.max(CAM.kick || 0, 0.7); } } } else if (v > 3.5) y.stag = 0.4; };
   hit(a, b, 1); hit(b, a, -1);
 }

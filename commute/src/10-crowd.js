@@ -199,6 +199,8 @@ function unpackCoach(k) { const C = TRAIN.coaches[k]; if (!C.packed) return; C.p
 // ---- the ticket checker at CSMT: no ticket and he will find you ----
 function tcBrain(c, a, dt) {
   const me = ME, g = SPOTS.gate;
+  if (a.dazed > T_now) return;
+  if (c.why === 'shove' && c.state !== 'rag' && a.hunt && !a.dz) { a.dz = 1; a.dazed = T_now + 5; a.hunt = 0; say('Run!', 1); return; }
   if (!a.hunt) {
     steer(c, g.x - 1.2, a.z0, 1, 1); c.faceYaw = -Math.PI / 2;
     if (!STATS.ticket && !STATS.tcCaught && me.pos.x > g.x - 14 && me.pos.x < g.x + 3 && Math.abs(me.pos.z - c.pos.z) < 9) { a.hunt = 1; sfx('whistle', 1, c.pos.x, c.pos.z); say('Ticket!', 1.2); }
