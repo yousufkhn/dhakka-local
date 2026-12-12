@@ -69,6 +69,8 @@ body.touch #pad{display:block}
 .att .who{font-size:13px;color:#8a6a50;margin-bottom:10px}
 .att .t{font-size:50px;font-weight:900;line-height:1}
 .att .stamp{display:inline-block;margin-top:8px;border:4px solid currentColor;border-radius:8px;padding:2px 12px;font-weight:900;font-size:24px;transform:rotate(-6deg);letter-spacing:2px}
+.att .stamp{animation:slam .45s .4s both cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:scale(3.2) rotate(-18deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 .att .stamp.ok{color:#2f9a43}.att .stamp.late{color:#d23b2f}.att .stamp.early{color:#2a7bd6}
 .att .boss{margin-top:12px;font-size:17px;font-weight:700;font-style:italic}
 .att .facts{display:flex;gap:16px;margin-top:12px;font-size:14px;color:#5a4030;flex-wrap:wrap}
@@ -78,12 +80,14 @@ body.touch #pad{display:block}
 body.touch #mute{top:96px;bottom:auto}
 @media (max-width:700px){#watch .face{width:64px;height:64px;border-width:5px}#watch .face i.h{height:16px}#watch .face i.m,#watch .face i.s{height:24px}#watch .dig{font-size:22px}#board{font-size:14px;min-width:150px;padding:5px 9px}#say{font-size:22px}}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(70,35,10,.30) 100%)}
+#speed{position:fixed;inset:-10%;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.55) 0deg 1.2deg,rgba(255,255,255,0) 1.2deg 9deg);-webkit-mask:radial-gradient(ellipse at 50% 50%,transparent 42%,#000 75%);mask:radial-gradient(ellipse at 50% 50%,transparent 42%,#000 75%);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(8deg)}}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:2;background:#fff;opacity:0;transition:opacity .12s}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="vig"></div><div id="flash"></div>
+<div id="vig"></div><div id="speed"></div><div id="flash"></div>
 <div id="watch" class="hud"><div class="face"><i class="h" id="wh"></i><i class="m" id="wm"></i><i class="s" id="ws"></i><b></b></div><div class="dig"><span id="wd">8:52</span><small id="wsub">punch in 10:00</small></div></div>
 <div id="board" class="hud"></div>
 <div id="stopname" class="hud"></div>
@@ -349,8 +353,40 @@ function sfx(k, v = 1, x, z) {
     case 'late': [523, 494, 466, 392].forEach((f, i) => tone('triangle', f, f * 0.98, 0.3, 0.1 * v, i * 0.22, { vib: 6 })); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, 0, 0.35, 0.11 * v, i * 0.12)); break;
     case 'clap': for (let i = 0; i < 3; i++) noise(0.05, 1800, 1.5, 0.12 * v, i * 0.03); break;
+    case 'chai': voice(330 + R() * 40, ['a', 'a', 'i'], [0.05, 0.22, 0.25], 0.09 * v, 'ch'); voice(330 + R() * 40, ['a', 'i'], [0.2, 0.25], 0.08 * v, 'ch', 0.6); break;
+    case 'babble': voice(160 + R() * 240, [pick(VOWS), pick(VOWS)], [0.08 + R() * 0.08, 0.08 + R() * 0.1], 0.035 * v, R() < 0.4 ? pick(['k', 't', 'ch']) : null); break;
+    case 'grunt': voice(140 + R() * 90, ['u', 'a'], [0.06, 0.12], 0.12 * v, 'h'); break;
+    case 'cheer': for (let i = 0; i < 5; i++) voice(220 + R() * 260, ['e', 'i'], [0.1, 0.3], 0.05 * v, null, i * 0.05); noise(0.6, 1500, 0.5, 0.05 * v, 0, { a: 0.1 }); break;
   }
 }
+// a tiny formant voice: a buzzy pitch through two vowel filters, with an optional consonant click in front
+const FORM = { a: [800, 1250], e: [500, 1900], i: [320, 2300], o: [500, 900], u: [350, 800] }, VOWS = ['a', 'e', 'i', 'o', 'u'];
+function voice(f0, vs, ds, vol, cons, delay = 0) {
+  const c = AU.ctx; if (!c) return;
+  let t = c.currentTime + AU.lead + delay;
+  if (cons) { const cf = { ch: 3600, k: 2200, t: 4200, h: 1600 }[cons] || 3000; noise(cons === 'h' ? 0.06 : 0.04, cf, 1.5, vol * 0.9, delay, { wet: 0.05 }); t += 0.03; }
+  const osc = c.createOscillator(); osc.type = 'sawtooth';
+  const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7;
+  const g = c.createGain(), g2 = c.createGain(); g2.gain.value = 0.7; g.gain.setValueAtTime(0.0001, t);
+  osc.connect(f1); osc.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g);
+  let tt = t; const tot = ds.reduce((a, b) => a + b, 0);
+  osc.frequency.setValueAtTime(f0, t); osc.frequency.linearRampToValueAtTime(f0 * 0.88, t + tot);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  vs.forEach((v, i) => { const [a, b] = FORM[v]; f1.frequency.setValueAtTime(a, tt); f2.frequency.setValueAtTime(b, tt); tt += ds[i]; f1.frequency.linearRampToValueAtTime(a, tt); f2.frequency.linearRampToValueAtTime(b, tt); });
+  g.gain.setValueAtTime(vol, tt - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.04);
+  outp(g, null, 0.12); osc.start(t); osc.stop(tt + 0.08);
+}
+// station announcements in a real voice where the phone has one (Indian English if installed)
+let TTSV = null;
+function speak(text) {
+  if (!text || AU.muted || DBG.includes('a') || !window.speechSynthesis) return;
+  try {
+    if (!TTSV) { const vs = speechSynthesis.getVoices(); TTSV = vs.find(v => /en[-_]IN/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null; }
+    const u = new SpeechSynthesisUtterance(text); if (TTSV) u.voice = TTSV; u.lang = TTSV ? TTSV.lang : 'en-IN'; u.rate = 0.95; u.pitch = 1.05; u.volume = 0.85;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+if (window.speechSynthesis) try { speechSynthesis.onvoiceschanged = () => { TTSV = null; }; } catch (e) {}
 // ambience: a crowd murmur bed and the train rumble, both gain-controlled every frame
 function ambInit() {
   const C = AU.ctx;
@@ -361,7 +397,7 @@ function ambInit() {
 }
 function ambSet(k, v) { const a = AU.amb[k]; if (a && AU.ctx) a.g.gain.setTargetAtTime(v, AU.ctx.currentTime, 0.25); }
 // music: a quick dhol-and-shaker groove with a two-note brass stab; tempo rises as the clock gets tight
-const MUS = { on: false, next: 0, step: 0, bpm: 118 };
+const MUS = { on: false, next: 0, step: 0, bpm: 118, stage: 'lane' };
 function musicTick() {
   const C = AU.ctx; if (!C || !MUS.on) return;
   const spb = 60 / MUS.bpm / 4;
@@ -377,6 +413,13 @@ function musicTick() {
     // bass line in D
     const BL = [146.8, 0, 0, 146.8, 0, 0, 174.6, 0, 196, 0, 0, 196, 0, 220, 196, 0];
     const b = BL[s % 16]; if (b) { tone('sawtooth', b * 2, b * 2, 0.16, 0.12, t, { ...o, lp: 900 }); }
+    const S = MUS.stage;
+    // the station: a tabla roll and a shaker that never stops
+    if (S !== 'lane') { if (s % 4 === 2) tone('triangle', 520, 380, 0.05, 0.14, t, o); if (s === 28 || s === 29 || s === 30) noise(0.04, 1700, 2, 0.22, t, o); }
+    // the train: the wheels' clackety rhythm joins the beat
+    if (S === 'train' && (s % 16 === 0 || s % 16 === 3)) noise(0.05, 1300, 3, 0.25, t, o);
+    // the last dash: a two-note shehnai-ish line on top
+    if (S === 'dash' && s % 4 === 0) { const M = [880, 988, 880, 784, 740, 784, 880, 0]; const f = M[(s / 4) % 8]; if (f) tone('sawtooth', f, f, 0.24, 0.035, t, { ...o, bp: 1800, q: 2, vib: 6 }); }
     // brass stab every bar
     if (s === 0 || s === 16) { for (const f of [587, 740]) tone('sawtooth', f, f, 0.22, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }
     if (s === 30) { for (const f of [659, 784]) tone('sawtooth', f, f, 0.12, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }
@@ -539,6 +582,8 @@ function poseChar(c, dt, snap) {
   // follow the target pose; a slightly soft follow gives the wobble
   const J = c.J;
   if (snap) { J.set(T); return; }
+  // ride along: the soft follow happens in the train's frame, or limbs stretch metres behind a fast train
+  if (c.carrier) { const cx = c.carrier.x; if (c.pcar === c.carrier) { const d = cx - c.pcx; if (d) { for (let i = 0; i < NJ * 3; i += 3) J[i] += d; if (c.G && c.getT > 0) for (let i = 0; i < NJ * 3; i += 3) c.G[i] += d; } } c.pcx = cx; c.pcar = c.carrier; } else c.pcar = null;
   if (c.getT > 0) {
     // getting up: blend from where the ragdoll lay to the standing pose
     const t = 1 - c.getT / 0.55, e = t * t * (3 - 2 * t);
@@ -678,7 +723,7 @@ function groundAt(x, z, yRef) {
 const _wp = { x: 0, z: 0 };
 let WP_ME = false; // the player may jump onto a train that is still moving; the crowd waits till it slows
 function wallPush1(w, x, z, y, r, out) {
-  if (y > w.y1 - 0.05 || y + 1.5 < w.y0 || w.off) return false;
+  if (w.camOnly || y > w.y1 - 0.05 || y + 1.5 < w.y0 || w.off) return false;
   const cx = clamp(x, w.x0, w.x1), cz = clamp(z, w.z0, w.z1);
   let dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz;
   if (d2 > r * r) return false;
@@ -796,7 +841,7 @@ function separate(dt) {
       const d = Math.sqrt(d2) || 1e-3, ov = rr2 - d, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
       // who gives way: heavier, pushier and seated people move less
       let wc = c.state === 'sit' ? 0.02 : 1 / (c.mass * c.pushW), wo = o.state === 'sit' ? 0.02 : 1 / (o.mass * o.pushW);
-      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : c.hold ? 0.1 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : o.hold ? 0.1 : 0.75; // holding a pole, the tide flows round you
+      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : c.hold ? 0.03 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : o.hold ? 0.03 : 0.75; // holding a pole, the tide flows round you
       const s = wc + wo, kc = wc / s, ko = wo / s, push = Math.min(ov, 0.12) * 0.9;
       if (c.state !== 'sit') { c.pos.x -= nx * push * kc; c.pos.z -= nz * push * kc; }
       if (o.state !== 'sit') { o.pos.x += nx * push * ko; o.pos.z += nz * push * ko; }
@@ -1084,7 +1129,7 @@ function doAction(c) {
   if (best || c.spdNow < 2.6 || !c.grounded || c.carrier) {
     c.pushT = 0.3; sfx('shove');
     if (best) {
-      STATS.shoves++; hitStop(0.045); CAM.kick = Math.max(CAM.kick || 0, 0.45); best.yellT = T_now + 0.8;
+      STATS.shoves++; hitStop(0.045); sfx('grunt', 0.9); CAM.kick = Math.max(CAM.kick || 0, 0.45); best.yellT = T_now + 0.8;
       const dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
       const sp = c.spdNow, m = best.mass * (best.state === 'sit' ? 4 : 1);
       if (best.kind === 'coolie' || best.tag === 'cow') { c.vel.x -= nx * 4; c.vel.z -= nz * 4; c.stag = 0.4; sfx('oof', 0.7); if (best.tag === 'cow') sfx('moo'); best.stag = 0.2; return; }
@@ -1106,7 +1151,7 @@ function catchBall(c, h) {
   h.ball = null; h.t = 14; if (h.mesh) h.mesh.position.y = -5;
   c.pushT = 0.3; STATS.caught = 1; PL.boost = Math.max(PL.boost, 3);
   hitStop(0.06); burst(c.J[21], c.J[22], c.J[23], 0.6); sfx('clap', 1); sfx('yell', 0.8, -2.5, h.z); sfx('coin', 0.7);
-  say('Caught! OUT!', 1.4);
+  say('Caught! OUT!', 1.4); sfx('cheer', 1);
   for (const o of CH) if (!o.isMe && !o.dead && o.state === 'walk' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 9) { o.clapT = T_now + 1.6; o.yellT = T_now + 0.8; }
 }
 // which door of the moving train is right beside you (on the platform edge)?
@@ -1130,7 +1175,7 @@ function grabTrain(c) {
   c.vel.x = 0; c.vel.z = 0; c.vel.y = 0; c.grounded = true; c.carrier = T; c.air = 0;
   c.J.set(c.T); c.getT = 0;
   slowMo(0.55); CAM.kick = 0.8; shake(0.12); sfx('clack', 1); sfx('clap', 0.5);
-  STATS.grabbed = (STATS.grabbed || 0) + 1;
+  STATS.grabbed = (STATS.grabbed || 0) + 1; sfx('cheer', 0.8);
   say(T.vx > 4 ? pick(['Running board!', 'Swung on!', 'Like a pro!']) : 'Got the pole!', 1.4);
 }
 function sitDown(c, seat) { seat.by = c; c.seat = seat; c.state = 'sit'; c.pos.x = seat.x + TRAIN.x; c.pos.z = seat.z; c.pos.y = seat.y; c.yaw = c.yawV = c.faceYaw = seat.yaw; c.vel.x = c.vel.z = 0; sfx('coin'); STATS.seat = 1; say('Seat!', 1.2); }
@@ -1153,7 +1198,7 @@ function camRay(ax, ay, az, bx, by, bz) {
     const l = STATIC.grid.get(gk(i, j)); if (!l) continue;
     for (const w of l.w) {
       if (seen.has(w)) continue; seen.add(w);
-      if (w.gate || w.off || w.nocam || w.y1 - Math.max(w.y0, 0) < 2.2 || (w.x1 - w.x0 < 0.6 && w.z1 - w.z0 < 0.6)) continue;
+      if (!w.camOnly && (w.gate || w.off || w.nocam || w.y1 - Math.max(w.y0, 0) < 2.2 || (w.x1 - w.x0 < 0.6 && w.z1 - w.z0 < 0.6))) continue;
       // slab test in 3D against the wall box grown by the camera's near radius
       const pad = 0.25; let t0 = 0, t1 = 1, ok = true;
       for (const [a, b, lo, hi] of [[ax, bx, w.x0 - pad, w.x1 + pad], [ay, by, w.y0, w.y1 + pad], [az, bz, w.z0 - pad, w.z1 + pad]]) {
@@ -1186,7 +1231,12 @@ function camTick(dt) {
   if (c.hang) CAM.yaw += angW((c.hangYaw ?? CAM.yaw) - CAM.yaw) * (1 - Math.exp(-dt * 3));
   const tight = GAME.camTight || 0;
   CAM.tight = damp(CAM.tight, tight, 3, dt);
-  const dist = lerp(5.4, 3.0, CAM.tight) + (c.state === 'rag' ? 1 : 0), h = lerp(2.55, 2.25, CAM.tight);
+  const inCoach = c.carrier === TRAIN && tight > 0.9 && c.state !== 'rag';
+  // inside the coach: look down the aisle, along the train, the way you're heading
+  if (inCoach) { const wx = c.want ? c.want.x : 0; if (Math.abs(wx) > 0.8) CAM.aisle = Math.sign(wx); if (!CAM.aisle) CAM.aisle = Math.sin(CAM.yaw) >= 0 ? 1 : -1; CAM.yaw += angW(CAM.aisle * Math.PI / 2 - CAM.yaw) * (1 - Math.exp(-dt * 4)); } else CAM.aisle = 0;
+  // ride along with whatever you stand on, so a moving train never leaves the camera behind
+  if (c.carrier && c.carrier.vx) { CAM.pos.x += c.carrier.vx * dt; }
+  const dist = lerp(5.4, 2.7, CAM.tight) + (c.state === 'rag' ? 1 : 0), h = lerp(2.55, 1.95, CAM.tight);
   const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
   const tx = px - fx * dist, ty = py + h + 0.3, tz = pz - fz * dist;
   let k = 1 - Math.exp(-dt * 9);
@@ -1199,9 +1249,14 @@ function camTick(dt) {
 
   // the moving train: keep up with it exactly
   if (c.carrier) CAM.pos.x += 0;
-  CAM.look.set(px + fx * 2.2, py + lerp(1.25, 0.9, CAM.tight), pz + fz * 2.2);
+  CAM.look.set(px + fx * lerp(2.2, 3.2, CAM.tight), py + lerp(1.25, 1.0, CAM.tight), pz + fz * lerp(2.2, 0.6, CAM.tight));
   // inside the coach, never let the camera poke out through the roof
-  if (CAM.tight > 0.3 && c.carrier === TRAIN) CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.75);
+  if (CAM.tight > 0.3 && c.carrier === TRAIN) {
+    CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.55);
+    // stay inside the coach: between its side walls and its end walls
+    CAM.pos.z = clamp(CAM.pos.z, TRAIN.z - HW + 0.3, TRAIN.z + HW - 0.3);
+    const k2 = TRAIN.coachAt(px); if (k2 >= 0) { const cx = TRAIN.x + coX(k2); CAM.pos.x = clamp(CAM.pos.x, cx - CO_L / 2 + 0.35, cx + CO_L / 2 - 0.35); }
+  }
   camera.position.copy(CAM.pos);
   if (CAM.block < 0.999) { const b = Math.max(0.12, CAM.block); camera.position.x = hx + (CAM.pos.x - hx) * b; camera.position.z = hz + (CAM.pos.z - hz) * b; camera.position.y = hy + (CAM.pos.y - hy) * b + (1 - b) * 0.9; }
   if (SHAKE.a > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.a * 0.5; camera.position.y += (Math.random() - 0.5) * SHAKE.a * 0.5; SHAKE.a *= Math.exp(-dt * 7); }
@@ -1225,7 +1280,7 @@ const coX = k => (k - (NCO - 1) / 2) * (CO_L + CO_GAP);
 const LADIES = 2, FIRST = 6; // coach indexes
 const TRAIN = {
   x: -400, vx: 0, z: 0, on: true, lurch: 0, floors: [], walls: [], seats: [], poles: [], minX: -95, maxX: 95, minZ: 0, maxZ: 0,
-  mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 21, acc: 1.25, dec: 1.05,
+  mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 30, acc: 2.0, dec: 1.7,
   nearPole(c, r = 0.55) { const lx = c.pos.x - this.x; for (const p of this.poles) if (Math.abs(p.x - lx) < r && Math.abs(p.z - c.pos.z) < r + 0.05) return p; return null; },
   freeSeatNear(c) { if (c.carrier !== this) return null; const lx = c.pos.x - this.x; let b = null, bd = 0.85; for (const s of this.seats) { if (s.by && !s.by.dead && s.by.seat === s) continue; const d = Math.hypot(s.x - lx, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return b; },
   // is there an open door of this train at world x on the side facing z?
@@ -1588,7 +1643,7 @@ function washing(x0, z0, x1, z1, y, sag = 0.35) {
     if (RND() < 0.2) continue;
     const t = s / L, x = lerp(x0, x1, t), z = lerp(z0, z1, t), yy = y - Math.sin(t * Math.PI) * sag;
     const k = RND(), col = parseInt(pf(CLOTH).slice(1), 16);
-    if (k < 0.2) CB.box(x, yy - 0.8, z, 0.7, 1.6, 0.02, col, ry); // a saree or bedsheet
+    if (k < 0.2) CB.box(x, yy - 0.6, z, 0.7, 1.2, 0.02, col, ry); // a saree or bedsheet
     else if (k < 0.55) { CB.box(x, yy - 0.3, z, 0.5, 0.55, 0.02, col, ry); CB.box(x, yy - 0.12, z, 0.7, 0.16, 0.02, col, ry); } // shirt
     else if (k < 0.8) CB.box(x, yy - 0.42, z, 0.36, 0.8, 0.02, parseInt(pf(['#2a2f3a', '#3c3226', '#2f3d55', '#4a4a52']).slice(1), 16), ry); // trousers
     else CB.box(x, yy - 0.16, z, 0.22, 0.3, 0.02, col, ry); // socks, hanky, underwear
@@ -1726,7 +1781,7 @@ function platform(B, x0, x1, z0, z1, o = {}) {
       if (pi++ % 2 === 0) { poster(x - 0.13, PFY + 1.75, zc, -1, 0); poster(x + 0.13, PFY + 1.75, zc, 1, 0); }
       else { B.box(x, PFY + 3.5, zc, 0.06, 0.6, 0.06, 0x2a2a2a); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x + 1.57); } // a ceiling fan
     }
-    B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT);
+    B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT); wall(x0 + 2, x1 - 2, zc - rw / 2, zc + rw / 2, PFY + 4.0, PFY + 4.35, { camOnly: true });
     B.box((x0 + x1) / 2, PFY + 4.25, zc, x1 - x0 - 4, 0.12, rw * 0.4, shade(o.shed || COL.roofT, 0.85));
   }
 }
@@ -1749,12 +1804,12 @@ function building(B, x, z, w, d, h, col, o = {}) {
 }
 // ---- the lane's clutter: washing, wires, banners, scooters, drums, a dog that doesn't care ----
 function laneDressing(B, LZ0, LZ1) {
-  for (const z of [90, 101, 118, 133, 147]) washing(-5, z + rf(-1, 1), 5, z + rf(-1, 1), rf(4.4, 5.4), rf(0.3, 0.5));
+  for (const z of [90, 101, 118, 133, 147]) washing(-5, z + rf(-1, 1), 5, z + rf(-1, 1), rf(6.4, 7), rf(0.25, 0.4));
   for (let z = LZ0 + 4; z < LZ1; z += rf(5, 9)) wire(-5, rf(5.8, 7), z, 5, rf(5.8, 7), z + rf(-2, 2), rf(0.3, 0.8), 10);
   elecPole(4.6, 117); for (let k = 0; k < 5; k++) wire(4.6, 7.4, 117, rf(-5, 5), rf(5.5, 7), 117 + rf(-8, 8), 0.4, 8);
-  sign(null, 'HAPPY BIRTHDAY\nBUNTY BHAI', 0, 4.6, 107, 7.5, 1.8, 0, { bg: '#ffd23f', fs: 0.7, draw: (g, W, H) => { for (const cx of [62, W - 62]) { g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(cx, H / 2, 46, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(cx - 38, H / 2 - 16, 76, 16); g.fillRect(cx - 22, H / 2 + 12, 44, 8); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(cx, H / 2 - 26, 44, Math.PI, 0); g.fill(); } } });
-  sign(null, 'SHANTI NIWAS\nCRICKET CUP', 0, 4.8, 107.02, 7.5, 1.8, Math.PI, { bg: '#2a7bd6', fg: '#fff', fs: 0.7 });
-  for (const s of [-1, 1]) for (const k of [0.4, 2.6]) { ART.clutter.box(s * (3.75 - k * 0), 2.3 + k, 107, 0.06, 4.6 - k * 2, 0.06, 0x6a5a40); }
+  sign(null, 'HAPPY BIRTHDAY\nBUNTY BHAI', 0, 5.2, 107, 7.5, 1.8, 0, { bg: '#ffd23f', fs: 0.7, draw: (g, W, H) => { for (const cx of [62, W - 62]) { g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(cx, H / 2, 46, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(cx - 38, H / 2 - 16, 76, 16); g.fillRect(cx - 22, H / 2 + 12, 44, 8); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(cx, H / 2 - 26, 44, Math.PI, 0); g.fill(); } } });
+  sign(null, 'SHANTI NIWAS\nCRICKET CUP', 0, 5.2, 107.02, 7.5, 1.8, Math.PI, { bg: '#2a7bd6', fg: '#fff', fs: 0.7 });
+  for (const s of [-1, 1]) ART.clutter.box(s * 3.75, 3.05, 107, 0.07, 6.1, 0.07, 0x6a5a40);
   sign(null, 'GALLI CRICKET\nNO PARKING', -4.92, 2.0, 140, 1.6, 0.6, Math.PI / 2, { bg: '#ffffff', fs: 0.8 });
   for (const [x, z, r] of [[4.55, 92, 0], [4.55, 108, 0.1], [4.55, 134.5, 0], [4.55, 144, -0.1], [-4.55, 90.5, Math.PI], [-4.55, 101.5, Math.PI + 0.1], [-4.55, 137, Math.PI], [-4.55, 146.5, Math.PI]]) scooter(x, z, r, pick([0xd23b2f, 0x2a7bd6, 0xf2f2e8, 0x1a1a1a, 0x8a8f92]));
   for (const [x, z] of [[4.6, 96.2], [4.6, 96.9], [-4.6, 125.5], [-4.6, 149.2], [4.6, 149.4]]) drum(x, z);
@@ -1782,13 +1837,13 @@ function buildThane() {
   platform(B, -96, 96, 8.35, 18.65, { name: 'thane34', shed: 0x8a3a32 });
   platform(B, -96, 96, -18.65, -8.35, { name: 'thane78', shed: 0x8a3a32 });
   // platform number boards and station name boards (English only)
-  for (const x of [-70, -35, 35, 70]) { sign(null, 'THANE', x, PFY + 2.9, 0, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, 13.5, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, -13.5, 3.4, 0.8, 0, { ds: true }); }
-  for (const x of [-50, 25, 60]) { sign(null, '5', x, PFY + 3.2, -3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); sign(null, '6', x, PFY + 3.2, 3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); }
+  for (const x of [-70, -35, 35, 70]) { sign(null, 'THANE', x, PFY + 3.55, 0, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 3.55, 13.5, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 3.55, -13.5, 3.4, 0.8, 0, { ds: true }); }
+  for (const x of [-50, 25, 60]) { sign(null, '5', x, PFY + 3.65, -3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); sign(null, '6', x, PFY + 3.65, 3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); }
   for (let x = -88; x <= 88; x += 22) { if (Math.abs(x - 8) < 10) continue; bench(B, x, 0); }
   // ladies boarding area painted on the platform where coach 3 stops
   const lx = coX(LADIES);
   for (const z of [ISL.z0 + 0.9, ISL.z1 - 0.9]) { B.box(lx, PFY + 0.008, z, 18, 0.01, 1.2, 0x5fb88a); }
-  sign(null, 'LADIES', lx, PFY + 2.6, -2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true }); sign(null, 'LADIES', lx, PFY + 2.6, 2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true });
+  sign(null, 'LADIES', lx, PFY + 3.5, -2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true }); sign(null, 'LADIES', lx, PFY + 3.5, 2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true });
   // chai stall and newspaper stand on the island
   B.box(-24, PFY + 1.1, 0, 2.6, 2.2, 1.8, 0x7a4a2a); B.box(-24, PFY + 2.35, 0, 3, 0.15, 2.3, 0xd23b2f); wall(-25.3, -22.7, -0.9, 0.9, PFY, PFY + 3);
   sign(null, 'CHAI', -24, PFY + 2.6, 1.2, 1.4, 0.4, 0, { bg: '#d23b2f', fg: '#fff', ds: true });
@@ -1797,9 +1852,9 @@ function buildThane() {
   const fx0 = -2.2, fx1 = 2.2, fz0 = -22, fz1 = 32;
   floor(fx0, fx1, fz0, fz1, FOBY, { fob: true });
   groundTex('fob', fx0, fx1, fz0, fz1, FOBY + 0.004);
-  liveBoard(0, FOBY + 2.6, 6, 0); liveBoard(24, PFY + 3.3, 0, -Math.PI / 2); liveBoard(-30, PFY + 3.3, 0, -Math.PI / 2); liveBoard(0, 4.25, 47, 0);
+  liveBoard(24, PFY + 3.75, 0, -Math.PI / 2); liveBoard(-30, PFY + 3.75, 0, -Math.PI / 2); liveBoard(-7.5, 4.3, 49, 0);
   B.box(0, FOBY - 0.2, (fz0 + fz1) / 2, 4.6, 0.4, fz1 - fz0, COL.fob);
-  B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32);
+  B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32); wall(-2.7, 2.7, fz0, fz1, FOBY + 3.1, FOBY + 3.4, { camOnly: true });
   for (let z = fz0; z <= fz1; z += 6) for (const s of [-1, 1]) { B.box(s * 2.3, FOBY + 1.6, z, 0.15, 3.2, 0.15, COL.iron); }
   for (const s of [-1, 1]) {
     // railings: open at the stairs down to platforms 5/6 (+x side) and 3/4 (-x side)
@@ -1832,7 +1887,7 @@ function buildThane() {
   wall(-14, -2.4, 22, 40, -1, 6.9); wall(2.4, 14, 22, 40, -1, 6.9);
   building(B, -8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 }); building(B, 8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 });
   // booking hall: a roof over the stair foot, ticket windows on the left
-  B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f);
+  B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f); wall(-14, 14, 40, 56, 5.05, 5.4, { camOnly: true });
   for (const x of [-13, 13]) for (const z of [41, 55]) B.box(x, 2.6, z, 0.5, 5.2, 0.5, 0xb85c3a);
   B.box(-13.5, 2.6, 46, 1, 5.2, 10, COL.wall2); wall(-14.2, -13, 40, 52, -1, 5);
   for (let i = 0; i < 3; i++) { const z = 43 + i * 2.6; B.box(-12.9, 1.4, z, 0.2, 1.2, 1.2, 0x3a3a3a); sign(null, 'TICKETS', -12.75, 2.4, z, 1.4, 0.4, Math.PI / 2, { bg: '#1d3f8a', fg: '#fff' }); }
@@ -2054,7 +2109,7 @@ function buildLine() {
       // far edge of a side platform: a wall and the station building
       wall(x0, x1, s > 0 ? z1 : z0 - 0.3, s > 0 ? z1 + 0.3 : z0, -1, 6, { nocam: true });
       if (!st.end) for (let x = x0 + 8; x < x1 - 8; x += 16) building(B, x, s > 0 ? z1 + 4 : z0 - 4, 15, 7, rr(5, 9), pick([COL.wall1, COL.wall2, 0xd8d0c8]), { face: s > 0 ? -2 : 2 });
-      for (const x of [x0 + 30, st.x, x1 - 30]) sign(null, st.name, x, PFY + 2.9, (z0 + z1) / 2, Math.max(3.4, st.name.length * 0.42), 0.8, 0, { ds: true });
+      for (const x of [x0 + 30, st.x, x1 - 30]) sign(null, st.name, x, PFY + 3.55, (z0 + z1) / 2, Math.max(3.4, st.name.length * 0.42), 0.8, 0, { ds: true });
       for (let x = x0 + 14; x < x1 - 10; x += 26) bench(B, x, (z0 + z1) / 2 + s * 1.4);
       S['z' + s] = [z0, z1];
     }
@@ -2287,7 +2342,7 @@ function aiTick(dt) {
       }
       case 'chai': {
         const d = steer(c, a.pts[a.i][0], a.pts[a.i][1], 0.9, 0.5); if (d < 0.6) a.i = (a.i + 1) % a.pts.length;
-        a.call -= dt; if (a.call < 0) { a.call = rr(3, 6); sfx('yell', 0.6, c.pos.x, c.pos.z); }
+        a.call -= dt; if (a.call < 0) { a.call = rr(3, 6); sfx(c.prop === 2 ? 'chai' : 'yell', 0.8, c.pos.x, c.pos.z); }
         break;
       }
       case 'tc': tcBrain(c, a, dt); break;
@@ -2441,7 +2496,7 @@ function stopsFor(fast) { return STOPS.filter(s => s.name !== 'THANE' && (fast ?
 function trainArrive(xStop, tt, o = {}) {
   const T = TRAIN;
   for (let k = 0; k < NCO; k++) { depopulateCoach(k); unpackCoach(k); }
-  T.x = xStop - (o.from || 330); T.vx = o.v0 || 17; T.mode = 'arrive'; T.stopX = xStop; T.fast = tt.fast; T.tt = tt; T.brakeSnd = 0;
+  T.x = xStop - (o.from || 125); T.vx = o.v0 || 16; T.mode = 'arrive'; T.stopX = xStop; T.fast = tt.fast; T.tt = tt; T.brakeSnd = 0;
   T.dwell = o.dwell || 16; T.canGo = true;
   const ps = Math.sign(ME.pos.z - (o.z ?? T.z)) || 1; for (let k = 0; k < NCO; k++) packCoach(k, [ps]);
   T.onStop = () => { onTrainStop(curStation(T.x) || { name: 'THANE' }); };
@@ -2468,7 +2523,7 @@ function onTrainStop(st) {
   // the big interchanges empty half the train: hold a pole or ride the tide out onto the platform
   GAME.tide = (name === 'DADAR' || name === 'KURLA' || name === 'GHATKOPAR') && ME.carrier === T;
   if (GAME.tide) { tip(TOUCH ? 'Hold <kbd>PUSH</kbd> by a pole or get swept out!' : 'Hold <kbd>E</kbd> by a pole or get swept out!', 2.6); for (const c of CH) if (c.ai && c.ai.t === 'exit') c.pushW *= name === 'DADAR' ? 1.5 : 1.15; }
-  if (name !== 'THANE') stopBanner(name);
+  if (name !== 'THANE') { stopBanner(name); T.dwell = name === 'DADAR' ? 11 : 8; }
   // people on the platform at the doors near you pile in
   if (name !== 'THANE' && name !== 'CSMT' && ME.carrier === T) spawnBoarders(st);
 }
@@ -2483,6 +2538,7 @@ function onTrainDepart() {
     const nx = list[i];
     if (nx) { T.next = nx.x; GAME.nextStop = nx; GAME.nextArr = T.tt.dep0 + RUNT[T.fast ? 'fast' : 'slow'][nx.name] * 60 + (T.tt.shift || 0); }
     if (here === 'THANE') { say(T.fast ? 'On the fast!' : 'On the slow...', 1.4); sfx('win', 0.6); GAME.boardedAt = GAME.clock; }
+    if (nx) setTimeout(() => { sfx('chime', 0.6); setTimeout(() => speak(nx.name === 'CSMT' ? 'Next station, Chhatrapati Shivaji Maharaj Terminus. This train terminates here.' : `Next station, ${nx.name[0] + nx.name.slice(1).toLowerCase()}.`), 1200); }, 2500);
   } else {
     // missed it
     STATS.missed++;
@@ -2511,14 +2567,14 @@ function thaneEvents() {
   if (KALYAN.v === 0) { KALYAN.stopT += 1 / 60; if (KALYAN.stopT > 14) { KALYAN.v = 12; KALYAN.stopAt = null; sfx('horn', 0.5); } }
   // the announcement: platform change
   if (CHANGE && !E.change && t > H(8, 56, 30)) {
-    E.change = 1; announce('9:01 fast now on platform 6');
+    E.change = 1; GAME.ffHold = T_now + 14; announce('9:01 fast now on platform 6', 'Attention please. The 9:01 fast local for C.S.M.T. will now arrive on platform number 6, instead of platform number 5.');
     for (const c of CH) if (c.ai && c.ai.t === 'wait' && Math.abs(c.pos.x) < 100 && Math.abs(c.pos.z) < 5 && c.pos.y > 0.5) { c.ai.side = 1; c.ai.spot = { x: c.pos.x + rr(-3, 3), z: rr(1.5, 4) }; c.spd *= 1.4; if (rnd() < 0.3) sfx('yell', 0.5, c.pos.x, c.pos.z); }
     trainZ(6.5);
   }
   // the 9:01 (or the next one) pulls in
   const tt = TT[GAME.ti];
-  if (tt && !tt.came && t > tt.arr - 175) { tt.came = 1; tt.dep0 = tt.dep; if (tt.pf === 5 && TRAIN.z > 0) trainZ(-6.5); trainArrive(0, tt, { dwell: 17 }); if (GAME.ti > 0) announce(`${tt.label} ${tt.fast ? 'fast' : 'slow'} arriving platform ${tt.pf}`); else if (!CHANGE) announce(`${tt.label} fast arriving platform ${tt.pf}`); }
-  if (tt && tt.came && tt.dly && !E.late && t > tt.arr - 400) { E.late = 1; announce('9:01 fast is running late'); }
+  if (tt && !tt.came && t > tt.arr - 175) { tt.came = 1; tt.dep0 = tt.dep; if (tt.pf === 5 && TRAIN.z > 0) trainZ(-6.5); trainArrive(0, tt, { dwell: 11 }); const spk = `The ${tt.label} ${tt.fast ? 'fast' : 'slow'} local for C.S.M.T. is arriving on platform number ${tt.pf}.`; if (GAME.ti > 0) announce(`${tt.label} ${tt.fast ? 'fast' : 'slow'} arriving platform ${tt.pf}`, spk); else if (!CHANGE) announce(`${tt.label} fast arriving platform ${tt.pf}`, spk); }
+  if (tt && tt.came && tt.dly && !E.late && t > tt.arr - 400) { E.late = 1; announce('9:01 fast is running late', 'The 9:01 fast local for C.S.M.T. is running late. Inconvenience caused is deeply regretted.'); }
 }
 // trains: keep the clock in step with the timetable while a train is coming or standing
 function clockRate() {
@@ -2529,7 +2585,7 @@ function clockRate() {
     if (tt && tt.came) {
       if (T.mode === 'arrive') r = clamp((tt.arr - GAME.clock) / etaReal(), 1.5, 14);
       else if (T.mode === 'dwell') r = clamp((tt.dep - GAME.clock) / Math.max(1, T.dwell - T.dwellT), 1, 6);
-    } else if (GAME.leg === 'platform' && tt && tt.arr - GAME.clock > 120 && GAME.ti > 0) r = 14; // waiting for the next one: time flies
+    } else if (GAME.leg === 'platform' && tt && T_now > (GAME.ffHold || 0)) r = 45; // on the platform with no train yet: time flies till it comes
   } else if (GAME.leg === 'train') {
     if (T.mode === 'cruise' || T.mode === 'depart') { const eta = etaReal(); r = clamp(((GAME.nextArr || GAME.clock) - GAME.clock) / Math.max(2, eta), 3, 60); }
     else if (T.mode === 'dwell') r = 2.5;
@@ -2539,13 +2595,20 @@ function clockRate() {
 }
 // you got swept out (or got off) at a station and the train left: the next one is four minutes behind
 function strandedTick(dt) {
-  const T = TRAIN, M = GAME.missed;
-  if (!M || M.st === 'THANE') return;
-  if (T.x > M.x + 420 && !M.re) {
+  const T = TRAIN, M = GAME.missed, me = ME;
+  // the next train after you got left behind: stops at the station nearest to wherever you ended up
+  if (M && M.st !== 'THANE' && !M.re && T.x > M.x + 420) {
     M.re = 1; GAME.leg = 'stranded';
+    const near = STOPS.filter(s => s.name !== 'THANE').reduce((a, s) => Math.abs(s.x - me.pos.x) < Math.abs(a.x - me.pos.x) ? s : a);
     const tt = { label: 'next', fast: T.fast, dep0: (T.tt.dep0 || 0), shift: (T.tt.shift || 0) + 240 };
-    GAME.missed = null;
-    setTimeout(() => { if (GAME.leg === 'stranded') { trainArrive(M.x, tt, { dwell: 12 }); TRAIN.tt = tt; announce('Next train arriving'); } }, 2500);
+    GAME.missed = null; GAME.rescues = (GAME.rescues || 0) + 1;
+    setTimeout(() => { if (GAME.leg === 'stranded') { trainArrive(near.x, tt, { dwell: 14 }); TRAIN.tt = tt; announce('Next train arriving'); } }, 2500);
+  }
+  // left behind twice: somebody hauls you in by the collar, because Mumbai
+  if (GAME.leg === 'stranded' && (GAME.rescues || 0) >= 1 && T.mode === 'dwell' && T.dwellT > 9 && me.carrier !== T && me.state === 'walk') {
+    const d = nearestDoor(me.pos.x, 400) || { x: coX(4) }, s = LINE.platformBeside(T.x + d.x, 1) ? 1 : -1;
+    me.pos.x = T.x + d.x + 0.4; me.pos.z = T.z + s * (HW - 0.4); me.pos.y = CFY; me.vel.x = me.vel.z = 0; me.carrier = T; me.grounded = true; me.J.set(me.T);
+    say('An uncle hauls you in!', 1.6); sfx('yell', 1); CAM.snap = true;
   }
 }
 // ---- what the player should aim for now ----
@@ -2554,6 +2617,7 @@ function legTick() {
   let leg = GAME.leg;
   if (leg !== 'train' && leg !== 'csmt' && leg !== 'office' && leg !== 'stranded' && leg !== 'done') {
     if (c.carrier === T) leg = 'boarded';
+    else if (Math.abs(p.x) > 150) leg = 'stranded'; // somewhere down the line, off the train
     else if (p.z > 56) leg = 'lane';
     else if (p.y > 0.6 && Math.abs(p.z) < 4.8 && Math.abs(p.x) < 100 && p.y < 1.6) leg = 'platform';
     else leg = 'station';
@@ -2580,7 +2644,7 @@ function legTick() {
     if (d && T.mode !== 'away' && Math.abs(T.x - T.stopX) < 120) { const dx = T.x + d.x; o = { x: dx + (p.x > dx ? 0.36 : -0.36), z: tz - Math.sign(tz) * (HW - 0.6) }; }
     else o = { x: p.x, z: Math.sign(tz) * 3.6 };
     if (leg === 'boarded') o = null;
-  } else if (leg === 'getoff' || leg === 'stranded') { const d = nearestDoor(p.x, 40); if (d && T.mode === 'dwell') o = { x: T.x + d.x, z: tz + Math.sign(p.z - tz) * HW }; }
+  } else if (leg === 'getoff' || leg === 'stranded') { const d = nearestDoor(p.x, 40); if (d && (T.mode === 'dwell' || T.mode === 'arrive' && T.vx < 2)) { const dx = T.x + d.x; o = { x: dx + (p.x > dx ? 0.36 : -0.36), z: tz + Math.sign(p.z - tz) * (HW - 0.6) }; } }
   else if ((leg === 'train' || leg === 'boarded') && GAME.atCSMT) { const d = nearestDoor(p.x, 40), s = p.z > tz ? 1 : -1; if (d) o = Math.abs(p.x - (T.x + d.x)) > 0.5 && Math.abs(p.z - tz) < HW - 0.3 ? { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * 0.5 } : { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * (HW + 2.5) }; }
   else if (leg === 'csmt') { const g = SPOTS.gate; o = p.x < g.x + 1 ? { x: g.x + 1, z: g.z } : { x: SPOTS.officeDoor.x + 1, z: SPOTS.officeDoor.z }; }
   else if (leg === 'office') o = SPOTS.thumb;
@@ -2588,6 +2652,27 @@ function legTick() {
   GAME.guideYaw = o ? Math.atan2(o.x - p.x, o.z - p.z) : null;
   // camera: tighter inside the coach
   GAME.camTight = c.carrier === T && Math.abs(c.pos.z - tz) < HW && !c.hang ? 1 : (leg === 'office' ? 0.6 : 0);
+}
+// ---- the ride: every few seconds a hard curve or jerky points; hold a pole or sit, or go flying with everyone else ----
+const RIDE = { t: 7, warn: 0, on: 0, dir: 1, hit: 0 };
+function rideTick(dt) {
+  const T = TRAIN, me = ME;
+  if (GAME.leg !== 'train' || T.mode !== 'cruise' || T.vx < 14 || me.carrier !== T) { RIDE.warn = 0; RIDE.on = 0; return; }
+  if (RIDE.on > 0) {
+    RIDE.on -= dt; T.lurch = clamp(T.lurch + RIDE.dir * dt * 5, -2.2, 2.2);
+    for (const c of CH) {
+      if (c.carrier !== T || c.state !== 'walk' || c.dead || c.hang) continue;
+      const hold = c.hold || (c.ai && c.ai.hold);
+      c.vel.z += RIDE.dir * dt * (hold ? 0.6 : 3.2);
+      if (!c.isMe && !hold && !c.curved && rnd() < dt * 0.35) { c.curved = 1; knock(c, rr(-1, 1), 2.2, RIDE.dir * rr(3, 5), 'curve'); }
+    }
+    if (!RIDE.hit && RIDE.on < 1.3 && me.state === 'walk' && !me.hold && !me.hang && Math.abs(me.pos.z - T.z) < HW) { RIDE.hit = 1; knock(me, rr(-1, 1), 2.5, RIDE.dir * 5, 'curve'); say(pick(['Hold on next time!', 'Whoa!', 'Sorry uncle!']), 1.2); }
+    if (RIDE.on <= 0) for (const c of CH) c.curved = 0;
+    return;
+  }
+  if (RIDE.warn > 0) { RIDE.warn -= dt; if (RIDE.warn <= 0) { RIDE.on = 1.8; RIDE.hit = 0; sfx('brake', 0.7); sfx('clack', 1); shake(0.25); if (me.hold) { STATS.held = (STATS.held || 0) + 1; } } return; }
+  RIDE.t -= dt;
+  if (RIDE.t < 0) { RIDE.t = rr(6, 10); RIDE.warn = 1.5; RIDE.dir = pick([-1, 1]); sfx('beep', 1); setTimeout(() => sfx('beep', 1), 250); tip(me.hang ? 'Curve! Hold tight!' : TOUCH ? 'Curve! Hold <kbd>PUSH</kbd> by a pole!' : 'Curve! Hold <kbd>E</kbd> by a pole!', 1.5); }
 }
 // ---- hanging off the footboard ----
 function hangTick(dt) {
@@ -2661,7 +2746,7 @@ function say(t, d = 1.2) { const e = $('say'); e.textContent = t; e.classList.ad
 function tip(h, d = 2) { const e = $('tip'); if (!h) { e.classList.remove('on'); tipT = 0; return; } e.innerHTML = h; e.classList.add('on'); tipT = d; }
 function showGrip(on, v) { const e = $('grip'); if (gripOn !== on) { gripOn = on; e.classList.toggle('on', on); } if (on) { const w = Math.round(clamp(v, 0, 1) * 100); if (HUDC.grip !== w) { HUDC.grip = w; e.firstChild.style.width = w + '%'; e.firstChild.style.background = w < 30 ? '#ff6a5a' : '#7ee07a'; } } }
 function stopBanner(n) { const e = $('stopname'); e.textContent = n; e.classList.add('on'); stopT = 3; }
-function announce(t) { sfx('chime', 1); setTimeout(() => say(t, 2.6), 900); $('board').classList.remove('flip'); void $('board').offsetWidth; $('board').classList.add('flip'); }
+function announce(t, v) { sfx('chime', 1); setTimeout(() => { say(t, 2.6); speak(v || t); }, 1300); $('board').classList.remove('flip'); void $('board').offsetWidth; $('board').classList.add('flip'); }
 function hudTick(dt) {
   if (sayT > 0) { sayT -= dt; if (sayT <= 0) $('say').classList.remove('on'); }
   if (tipT > 0) { tipT -= dt; if (tipT <= 0) $('tip').classList.remove('on'); }
@@ -2727,7 +2812,7 @@ function showEnd() {
   const day = DAYS[(store.get('la_days', 0)) % 6];
   $('eWho').textContent = `${day} · ${TT[GAME.ti] ? TT[GAME.ti].label : ''} ${TRAIN.fast ? 'fast' : 'slow'} from Thane`;
   const f = [['Tumbles', STATS.tumbles], ['Bowled over', STATS.bowled + STATS.dominos], ['Trains missed', STATS.missed]];
-  if (STATS.grabbed) f.push(['Running boards', STATS.grabbed]); if (STATS.caught) f.push(['Catches', 1]); if (STATS.chai) f.push(['Chai spilled', 'yes']); if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
+  if (STATS.grabbed) f.push(['Running boards', STATS.grabbed]); if (STATS.caught) f.push(['Catches', 1]); if (STATS.held) f.push(['Curves held', STATS.held]); if (STATS.chai) f.push(['Chai spilled', 'yes']); if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
   $('eFacts').innerHTML = f.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
   $('end').classList.add('on'); sfx(cls === 'late' ? 'late' : 'win'); setTimeout(() => sfx('stamp'), 400);
   const best = store.get('la_best', null); if (best == null || t < best) store.set('la_best', t);
@@ -2849,7 +2934,7 @@ function step(dt) {
   separate(dt);
   hazTick(dt);
   if (GAME.phase === 'run') {
-    legTick(); hangTick(dt); coachTick(); strandedTick(dt); officeTick(dt);
+    legTick(); rideTick(dt); hangTick(dt); coachTick(); strandedTick(dt); officeTick(dt);
     if (GAME.leg === 'lane' || GAME.leg === 'station' || GAME.leg === 'platform' || GAME.leg === 'boarded') thaneEvents();
     // a missed train at Thane: the next one in the timetable
     const T = TRAIN;
@@ -2859,6 +2944,7 @@ function step(dt) {
   }
   spawnTick(dt);
 }
+const BAB = { t: 1 }, SPEEDL = $('speed');
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -2874,6 +2960,7 @@ function frame(now) {
   for (const c of CH) if (!c.dead && c.state !== 'rag') poseChar(c, sdt);
   camTick(dt);
   drawChars(); fxTick(sdt); burstTick(dt); artTick(dt); hudTick(dt);
+  SPEEDL.style.opacity = clamp((PL.boost > 0 ? 0.5 : 0) + (ME.hang ? clamp(TRAIN.vx / 25, 0, 0.6) : 0) + (SLOW.t > 0 ? 0.4 : 0), 0, 0.8).toFixed(2);
   // sound beds follow where you are
   if (AU.ctx) {
     const L = GAME.leg, crowdV = L === 'lane' ? 0.3 : L === 'csmt' ? 0.6 : 0.5;
@@ -2882,7 +2969,10 @@ function frame(now) {
     ambSet('traffic', ME.pos.z > 50 || L === 'csmt' || L === 'office' ? 0.25 : 0.05);
     if (!ME.hang) ambSet('wind', ME.carrier === TRAIN ? TRAIN.vx / 120 : 0);
     if (ME.carrier === TRAIN && TRAIN.vx > 4) { TRAIN.clackD = (TRAIN.clackD || 0) + TRAIN.vx * dt; if (TRAIN.clackD > 20) { TRAIN.clackD = 0; sfx('clack', 0.7); } }
-    MUS.bpm = GAME.clock > H(9, 50) ? 132 : 118;
+    MUS.bpm = GAME.clock > H(9, 50) ? 136 : GAME.leg === 'platform' && TRAIN.mode === 'arrive' ? 126 : 118;
+    MUS.stage = GAME.leg === 'lane' ? 'lane' : GAME.leg === 'train' || GAME.leg === 'boarded' ? 'train' : GAME.leg === 'csmt' || GAME.leg === 'office' || GAME.clock > H(9, 50) ? 'dash' : 'station';
+    // crowd chatter: little voices from whoever is around you
+    BAB.t -= dt; if (BAB.t < 0) { let n = 0, pickC = null; forNear(ME.pos.x, ME.pos.z, 9, o => { if (!o.isMe && o.state !== 'rag') { n++; if (rnd() < 0.2) pickC = o; } }); BAB.t = n > 12 ? rr(0.12, 0.3) : n > 4 ? rr(0.4, 0.9) : rr(1.2, 2.5); if (pickC && n > 2) sfx('babble', Math.min(1, n / 12), pickC.pos.x, pickC.pos.z); }
     musicTick();
   }
   if (!DBG.includes('r') || frames % 20 === 0 || window.__SHOT) renderer.render(scene, camera);
@@ -2907,6 +2997,8 @@ function autoPilot(dt) {
   const h = HAZ.find(h => h.kind === 'puddle'); if (h && me.pos.z > h.z1 && me.pos.z < h.z1 + 1.2 && me.pos.x < h.x1) IN.jumpP = true;
   if (me.hang) { for (const hz of HANGHAZ) if (hz.s === me.hangSide && hz.x - me.pos.x > 0 && hz.x - me.pos.x < 12) IN.jumpP = true; }
   if (GAME.leg === 'office' && o && Math.hypot(o.x - me.pos.x, o.z - me.pos.z) < 1.2 && Math.random() < 0.05) IN.actP = true;
+  // a decent player: hold a pole through the station tide and through curves
+  if (me.carrier === TRAIN && (GAME.tide && TRAIN.mode === 'dwell' || RIDE.warn > 0 || RIDE.on > 0)) { const lx = me.pos.x - TRAIN.x; let b = null, bd = 5; for (const pl of TRAIN.poles) { const d = Math.hypot(pl.x - lx, pl.z - me.pos.z); if (d < bd) { bd = d; b = pl; } } if (b && bd > 0.5) { const dx = TRAIN.x + b.x - me.pos.x, dz = b.z - me.pos.z, d = Math.hypot(dx, dz); const fx2 = Math.sin(CAM.yaw), fz2 = Math.cos(CAM.yaw), r2 = camRight(); IN.mz = (dx / d) * fx2 + (dz / d) * fz2; IN.mx = (dx / d) * r2.x + (dz / d) * r2.z; } IN.act = true; }
 }
 boot();
 // intro view: the camera looks at you at your building gate

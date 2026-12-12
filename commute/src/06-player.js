@@ -84,7 +84,7 @@ function doAction(c) {
   if (best || c.spdNow < 2.6 || !c.grounded || c.carrier) {
     c.pushT = 0.3; sfx('shove');
     if (best) {
-      STATS.shoves++; hitStop(0.045); CAM.kick = Math.max(CAM.kick || 0, 0.45); best.yellT = T_now + 0.8;
+      STATS.shoves++; hitStop(0.045); sfx('grunt', 0.9); CAM.kick = Math.max(CAM.kick || 0, 0.45); best.yellT = T_now + 0.8;
       const dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
       const sp = c.spdNow, m = best.mass * (best.state === 'sit' ? 4 : 1);
       if (best.kind === 'coolie' || best.tag === 'cow') { c.vel.x -= nx * 4; c.vel.z -= nz * 4; c.stag = 0.4; sfx('oof', 0.7); if (best.tag === 'cow') sfx('moo'); best.stag = 0.2; return; }
@@ -106,7 +106,7 @@ function catchBall(c, h) {
   h.ball = null; h.t = 14; if (h.mesh) h.mesh.position.y = -5;
   c.pushT = 0.3; STATS.caught = 1; PL.boost = Math.max(PL.boost, 3);
   hitStop(0.06); burst(c.J[21], c.J[22], c.J[23], 0.6); sfx('clap', 1); sfx('yell', 0.8, -2.5, h.z); sfx('coin', 0.7);
-  say('Caught! OUT!', 1.4);
+  say('Caught! OUT!', 1.4); sfx('cheer', 1);
   for (const o of CH) if (!o.isMe && !o.dead && o.state === 'walk' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 9) { o.clapT = T_now + 1.6; o.yellT = T_now + 0.8; }
 }
 // which door of the moving train is right beside you (on the platform edge)?
@@ -130,7 +130,7 @@ function grabTrain(c) {
   c.vel.x = 0; c.vel.z = 0; c.vel.y = 0; c.grounded = true; c.carrier = T; c.air = 0;
   c.J.set(c.T); c.getT = 0;
   slowMo(0.55); CAM.kick = 0.8; shake(0.12); sfx('clack', 1); sfx('clap', 0.5);
-  STATS.grabbed = (STATS.grabbed || 0) + 1;
+  STATS.grabbed = (STATS.grabbed || 0) + 1; sfx('cheer', 0.8);
   say(T.vx > 4 ? pick(['Running board!', 'Swung on!', 'Like a pro!']) : 'Got the pole!', 1.4);
 }
 function sitDown(c, seat) { seat.by = c; c.seat = seat; c.state = 'sit'; c.pos.x = seat.x + TRAIN.x; c.pos.z = seat.z; c.pos.y = seat.y; c.yaw = c.yawV = c.faceYaw = seat.yaw; c.vel.x = c.vel.z = 0; sfx('coin'); STATS.seat = 1; say('Seat!', 1.2); }
@@ -153,7 +153,7 @@ function camRay(ax, ay, az, bx, by, bz) {
     const l = STATIC.grid.get(gk(i, j)); if (!l) continue;
     for (const w of l.w) {
       if (seen.has(w)) continue; seen.add(w);
-      if (w.gate || w.off || w.nocam || w.y1 - Math.max(w.y0, 0) < 2.2 || (w.x1 - w.x0 < 0.6 && w.z1 - w.z0 < 0.6)) continue;
+      if (!w.camOnly && (w.gate || w.off || w.nocam || w.y1 - Math.max(w.y0, 0) < 2.2 || (w.x1 - w.x0 < 0.6 && w.z1 - w.z0 < 0.6))) continue;
       // slab test in 3D against the wall box grown by the camera's near radius
       const pad = 0.25; let t0 = 0, t1 = 1, ok = true;
       for (const [a, b, lo, hi] of [[ax, bx, w.x0 - pad, w.x1 + pad], [ay, by, w.y0, w.y1 + pad], [az, bz, w.z0 - pad, w.z1 + pad]]) {
@@ -186,7 +186,12 @@ function camTick(dt) {
   if (c.hang) CAM.yaw += angW((c.hangYaw ?? CAM.yaw) - CAM.yaw) * (1 - Math.exp(-dt * 3));
   const tight = GAME.camTight || 0;
   CAM.tight = damp(CAM.tight, tight, 3, dt);
-  const dist = lerp(5.4, 3.0, CAM.tight) + (c.state === 'rag' ? 1 : 0), h = lerp(2.55, 2.25, CAM.tight);
+  const inCoach = c.carrier === TRAIN && tight > 0.9 && c.state !== 'rag';
+  // inside the coach: look down the aisle, along the train, the way you're heading
+  if (inCoach) { const wx = c.want ? c.want.x : 0; if (Math.abs(wx) > 0.8) CAM.aisle = Math.sign(wx); if (!CAM.aisle) CAM.aisle = Math.sin(CAM.yaw) >= 0 ? 1 : -1; CAM.yaw += angW(CAM.aisle * Math.PI / 2 - CAM.yaw) * (1 - Math.exp(-dt * 4)); } else CAM.aisle = 0;
+  // ride along with whatever you stand on, so a moving train never leaves the camera behind
+  if (c.carrier && c.carrier.vx) { CAM.pos.x += c.carrier.vx * dt; }
+  const dist = lerp(5.4, 2.7, CAM.tight) + (c.state === 'rag' ? 1 : 0), h = lerp(2.55, 1.95, CAM.tight);
   const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
   const tx = px - fx * dist, ty = py + h + 0.3, tz = pz - fz * dist;
   let k = 1 - Math.exp(-dt * 9);
@@ -199,9 +204,14 @@ function camTick(dt) {
 
   // the moving train: keep up with it exactly
   if (c.carrier) CAM.pos.x += 0;
-  CAM.look.set(px + fx * 2.2, py + lerp(1.25, 0.9, CAM.tight), pz + fz * 2.2);
+  CAM.look.set(px + fx * lerp(2.2, 3.2, CAM.tight), py + lerp(1.25, 1.0, CAM.tight), pz + fz * lerp(2.2, 0.6, CAM.tight));
   // inside the coach, never let the camera poke out through the roof
-  if (CAM.tight > 0.3 && c.carrier === TRAIN) CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.75);
+  if (CAM.tight > 0.3 && c.carrier === TRAIN) {
+    CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.55);
+    // stay inside the coach: between its side walls and its end walls
+    CAM.pos.z = clamp(CAM.pos.z, TRAIN.z - HW + 0.3, TRAIN.z + HW - 0.3);
+    const k2 = TRAIN.coachAt(px); if (k2 >= 0) { const cx = TRAIN.x + coX(k2); CAM.pos.x = clamp(CAM.pos.x, cx - CO_L / 2 + 0.35, cx + CO_L / 2 - 0.35); }
+  }
   camera.position.copy(CAM.pos);
   if (CAM.block < 0.999) { const b = Math.max(0.12, CAM.block); camera.position.x = hx + (CAM.pos.x - hx) * b; camera.position.z = hz + (CAM.pos.z - hz) * b; camera.position.y = hy + (CAM.pos.y - hy) * b + (1 - b) * 0.9; }
   if (SHAKE.a > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.a * 0.5; camera.position.y += (Math.random() - 0.5) * SHAKE.a * 0.5; SHAKE.a *= Math.exp(-dt * 7); }

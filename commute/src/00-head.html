@@ -69,6 +69,8 @@ body.touch #pad{display:block}
 .att .who{font-size:13px;color:#8a6a50;margin-bottom:10px}
 .att .t{font-size:50px;font-weight:900;line-height:1}
 .att .stamp{display:inline-block;margin-top:8px;border:4px solid currentColor;border-radius:8px;padding:2px 12px;font-weight:900;font-size:24px;transform:rotate(-6deg);letter-spacing:2px}
+.att .stamp{animation:slam .45s .4s both cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:scale(3.2) rotate(-18deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 .att .stamp.ok{color:#2f9a43}.att .stamp.late{color:#d23b2f}.att .stamp.early{color:#2a7bd6}
 .att .boss{margin-top:12px;font-size:17px;font-weight:700;font-style:italic}
 .att .facts{display:flex;gap:16px;margin-top:12px;font-size:14px;color:#5a4030;flex-wrap:wrap}
@@ -78,12 +80,14 @@ body.touch #pad{display:block}
 body.touch #mute{top:96px;bottom:auto}
 @media (max-width:700px){#watch .face{width:64px;height:64px;border-width:5px}#watch .face i.h{height:16px}#watch .face i.m,#watch .face i.s{height:24px}#watch .dig{font-size:22px}#board{font-size:14px;min-width:150px;padding:5px 9px}#say{font-size:22px}}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(70,35,10,.30) 100%)}
+#speed{position:fixed;inset:-10%;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.55) 0deg 1.2deg,rgba(255,255,255,0) 1.2deg 9deg);-webkit-mask:radial-gradient(ellipse at 50% 50%,transparent 42%,#000 75%);mask:radial-gradient(ellipse at 50% 50%,transparent 42%,#000 75%);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(8deg)}}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:2;background:#fff;opacity:0;transition:opacity .12s}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="vig"></div><div id="flash"></div>
+<div id="vig"></div><div id="speed"></div><div id="flash"></div>
 <div id="watch" class="hud"><div class="face"><i class="h" id="wh"></i><i class="m" id="wm"></i><i class="s" id="ws"></i><b></b></div><div class="dig"><span id="wd">8:52</span><small id="wsub">punch in 10:00</small></div></div>
 <div id="board" class="hud"></div>
 <div id="stopname" class="hud"></div>

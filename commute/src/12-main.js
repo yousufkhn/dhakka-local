@@ -112,7 +112,7 @@ function step(dt) {
   separate(dt);
   hazTick(dt);
   if (GAME.phase === 'run') {
-    legTick(); hangTick(dt); coachTick(); strandedTick(dt); officeTick(dt);
+    legTick(); rideTick(dt); hangTick(dt); coachTick(); strandedTick(dt); officeTick(dt);
     if (GAME.leg === 'lane' || GAME.leg === 'station' || GAME.leg === 'platform' || GAME.leg === 'boarded') thaneEvents();
     // a missed train at Thane: the next one in the timetable
     const T = TRAIN;
@@ -122,6 +122,7 @@ function step(dt) {
   }
   spawnTick(dt);
 }
+const BAB = { t: 1 }, SPEEDL = $('speed');
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -137,6 +138,7 @@ function frame(now) {
   for (const c of CH) if (!c.dead && c.state !== 'rag') poseChar(c, sdt);
   camTick(dt);
   drawChars(); fxTick(sdt); burstTick(dt); artTick(dt); hudTick(dt);
+  SPEEDL.style.opacity = clamp((PL.boost > 0 ? 0.5 : 0) + (ME.hang ? clamp(TRAIN.vx / 25, 0, 0.6) : 0) + (SLOW.t > 0 ? 0.4 : 0), 0, 0.8).toFixed(2);
   // sound beds follow where you are
   if (AU.ctx) {
     const L = GAME.leg, crowdV = L === 'lane' ? 0.3 : L === 'csmt' ? 0.6 : 0.5;
@@ -145,7 +147,10 @@ function frame(now) {
     ambSet('traffic', ME.pos.z > 50 || L === 'csmt' || L === 'office' ? 0.25 : 0.05);
     if (!ME.hang) ambSet('wind', ME.carrier === TRAIN ? TRAIN.vx / 120 : 0);
     if (ME.carrier === TRAIN && TRAIN.vx > 4) { TRAIN.clackD = (TRAIN.clackD || 0) + TRAIN.vx * dt; if (TRAIN.clackD > 20) { TRAIN.clackD = 0; sfx('clack', 0.7); } }
-    MUS.bpm = GAME.clock > H(9, 50) ? 132 : 118;
+    MUS.bpm = GAME.clock > H(9, 50) ? 136 : GAME.leg === 'platform' && TRAIN.mode === 'arrive' ? 126 : 118;
+    MUS.stage = GAME.leg === 'lane' ? 'lane' : GAME.leg === 'train' || GAME.leg === 'boarded' ? 'train' : GAME.leg === 'csmt' || GAME.leg === 'office' || GAME.clock > H(9, 50) ? 'dash' : 'station';
+    // crowd chatter: little voices from whoever is around you
+    BAB.t -= dt; if (BAB.t < 0) { let n = 0, pickC = null; forNear(ME.pos.x, ME.pos.z, 9, o => { if (!o.isMe && o.state !== 'rag') { n++; if (rnd() < 0.2) pickC = o; } }); BAB.t = n > 12 ? rr(0.12, 0.3) : n > 4 ? rr(0.4, 0.9) : rr(1.2, 2.5); if (pickC && n > 2) sfx('babble', Math.min(1, n / 12), pickC.pos.x, pickC.pos.z); }
     musicTick();
   }
   if (!DBG.includes('r') || frames % 20 === 0 || window.__SHOT) renderer.render(scene, camera);
@@ -170,6 +175,8 @@ function autoPilot(dt) {
   const h = HAZ.find(h => h.kind === 'puddle'); if (h && me.pos.z > h.z1 && me.pos.z < h.z1 + 1.2 && me.pos.x < h.x1) IN.jumpP = true;
   if (me.hang) { for (const hz of HANGHAZ) if (hz.s === me.hangSide && hz.x - me.pos.x > 0 && hz.x - me.pos.x < 12) IN.jumpP = true; }
   if (GAME.leg === 'office' && o && Math.hypot(o.x - me.pos.x, o.z - me.pos.z) < 1.2 && Math.random() < 0.05) IN.actP = true;
+  // a decent player: hold a pole through the station tide and through curves
+  if (me.carrier === TRAIN && (GAME.tide && TRAIN.mode === 'dwell' || RIDE.warn > 0 || RIDE.on > 0)) { const lx = me.pos.x - TRAIN.x; let b = null, bd = 5; for (const pl of TRAIN.poles) { const d = Math.hypot(pl.x - lx, pl.z - me.pos.z); if (d < bd) { bd = d; b = pl; } } if (b && bd > 0.5) { const dx = TRAIN.x + b.x - me.pos.x, dz = b.z - me.pos.z, d = Math.hypot(dx, dz); const fx2 = Math.sin(CAM.yaw), fz2 = Math.cos(CAM.yaw), r2 = camRight(); IN.mz = (dx / d) * fx2 + (dz / d) * fz2; IN.mx = (dx / d) * r2.x + (dz / d) * r2.z; } IN.act = true; }
 }
 boot();
 // intro view: the camera looks at you at your building gate

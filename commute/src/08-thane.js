@@ -33,7 +33,7 @@ function platform(B, x0, x1, z0, z1, o = {}) {
       if (pi++ % 2 === 0) { poster(x - 0.13, PFY + 1.75, zc, -1, 0); poster(x + 0.13, PFY + 1.75, zc, 1, 0); }
       else { B.box(x, PFY + 3.5, zc, 0.06, 0.6, 0.06, 0x2a2a2a); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x + 1.57); } // a ceiling fan
     }
-    B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT);
+    B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT); wall(x0 + 2, x1 - 2, zc - rw / 2, zc + rw / 2, PFY + 4.0, PFY + 4.35, { camOnly: true });
     B.box((x0 + x1) / 2, PFY + 4.25, zc, x1 - x0 - 4, 0.12, rw * 0.4, shade(o.shed || COL.roofT, 0.85));
   }
 }
@@ -56,12 +56,12 @@ function building(B, x, z, w, d, h, col, o = {}) {
 }
 // ---- the lane's clutter: washing, wires, banners, scooters, drums, a dog that doesn't care ----
 function laneDressing(B, LZ0, LZ1) {
-  for (const z of [90, 101, 118, 133, 147]) washing(-5, z + rf(-1, 1), 5, z + rf(-1, 1), rf(4.4, 5.4), rf(0.3, 0.5));
+  for (const z of [90, 101, 118, 133, 147]) washing(-5, z + rf(-1, 1), 5, z + rf(-1, 1), rf(6.4, 7), rf(0.25, 0.4));
   for (let z = LZ0 + 4; z < LZ1; z += rf(5, 9)) wire(-5, rf(5.8, 7), z, 5, rf(5.8, 7), z + rf(-2, 2), rf(0.3, 0.8), 10);
   elecPole(4.6, 117); for (let k = 0; k < 5; k++) wire(4.6, 7.4, 117, rf(-5, 5), rf(5.5, 7), 117 + rf(-8, 8), 0.4, 8);
-  sign(null, 'HAPPY BIRTHDAY\nBUNTY BHAI', 0, 4.6, 107, 7.5, 1.8, 0, { bg: '#ffd23f', fs: 0.7, draw: (g, W, H) => { for (const cx of [62, W - 62]) { g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(cx, H / 2, 46, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(cx - 38, H / 2 - 16, 76, 16); g.fillRect(cx - 22, H / 2 + 12, 44, 8); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(cx, H / 2 - 26, 44, Math.PI, 0); g.fill(); } } });
-  sign(null, 'SHANTI NIWAS\nCRICKET CUP', 0, 4.8, 107.02, 7.5, 1.8, Math.PI, { bg: '#2a7bd6', fg: '#fff', fs: 0.7 });
-  for (const s of [-1, 1]) for (const k of [0.4, 2.6]) { ART.clutter.box(s * (3.75 - k * 0), 2.3 + k, 107, 0.06, 4.6 - k * 2, 0.06, 0x6a5a40); }
+  sign(null, 'HAPPY BIRTHDAY\nBUNTY BHAI', 0, 5.2, 107, 7.5, 1.8, 0, { bg: '#ffd23f', fs: 0.7, draw: (g, W, H) => { for (const cx of [62, W - 62]) { g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(cx, H / 2, 46, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(cx - 38, H / 2 - 16, 76, 16); g.fillRect(cx - 22, H / 2 + 12, 44, 8); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(cx, H / 2 - 26, 44, Math.PI, 0); g.fill(); } } });
+  sign(null, 'SHANTI NIWAS\nCRICKET CUP', 0, 5.2, 107.02, 7.5, 1.8, Math.PI, { bg: '#2a7bd6', fg: '#fff', fs: 0.7 });
+  for (const s of [-1, 1]) ART.clutter.box(s * 3.75, 3.05, 107, 0.07, 6.1, 0.07, 0x6a5a40);
   sign(null, 'GALLI CRICKET\nNO PARKING', -4.92, 2.0, 140, 1.6, 0.6, Math.PI / 2, { bg: '#ffffff', fs: 0.8 });
   for (const [x, z, r] of [[4.55, 92, 0], [4.55, 108, 0.1], [4.55, 134.5, 0], [4.55, 144, -0.1], [-4.55, 90.5, Math.PI], [-4.55, 101.5, Math.PI + 0.1], [-4.55, 137, Math.PI], [-4.55, 146.5, Math.PI]]) scooter(x, z, r, pick([0xd23b2f, 0x2a7bd6, 0xf2f2e8, 0x1a1a1a, 0x8a8f92]));
   for (const [x, z] of [[4.6, 96.2], [4.6, 96.9], [-4.6, 125.5], [-4.6, 149.2], [4.6, 149.4]]) drum(x, z);
@@ -89,13 +89,13 @@ function buildThane() {
   platform(B, -96, 96, 8.35, 18.65, { name: 'thane34', shed: 0x8a3a32 });
   platform(B, -96, 96, -18.65, -8.35, { name: 'thane78', shed: 0x8a3a32 });
   // platform number boards and station name boards (English only)
-  for (const x of [-70, -35, 35, 70]) { sign(null, 'THANE', x, PFY + 2.9, 0, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, 13.5, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 2.9, -13.5, 3.4, 0.8, 0, { ds: true }); }
-  for (const x of [-50, 25, 60]) { sign(null, '5', x, PFY + 3.2, -3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); sign(null, '6', x, PFY + 3.2, 3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); }
+  for (const x of [-70, -35, 35, 70]) { sign(null, 'THANE', x, PFY + 3.55, 0, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 3.55, 13.5, 3.4, 0.8, 0, { ds: true }); sign(null, 'THANE', x, PFY + 3.55, -13.5, 3.4, 0.8, 0, { ds: true }); }
+  for (const x of [-50, 25, 60]) { sign(null, '5', x, PFY + 3.65, -3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); sign(null, '6', x, PFY + 3.65, 3.6, 0.6, 0.6, 0, { bg: '#1d3f8a', fg: '#fff', ds: true }); }
   for (let x = -88; x <= 88; x += 22) { if (Math.abs(x - 8) < 10) continue; bench(B, x, 0); }
   // ladies boarding area painted on the platform where coach 3 stops
   const lx = coX(LADIES);
   for (const z of [ISL.z0 + 0.9, ISL.z1 - 0.9]) { B.box(lx, PFY + 0.008, z, 18, 0.01, 1.2, 0x5fb88a); }
-  sign(null, 'LADIES', lx, PFY + 2.6, -2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true }); sign(null, 'LADIES', lx, PFY + 2.6, 2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true });
+  sign(null, 'LADIES', lx, PFY + 3.5, -2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true }); sign(null, 'LADIES', lx, PFY + 3.5, 2.2, 2.4, 0.5, 0, { bg: '#2f9a6a', fg: '#fff', ds: true });
   // chai stall and newspaper stand on the island
   B.box(-24, PFY + 1.1, 0, 2.6, 2.2, 1.8, 0x7a4a2a); B.box(-24, PFY + 2.35, 0, 3, 0.15, 2.3, 0xd23b2f); wall(-25.3, -22.7, -0.9, 0.9, PFY, PFY + 3);
   sign(null, 'CHAI', -24, PFY + 2.6, 1.2, 1.4, 0.4, 0, { bg: '#d23b2f', fg: '#fff', ds: true });
@@ -104,9 +104,9 @@ function buildThane() {
   const fx0 = -2.2, fx1 = 2.2, fz0 = -22, fz1 = 32;
   floor(fx0, fx1, fz0, fz1, FOBY, { fob: true });
   groundTex('fob', fx0, fx1, fz0, fz1, FOBY + 0.004);
-  liveBoard(0, FOBY + 2.6, 6, 0); liveBoard(24, PFY + 3.3, 0, -Math.PI / 2); liveBoard(-30, PFY + 3.3, 0, -Math.PI / 2); liveBoard(0, 4.25, 47, 0);
+  liveBoard(24, PFY + 3.75, 0, -Math.PI / 2); liveBoard(-30, PFY + 3.75, 0, -Math.PI / 2); liveBoard(-7.5, 4.3, 49, 0);
   B.box(0, FOBY - 0.2, (fz0 + fz1) / 2, 4.6, 0.4, fz1 - fz0, COL.fob);
-  B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32);
+  B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32); wall(-2.7, 2.7, fz0, fz1, FOBY + 3.1, FOBY + 3.4, { camOnly: true });
   for (let z = fz0; z <= fz1; z += 6) for (const s of [-1, 1]) { B.box(s * 2.3, FOBY + 1.6, z, 0.15, 3.2, 0.15, COL.iron); }
   for (const s of [-1, 1]) {
     // railings: open at the stairs down to platforms 5/6 (+x side) and 3/4 (-x side)
@@ -139,7 +139,7 @@ function buildThane() {
   wall(-14, -2.4, 22, 40, -1, 6.9); wall(2.4, 14, 22, 40, -1, 6.9);
   building(B, -8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 }); building(B, 8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 });
   // booking hall: a roof over the stair foot, ticket windows on the left
-  B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f);
+  B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f); wall(-14, 14, 40, 56, 5.05, 5.4, { camOnly: true });
   for (const x of [-13, 13]) for (const z of [41, 55]) B.box(x, 2.6, z, 0.5, 5.2, 0.5, 0xb85c3a);
   B.box(-13.5, 2.6, 46, 1, 5.2, 10, COL.wall2); wall(-14.2, -13, 40, 52, -1, 5);
   for (let i = 0; i < 3; i++) { const z = 43 + i * 2.6; B.box(-12.9, 1.4, z, 0.2, 1.2, 1.2, 0x3a3a3a); sign(null, 'TICKETS', -12.75, 2.4, z, 1.4, 0.4, Math.PI / 2, { bg: '#1d3f8a', fg: '#fff' }); }

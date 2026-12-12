@@ -24,7 +24,7 @@ function stopsFor(fast) { return STOPS.filter(s => s.name !== 'THANE' && (fast ?
 function trainArrive(xStop, tt, o = {}) {
   const T = TRAIN;
   for (let k = 0; k < NCO; k++) { depopulateCoach(k); unpackCoach(k); }
-  T.x = xStop - (o.from || 330); T.vx = o.v0 || 17; T.mode = 'arrive'; T.stopX = xStop; T.fast = tt.fast; T.tt = tt; T.brakeSnd = 0;
+  T.x = xStop - (o.from || 125); T.vx = o.v0 || 16; T.mode = 'arrive'; T.stopX = xStop; T.fast = tt.fast; T.tt = tt; T.brakeSnd = 0;
   T.dwell = o.dwell || 16; T.canGo = true;
   const ps = Math.sign(ME.pos.z - (o.z ?? T.z)) || 1; for (let k = 0; k < NCO; k++) packCoach(k, [ps]);
   T.onStop = () => { onTrainStop(curStation(T.x) || { name: 'THANE' }); };
@@ -51,7 +51,7 @@ function onTrainStop(st) {
   // the big interchanges empty half the train: hold a pole or ride the tide out onto the platform
   GAME.tide = (name === 'DADAR' || name === 'KURLA' || name === 'GHATKOPAR') && ME.carrier === T;
   if (GAME.tide) { tip(TOUCH ? 'Hold <kbd>PUSH</kbd> by a pole or get swept out!' : 'Hold <kbd>E</kbd> by a pole or get swept out!', 2.6); for (const c of CH) if (c.ai && c.ai.t === 'exit') c.pushW *= name === 'DADAR' ? 1.5 : 1.15; }
-  if (name !== 'THANE') stopBanner(name);
+  if (name !== 'THANE') { stopBanner(name); T.dwell = name === 'DADAR' ? 11 : 8; }
   // people on the platform at the doors near you pile in
   if (name !== 'THANE' && name !== 'CSMT' && ME.carrier === T) spawnBoarders(st);
 }
@@ -66,6 +66,7 @@ function onTrainDepart() {
     const nx = list[i];
     if (nx) { T.next = nx.x; GAME.nextStop = nx; GAME.nextArr = T.tt.dep0 + RUNT[T.fast ? 'fast' : 'slow'][nx.name] * 60 + (T.tt.shift || 0); }
     if (here === 'THANE') { say(T.fast ? 'On the fast!' : 'On the slow...', 1.4); sfx('win', 0.6); GAME.boardedAt = GAME.clock; }
+    if (nx) setTimeout(() => { sfx('chime', 0.6); setTimeout(() => speak(nx.name === 'CSMT' ? 'Next station, Chhatrapati Shivaji Maharaj Terminus. This train terminates here.' : `Next station, ${nx.name[0] + nx.name.slice(1).toLowerCase()}.`), 1200); }, 2500);
   } else {
     // missed it
     STATS.missed++;
@@ -94,14 +95,14 @@ function thaneEvents() {
   if (KALYAN.v === 0) { KALYAN.stopT += 1 / 60; if (KALYAN.stopT > 14) { KALYAN.v = 12; KALYAN.stopAt = null; sfx('horn', 0.5); } }
   // the announcement: platform change
   if (CHANGE && !E.change && t > H(8, 56, 30)) {
-    E.change = 1; announce('9:01 fast now on platform 6');
+    E.change = 1; GAME.ffHold = T_now + 14; announce('9:01 fast now on platform 6', 'Attention please. The 9:01 fast local for C.S.M.T. will now arrive on platform number 6, instead of platform number 5.');
     for (const c of CH) if (c.ai && c.ai.t === 'wait' && Math.abs(c.pos.x) < 100 && Math.abs(c.pos.z) < 5 && c.pos.y > 0.5) { c.ai.side = 1; c.ai.spot = { x: c.pos.x + rr(-3, 3), z: rr(1.5, 4) }; c.spd *= 1.4; if (rnd() < 0.3) sfx('yell', 0.5, c.pos.x, c.pos.z); }
     trainZ(6.5);
   }
   // the 9:01 (or the next one) pulls in
   const tt = TT[GAME.ti];
-  if (tt && !tt.came && t > tt.arr - 175) { tt.came = 1; tt.dep0 = tt.dep; if (tt.pf === 5 && TRAIN.z > 0) trainZ(-6.5); trainArrive(0, tt, { dwell: 17 }); if (GAME.ti > 0) announce(`${tt.label} ${tt.fast ? 'fast' : 'slow'} arriving platform ${tt.pf}`); else if (!CHANGE) announce(`${tt.label} fast arriving platform ${tt.pf}`); }
-  if (tt && tt.came && tt.dly && !E.late && t > tt.arr - 400) { E.late = 1; announce('9:01 fast is running late'); }
+  if (tt && !tt.came && t > tt.arr - 175) { tt.came = 1; tt.dep0 = tt.dep; if (tt.pf === 5 && TRAIN.z > 0) trainZ(-6.5); trainArrive(0, tt, { dwell: 11 }); const spk = `The ${tt.label} ${tt.fast ? 'fast' : 'slow'} local for C.S.M.T. is arriving on platform number ${tt.pf}.`; if (GAME.ti > 0) announce(`${tt.label} ${tt.fast ? 'fast' : 'slow'} arriving platform ${tt.pf}`, spk); else if (!CHANGE) announce(`${tt.label} fast arriving platform ${tt.pf}`, spk); }
+  if (tt && tt.came && tt.dly && !E.late && t > tt.arr - 400) { E.late = 1; announce('9:01 fast is running late', 'The 9:01 fast local for C.S.M.T. is running late. Inconvenience caused is deeply regretted.'); }
 }
 // trains: keep the clock in step with the timetable while a train is coming or standing
 function clockRate() {
@@ -112,7 +113,7 @@ function clockRate() {
     if (tt && tt.came) {
       if (T.mode === 'arrive') r = clamp((tt.arr - GAME.clock) / etaReal(), 1.5, 14);
       else if (T.mode === 'dwell') r = clamp((tt.dep - GAME.clock) / Math.max(1, T.dwell - T.dwellT), 1, 6);
-    } else if (GAME.leg === 'platform' && tt && tt.arr - GAME.clock > 120 && GAME.ti > 0) r = 14; // waiting for the next one: time flies
+    } else if (GAME.leg === 'platform' && tt && T_now > (GAME.ffHold || 0)) r = 45; // on the platform with no train yet: time flies till it comes
   } else if (GAME.leg === 'train') {
     if (T.mode === 'cruise' || T.mode === 'depart') { const eta = etaReal(); r = clamp(((GAME.nextArr || GAME.clock) - GAME.clock) / Math.max(2, eta), 3, 60); }
     else if (T.mode === 'dwell') r = 2.5;
@@ -122,13 +123,20 @@ function clockRate() {
 }
 // you got swept out (or got off) at a station and the train left: the next one is four minutes behind
 function strandedTick(dt) {
-  const T = TRAIN, M = GAME.missed;
-  if (!M || M.st === 'THANE') return;
-  if (T.x > M.x + 420 && !M.re) {
+  const T = TRAIN, M = GAME.missed, me = ME;
+  // the next train after you got left behind: stops at the station nearest to wherever you ended up
+  if (M && M.st !== 'THANE' && !M.re && T.x > M.x + 420) {
     M.re = 1; GAME.leg = 'stranded';
+    const near = STOPS.filter(s => s.name !== 'THANE').reduce((a, s) => Math.abs(s.x - me.pos.x) < Math.abs(a.x - me.pos.x) ? s : a);
     const tt = { label: 'next', fast: T.fast, dep0: (T.tt.dep0 || 0), shift: (T.tt.shift || 0) + 240 };
-    GAME.missed = null;
-    setTimeout(() => { if (GAME.leg === 'stranded') { trainArrive(M.x, tt, { dwell: 12 }); TRAIN.tt = tt; announce('Next train arriving'); } }, 2500);
+    GAME.missed = null; GAME.rescues = (GAME.rescues || 0) + 1;
+    setTimeout(() => { if (GAME.leg === 'stranded') { trainArrive(near.x, tt, { dwell: 14 }); TRAIN.tt = tt; announce('Next train arriving'); } }, 2500);
+  }
+  // left behind twice: somebody hauls you in by the collar, because Mumbai
+  if (GAME.leg === 'stranded' && (GAME.rescues || 0) >= 1 && T.mode === 'dwell' && T.dwellT > 9 && me.carrier !== T && me.state === 'walk') {
+    const d = nearestDoor(me.pos.x, 400) || { x: coX(4) }, s = LINE.platformBeside(T.x + d.x, 1) ? 1 : -1;
+    me.pos.x = T.x + d.x + 0.4; me.pos.z = T.z + s * (HW - 0.4); me.pos.y = CFY; me.vel.x = me.vel.z = 0; me.carrier = T; me.grounded = true; me.J.set(me.T);
+    say('An uncle hauls you in!', 1.6); sfx('yell', 1); CAM.snap = true;
   }
 }
 // ---- what the player should aim for now ----
@@ -137,6 +145,7 @@ function legTick() {
   let leg = GAME.leg;
   if (leg !== 'train' && leg !== 'csmt' && leg !== 'office' && leg !== 'stranded' && leg !== 'done') {
     if (c.carrier === T) leg = 'boarded';
+    else if (Math.abs(p.x) > 150) leg = 'stranded'; // somewhere down the line, off the train
     else if (p.z > 56) leg = 'lane';
     else if (p.y > 0.6 && Math.abs(p.z) < 4.8 && Math.abs(p.x) < 100 && p.y < 1.6) leg = 'platform';
     else leg = 'station';
@@ -163,7 +172,7 @@ function legTick() {
     if (d && T.mode !== 'away' && Math.abs(T.x - T.stopX) < 120) { const dx = T.x + d.x; o = { x: dx + (p.x > dx ? 0.36 : -0.36), z: tz - Math.sign(tz) * (HW - 0.6) }; }
     else o = { x: p.x, z: Math.sign(tz) * 3.6 };
     if (leg === 'boarded') o = null;
-  } else if (leg === 'getoff' || leg === 'stranded') { const d = nearestDoor(p.x, 40); if (d && T.mode === 'dwell') o = { x: T.x + d.x, z: tz + Math.sign(p.z - tz) * HW }; }
+  } else if (leg === 'getoff' || leg === 'stranded') { const d = nearestDoor(p.x, 40); if (d && (T.mode === 'dwell' || T.mode === 'arrive' && T.vx < 2)) { const dx = T.x + d.x; o = { x: dx + (p.x > dx ? 0.36 : -0.36), z: tz + Math.sign(p.z - tz) * (HW - 0.6) }; } }
   else if ((leg === 'train' || leg === 'boarded') && GAME.atCSMT) { const d = nearestDoor(p.x, 40), s = p.z > tz ? 1 : -1; if (d) o = Math.abs(p.x - (T.x + d.x)) > 0.5 && Math.abs(p.z - tz) < HW - 0.3 ? { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * 0.5 } : { x: T.x + d.x + (p.x > T.x + d.x ? 0.36 : -0.36), z: tz + s * (HW + 2.5) }; }
   else if (leg === 'csmt') { const g = SPOTS.gate; o = p.x < g.x + 1 ? { x: g.x + 1, z: g.z } : { x: SPOTS.officeDoor.x + 1, z: SPOTS.officeDoor.z }; }
   else if (leg === 'office') o = SPOTS.thumb;
@@ -171,6 +180,27 @@ function legTick() {
   GAME.guideYaw = o ? Math.atan2(o.x - p.x, o.z - p.z) : null;
   // camera: tighter inside the coach
   GAME.camTight = c.carrier === T && Math.abs(c.pos.z - tz) < HW && !c.hang ? 1 : (leg === 'office' ? 0.6 : 0);
+}
+// ---- the ride: every few seconds a hard curve or jerky points; hold a pole or sit, or go flying with everyone else ----
+const RIDE = { t: 7, warn: 0, on: 0, dir: 1, hit: 0 };
+function rideTick(dt) {
+  const T = TRAIN, me = ME;
+  if (GAME.leg !== 'train' || T.mode !== 'cruise' || T.vx < 14 || me.carrier !== T) { RIDE.warn = 0; RIDE.on = 0; return; }
+  if (RIDE.on > 0) {
+    RIDE.on -= dt; T.lurch = clamp(T.lurch + RIDE.dir * dt * 5, -2.2, 2.2);
+    for (const c of CH) {
+      if (c.carrier !== T || c.state !== 'walk' || c.dead || c.hang) continue;
+      const hold = c.hold || (c.ai && c.ai.hold);
+      c.vel.z += RIDE.dir * dt * (hold ? 0.6 : 3.2);
+      if (!c.isMe && !hold && !c.curved && rnd() < dt * 0.35) { c.curved = 1; knock(c, rr(-1, 1), 2.2, RIDE.dir * rr(3, 5), 'curve'); }
+    }
+    if (!RIDE.hit && RIDE.on < 1.3 && me.state === 'walk' && !me.hold && !me.hang && Math.abs(me.pos.z - T.z) < HW) { RIDE.hit = 1; knock(me, rr(-1, 1), 2.5, RIDE.dir * 5, 'curve'); say(pick(['Hold on next time!', 'Whoa!', 'Sorry uncle!']), 1.2); }
+    if (RIDE.on <= 0) for (const c of CH) c.curved = 0;
+    return;
+  }
+  if (RIDE.warn > 0) { RIDE.warn -= dt; if (RIDE.warn <= 0) { RIDE.on = 1.8; RIDE.hit = 0; sfx('brake', 0.7); sfx('clack', 1); shake(0.25); if (me.hold) { STATS.held = (STATS.held || 0) + 1; } } return; }
+  RIDE.t -= dt;
+  if (RIDE.t < 0) { RIDE.t = rr(6, 10); RIDE.warn = 1.5; RIDE.dir = pick([-1, 1]); sfx('beep', 1); setTimeout(() => sfx('beep', 1), 250); tip(me.hang ? 'Curve! Hold tight!' : TOUCH ? 'Curve! Hold <kbd>PUSH</kbd> by a pole!' : 'Curve! Hold <kbd>E</kbd> by a pole!', 1.5); }
 }
 // ---- hanging off the footboard ----
 function hangTick(dt) {
@@ -244,7 +274,7 @@ function say(t, d = 1.2) { const e = $('say'); e.textContent = t; e.classList.ad
 function tip(h, d = 2) { const e = $('tip'); if (!h) { e.classList.remove('on'); tipT = 0; return; } e.innerHTML = h; e.classList.add('on'); tipT = d; }
 function showGrip(on, v) { const e = $('grip'); if (gripOn !== on) { gripOn = on; e.classList.toggle('on', on); } if (on) { const w = Math.round(clamp(v, 0, 1) * 100); if (HUDC.grip !== w) { HUDC.grip = w; e.firstChild.style.width = w + '%'; e.firstChild.style.background = w < 30 ? '#ff6a5a' : '#7ee07a'; } } }
 function stopBanner(n) { const e = $('stopname'); e.textContent = n; e.classList.add('on'); stopT = 3; }
-function announce(t) { sfx('chime', 1); setTimeout(() => say(t, 2.6), 900); $('board').classList.remove('flip'); void $('board').offsetWidth; $('board').classList.add('flip'); }
+function announce(t, v) { sfx('chime', 1); setTimeout(() => { say(t, 2.6); speak(v || t); }, 1300); $('board').classList.remove('flip'); void $('board').offsetWidth; $('board').classList.add('flip'); }
 function hudTick(dt) {
   if (sayT > 0) { sayT -= dt; if (sayT <= 0) $('say').classList.remove('on'); }
   if (tipT > 0) { tipT -= dt; if (tipT <= 0) $('tip').classList.remove('on'); }
@@ -310,7 +340,7 @@ function showEnd() {
   const day = DAYS[(store.get('la_days', 0)) % 6];
   $('eWho').textContent = `${day} · ${TT[GAME.ti] ? TT[GAME.ti].label : ''} ${TRAIN.fast ? 'fast' : 'slow'} from Thane`;
   const f = [['Tumbles', STATS.tumbles], ['Bowled over', STATS.bowled + STATS.dominos], ['Trains missed', STATS.missed]];
-  if (STATS.grabbed) f.push(['Running boards', STATS.grabbed]); if (STATS.caught) f.push(['Catches', 1]); if (STATS.chai) f.push(['Chai spilled', 'yes']); if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
+  if (STATS.grabbed) f.push(['Running boards', STATS.grabbed]); if (STATS.caught) f.push(['Catches', 1]); if (STATS.held) f.push(['Curves held', STATS.held]); if (STATS.chai) f.push(['Chai spilled', 'yes']); if (STATS.vada) f.push(['Vada pav', STATS.vada]); if (STATS.seat) f.push(['Seat', 'yes!']); if (STATS.dodged) f.push(['Poles dodged', STATS.dodged]); if (!STATS.ticket) f.push(['Ticket', STATS.tcCaught ? 'fined' : 'none']);
   $('eFacts').innerHTML = f.map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
   $('end').classList.add('on'); sfx(cls === 'late' ? 'late' : 'win'); setTimeout(() => sfx('stamp'), 400);
   const best = store.get('la_best', null); if (best == null || t < best) store.set('la_best', t);

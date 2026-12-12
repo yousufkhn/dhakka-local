@@ -96,8 +96,40 @@ function sfx(k, v = 1, x, z) {
     case 'late': [523, 494, 466, 392].forEach((f, i) => tone('triangle', f, f * 0.98, 0.3, 0.1 * v, i * 0.22, { vib: 6 })); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, 0, 0.35, 0.11 * v, i * 0.12)); break;
     case 'clap': for (let i = 0; i < 3; i++) noise(0.05, 1800, 1.5, 0.12 * v, i * 0.03); break;
+    case 'chai': voice(330 + R() * 40, ['a', 'a', 'i'], [0.05, 0.22, 0.25], 0.09 * v, 'ch'); voice(330 + R() * 40, ['a', 'i'], [0.2, 0.25], 0.08 * v, 'ch', 0.6); break;
+    case 'babble': voice(160 + R() * 240, [pick(VOWS), pick(VOWS)], [0.08 + R() * 0.08, 0.08 + R() * 0.1], 0.035 * v, R() < 0.4 ? pick(['k', 't', 'ch']) : null); break;
+    case 'grunt': voice(140 + R() * 90, ['u', 'a'], [0.06, 0.12], 0.12 * v, 'h'); break;
+    case 'cheer': for (let i = 0; i < 5; i++) voice(220 + R() * 260, ['e', 'i'], [0.1, 0.3], 0.05 * v, null, i * 0.05); noise(0.6, 1500, 0.5, 0.05 * v, 0, { a: 0.1 }); break;
   }
 }
+// a tiny formant voice: a buzzy pitch through two vowel filters, with an optional consonant click in front
+const FORM = { a: [800, 1250], e: [500, 1900], i: [320, 2300], o: [500, 900], u: [350, 800] }, VOWS = ['a', 'e', 'i', 'o', 'u'];
+function voice(f0, vs, ds, vol, cons, delay = 0) {
+  const c = AU.ctx; if (!c) return;
+  let t = c.currentTime + AU.lead + delay;
+  if (cons) { const cf = { ch: 3600, k: 2200, t: 4200, h: 1600 }[cons] || 3000; noise(cons === 'h' ? 0.06 : 0.04, cf, 1.5, vol * 0.9, delay, { wet: 0.05 }); t += 0.03; }
+  const osc = c.createOscillator(); osc.type = 'sawtooth';
+  const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7;
+  const g = c.createGain(), g2 = c.createGain(); g2.gain.value = 0.7; g.gain.setValueAtTime(0.0001, t);
+  osc.connect(f1); osc.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g);
+  let tt = t; const tot = ds.reduce((a, b) => a + b, 0);
+  osc.frequency.setValueAtTime(f0, t); osc.frequency.linearRampToValueAtTime(f0 * 0.88, t + tot);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  vs.forEach((v, i) => { const [a, b] = FORM[v]; f1.frequency.setValueAtTime(a, tt); f2.frequency.setValueAtTime(b, tt); tt += ds[i]; f1.frequency.linearRampToValueAtTime(a, tt); f2.frequency.linearRampToValueAtTime(b, tt); });
+  g.gain.setValueAtTime(vol, tt - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.04);
+  outp(g, null, 0.12); osc.start(t); osc.stop(tt + 0.08);
+}
+// station announcements in a real voice where the phone has one (Indian English if installed)
+let TTSV = null;
+function speak(text) {
+  if (!text || AU.muted || DBG.includes('a') || !window.speechSynthesis) return;
+  try {
+    if (!TTSV) { const vs = speechSynthesis.getVoices(); TTSV = vs.find(v => /en[-_]IN/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null; }
+    const u = new SpeechSynthesisUtterance(text); if (TTSV) u.voice = TTSV; u.lang = TTSV ? TTSV.lang : 'en-IN'; u.rate = 0.95; u.pitch = 1.05; u.volume = 0.85;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+if (window.speechSynthesis) try { speechSynthesis.onvoiceschanged = () => { TTSV = null; }; } catch (e) {}
 // ambience: a crowd murmur bed and the train rumble, both gain-controlled every frame
 function ambInit() {
   const C = AU.ctx;
@@ -108,7 +140,7 @@ function ambInit() {
 }
 function ambSet(k, v) { const a = AU.amb[k]; if (a && AU.ctx) a.g.gain.setTargetAtTime(v, AU.ctx.currentTime, 0.25); }
 // music: a quick dhol-and-shaker groove with a two-note brass stab; tempo rises as the clock gets tight
-const MUS = { on: false, next: 0, step: 0, bpm: 118 };
+const MUS = { on: false, next: 0, step: 0, bpm: 118, stage: 'lane' };
 function musicTick() {
   const C = AU.ctx; if (!C || !MUS.on) return;
   const spb = 60 / MUS.bpm / 4;
@@ -124,6 +156,13 @@ function musicTick() {
     // bass line in D
     const BL = [146.8, 0, 0, 146.8, 0, 0, 174.6, 0, 196, 0, 0, 196, 0, 220, 196, 0];
     const b = BL[s % 16]; if (b) { tone('sawtooth', b * 2, b * 2, 0.16, 0.12, t, { ...o, lp: 900 }); }
+    const S = MUS.stage;
+    // the station: a tabla roll and a shaker that never stops
+    if (S !== 'lane') { if (s % 4 === 2) tone('triangle', 520, 380, 0.05, 0.14, t, o); if (s === 28 || s === 29 || s === 30) noise(0.04, 1700, 2, 0.22, t, o); }
+    // the train: the wheels' clackety rhythm joins the beat
+    if (S === 'train' && (s % 16 === 0 || s % 16 === 3)) noise(0.05, 1300, 3, 0.25, t, o);
+    // the last dash: a two-note shehnai-ish line on top
+    if (S === 'dash' && s % 4 === 0) { const M = [880, 988, 880, 784, 740, 784, 880, 0]; const f = M[(s / 4) % 8]; if (f) tone('sawtooth', f, f, 0.24, 0.035, t, { ...o, bp: 1800, q: 2, vib: 6 }); }
     // brass stab every bar
     if (s === 0 || s === 16) { for (const f of [587, 740]) tone('sawtooth', f, f, 0.22, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }
     if (s === 30) { for (const f of [659, 784]) tone('sawtooth', f, f, 0.12, 0.05, t, { ...o, lp: 2200, a: 0.02 }); }

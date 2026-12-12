@@ -7,7 +7,7 @@ const coX = k => (k - (NCO - 1) / 2) * (CO_L + CO_GAP);
 const LADIES = 2, FIRST = 6; // coach indexes
 const TRAIN = {
   x: -400, vx: 0, z: 0, on: true, lurch: 0, floors: [], walls: [], seats: [], poles: [], minX: -95, maxX: 95, minZ: 0, maxZ: 0,
-  mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 21, acc: 1.25, dec: 1.05,
+  mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 30, acc: 2.0, dec: 1.7,
   nearPole(c, r = 0.55) { const lx = c.pos.x - this.x; for (const p of this.poles) if (Math.abs(p.x - lx) < r && Math.abs(p.z - c.pos.z) < r + 0.05) return p; return null; },
   freeSeatNear(c) { if (c.carrier !== this) return null; const lx = c.pos.x - this.x; let b = null, bd = 0.85; for (const s of this.seats) { if (s.by && !s.by.dead && s.by.seat === s) continue; const d = Math.hypot(s.x - lx, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return b; },
   // is there an open door of this train at world x on the side facing z?

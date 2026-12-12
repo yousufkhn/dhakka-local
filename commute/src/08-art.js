@@ -220,7 +220,7 @@ function washing(x0, z0, x1, z1, y, sag = 0.35) {
     if (RND() < 0.2) continue;
     const t = s / L, x = lerp(x0, x1, t), z = lerp(z0, z1, t), yy = y - Math.sin(t * Math.PI) * sag;
     const k = RND(), col = parseInt(pf(CLOTH).slice(1), 16);
-    if (k < 0.2) CB.box(x, yy - 0.8, z, 0.7, 1.6, 0.02, col, ry); // a saree or bedsheet
+    if (k < 0.2) CB.box(x, yy - 0.6, z, 0.7, 1.2, 0.02, col, ry); // a saree or bedsheet
     else if (k < 0.55) { CB.box(x, yy - 0.3, z, 0.5, 0.55, 0.02, col, ry); CB.box(x, yy - 0.12, z, 0.7, 0.16, 0.02, col, ry); } // shirt
     else if (k < 0.8) CB.box(x, yy - 0.42, z, 0.36, 0.8, 0.02, parseInt(pf(['#2a2f3a', '#3c3226', '#2f3d55', '#4a4a52']).slice(1), 16), ry); // trousers
     else CB.box(x, yy - 0.16, z, 0.22, 0.3, 0.02, col, ry); // socks, hanky, underwear

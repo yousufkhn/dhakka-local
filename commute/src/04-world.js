@@ -28,7 +28,7 @@ function groundAt(x, z, yRef) {
 const _wp = { x: 0, z: 0 };
 let WP_ME = false; // the player may jump onto a train that is still moving; the crowd waits till it slows
 function wallPush1(w, x, z, y, r, out) {
-  if (y > w.y1 - 0.05 || y + 1.5 < w.y0 || w.off) return false;
+  if (w.camOnly || y > w.y1 - 0.05 || y + 1.5 < w.y0 || w.off) return false;
   const cx = clamp(x, w.x0, w.x1), cz = clamp(z, w.z0, w.z1);
   let dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz;
   if (d2 > r * r) return false;
@@ -146,7 +146,7 @@ function separate(dt) {
       const d = Math.sqrt(d2) || 1e-3, ov = rr2 - d, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
       // who gives way: heavier, pushier and seated people move less
       let wc = c.state === 'sit' ? 0.02 : 1 / (c.mass * c.pushW), wo = o.state === 'sit' ? 0.02 : 1 / (o.mass * o.pushW);
-      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : c.hold ? 0.1 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : o.hold ? 0.1 : 0.75; // holding a pole, the tide flows round you
+      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : c.hold ? 0.03 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : o.hold ? 0.03 : 0.75; // holding a pole, the tide flows round you
       const s = wc + wo, kc = wc / s, ko = wo / s, push = Math.min(ov, 0.12) * 0.9;
       if (c.state !== 'sit') { c.pos.x -= nx * push * kc; c.pos.z -= nz * push * kc; }
       if (o.state !== 'sit') { o.pos.x += nx * push * ko; o.pos.z += nz * push * ko; }

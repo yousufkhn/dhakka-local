@@ -101,7 +101,7 @@ function aiTick(dt) {
       }
       case 'chai': {
         const d = steer(c, a.pts[a.i][0], a.pts[a.i][1], 0.9, 0.5); if (d < 0.6) a.i = (a.i + 1) % a.pts.length;
-        a.call -= dt; if (a.call < 0) { a.call = rr(3, 6); sfx('yell', 0.6, c.pos.x, c.pos.z); }
+        a.call -= dt; if (a.call < 0) { a.call = rr(3, 6); sfx(c.prop === 2 ? 'chai' : 'yell', 0.8, c.pos.x, c.pos.z); }
         break;
       }
       case 'tc': tcBrain(c, a, dt); break;

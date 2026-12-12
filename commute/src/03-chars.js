@@ -153,6 +153,8 @@ function poseChar(c, dt, snap) {
   // follow the target pose; a slightly soft follow gives the wobble
   const J = c.J;
   if (snap) { J.set(T); return; }
+  // ride along: the soft follow happens in the train's frame, or limbs stretch metres behind a fast train
+  if (c.carrier) { const cx = c.carrier.x; if (c.pcar === c.carrier) { const d = cx - c.pcx; if (d) { for (let i = 0; i < NJ * 3; i += 3) J[i] += d; if (c.G && c.getT > 0) for (let i = 0; i < NJ * 3; i += 3) c.G[i] += d; } } c.pcx = cx; c.pcar = c.carrier; } else c.pcar = null;
   if (c.getT > 0) {
     // getting up: blend from where the ragdoll lay to the standing pose
     const t = 1 - c.getT / 0.55, e = t * t * (3 - 2 * t);
