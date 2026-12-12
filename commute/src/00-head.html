@@ -77,10 +77,13 @@ body.touch #pad{display:block}
 #mute{right:14px;bottom:14px;pointer-events:auto;width:42px;height:42px;border-radius:50%;border:3px solid #2a1a10;background:#fff8e6;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7}
 body.touch #mute{top:96px;bottom:auto}
 @media (max-width:700px){#watch .face{width:64px;height:64px;border-width:5px}#watch .face i.h{height:16px}#watch .face i.m,#watch .face i.s{height:24px}#watch .dig{font-size:22px}#board{font-size:14px;min-width:150px;padding:5px 9px}#say{font-size:22px}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(70,35,10,.30) 100%)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:2;background:#fff;opacity:0;transition:opacity .12s}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="vig"></div><div id="flash"></div>
 <div id="watch" class="hud"><div class="face"><i class="h" id="wh"></i><i class="m" id="wm"></i><i class="s" id="ws"></i><b></b></div><div class="dig"><span id="wd">8:52</span><small id="wsub">punch in 10:00</small></div></div>
 <div id="board" class="hud"></div>
 <div id="stopname" class="hud"></div>

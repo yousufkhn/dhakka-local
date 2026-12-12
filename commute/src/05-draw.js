@@ -30,7 +30,11 @@ function makeIM(name, geo, n, { ol = 0, cast = true, color = true, mat } = {}) {
   makeIM('skirt', new THREE.ConeGeometry(1, 1, 12, 1, true), MAXC, { ol: 0.06, mat: new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, side: THREE.DoubleSide }) });
   makeIM('acc', new THREE.BoxGeometry(1, 1, 1), MAXC * 2, { ol: 0.06 });
   makeIM('must', new THREE.BoxGeometry(1, 1, 1), MAXC, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x1a1010 }) });
+  makeIM('brow', new THREE.BoxGeometry(1, 1, 1), MAXC * 2, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x1a1010 }) });
+  makeIM('mouth', new THREE.SphereGeometry(1, 10, 6), MAXC, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x5a1a14 }) });
+  makeIM('blob', new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), MAXC, { cast: false, color: false, mat: new THREE.MeshBasicMaterial({ color: 0x2a1a10, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) });
 }
+const _rz = new THREE.Matrix4();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new V3(), _sc = new V3(), _a = new V3(), _b = new V3(), _d = new V3(), _up = new V3(0, 1, 0);
 const _X = new V3(), _Y = new V3(), _Z = new V3(), _col = new THREE.Color();
 function put(name, m, col) { const D = DR[name]; if (D.i >= D.im.instanceMatrix.count) return; D.im.setMatrixAt(D.i, m); if (col != null && D.im.instanceColor) { _col.setHex(col); D.im.instanceColor.setXYZ(D.i, _col.r, _col.g, _col.b); } D.i++; }
@@ -47,12 +51,14 @@ function drawChars() {
   for (const k in DR) DR[k].i = 0;
   const cx = camera.position.x, cz = camera.position.z;
   const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  const lx0 = ME ? ME.pos.x - cx : 0, lz0 = ME ? ME.pos.z - cz : 0, dP = Math.hypot(lx0, lz0) || 1, lx = lx0 / dP, lz = lz0 / dP, hideR2 = Math.min(2.4, dP * 0.55) ** 2;
   for (const c of CH) {
     if (c.dead || c.hidden) continue;
     const dx = c.pos.x - cx, dz = c.pos.z - cz, d2 = dx * dx + dz * dz;
     if (d2 > 110 * 110) continue;
     if (d2 > 36 && dx * fx + dz * fz < -6) continue; // behind the camera
     if (!c.isMe && d2 < (CAM.tight > 0.5 ? 2.6 : 1.3) && Math.abs(c.J[1] - camera.position.y) < 1.4) continue; // right in front of the lens
+    if (!c.isMe && d2 < hideR2 && dx * lx + dz * lz > 0) continue; // standing between the lens and you
     const J = c.J, L = c.look, s = L.scale, W = L.wide;
     // torso basis from the joints
     const chx = J[3], chy = J[4], chz = J[5], pvx = J[6], pvy = J[7], pvz = J[8];
@@ -77,6 +83,16 @@ function drawChars() {
     const bl = ((c.blink + T_now) % 4.2) < 0.12 ? 0.15 : 1;
     for (const sd of [-1, 1]) { _p.copy(_hp).addScaledVector(_Z, hr * 0.86).addScaledVector(_X, sd * hr * 0.36).addScaledVector(_Y, hr * 0.12); basisAt('eye', _p, hr * 0.17, hr * 0.2 * bl, hr * 0.12); }
     if (L.must) { _p.copy(_hp).addScaledVector(_Z, hr * 0.93).addScaledVector(_Y, -hr * 0.28); basisAt('must', _p, hr * 0.62, hr * 0.13, hr * 0.12); }
+    // brows and mouth carry the comedy: cross when shoved or shoving, worried when flying, mouth open when yelling
+    if (d2 < 900) {
+      const rag = c.state === 'rag' || c.state === 'dive' || c.hang, mad = c.mood === 2 || c.pushT > 0, open = rag || c.stag > 0 || c.pushT > 0 || c.yellT > T_now;
+      const ba = mad ? 0.45 : rag ? -0.4 : 0.05;
+      for (const sd of [-1, 1]) { _p.copy(_hp).addScaledVector(_Z, hr * 0.9).addScaledVector(_X, sd * hr * 0.37).addScaledVector(_Y, hr * (0.38 + (rag ? 0.06 : 0))); _m.makeBasis(_X, _Y, _Z); _m.multiply(_rz.makeRotationZ(sd * ba)); _m.scale(_sc.set(hr * 0.42, hr * 0.09, hr * 0.08)); _m.setPosition(_p); put('brow', _m); }
+      _p.copy(_hp).addScaledVector(_Z, hr * 0.9).addScaledVector(_Y, -hr * (L.must ? 0.5 : 0.42));
+      basisAt('mouth', _p, hr * (open ? 0.24 : 0.26), hr * (open ? 0.3 : 0.06), hr * 0.1);
+    }
+    // a soft contact shadow under everyone grounds the crowd even outside the shadow map
+    if (d2 < 3600) { const gx = c.state === 'rag' ? pvx : c.pos.x, gz = c.state === 'rag' ? pvz : c.pos.z, gy = c.state === 'rag' ? groundAt(gx, gz, pvy) : c.grounded === false ? groundAt(gx, gz, c.pos.y) : c.pos.y; const hgt = Math.max(0, c.pos.y - gy), bs = 0.42 * W * s / (1 + hgt * 0.6); _m.makeScale(bs, 1, bs); _m.setPosition(gx, gy + 0.02, gz); put('blob', _m); }
     // limbs
     const armT = top, foreC = L.half ? skin : top, leg = L.pants;
     seg('limb', J, 3, 5, 0.068 * s * (W > 1.15 ? 1.2 : 1), armT); seg('limb', J, 4, 6, 0.068 * s * (W > 1.15 ? 1.2 : 1), armT);
@@ -118,6 +134,41 @@ function fxTick(dt) {
   for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dt; if (f.t > f.life) { FX.splice(i, 1); continue; } f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy -= 0.8 * dt; }
   for (const f of FX) { const k = 1 - f.t / f.life, s = f.s * (0.6 + (1 - k) * 1.4) * k; _m.makeScale(s, s, s); _m.setPosition(f.x, f.y, f.z); dustIM.setMatrixAt(n++, _m); }
   dustIM.count = n; dustIM.instanceMatrix.needsUpdate = true;
+}
+// impact stars: a white flash-star where a big hit lands, with a short freeze of the whole world (hit-stop)
+const BURST = [];
+{
+  const sh = new THREE.Shape(); const n = 9;
+  for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU, r = i % 2 ? 0.45 : 1; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+  const g = new THREE.ShapeGeometry(sh);
+  for (let i = 0; i < 8; i++) {
+    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false }));
+    const inn = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, fog: false })); inn.scale.setScalar(0.55); inn.position.z = 0.01; o.add(inn);
+    o.renderOrder = 5; inn.renderOrder = 6; o.visible = false; scene.add(o); BURST.push({ m: o, t: 9, s: 1 });
+  }
+}
+let burstI = 0;
+function burst(x, y, z, s = 1) { const b = BURST[burstI++ % BURST.length]; b.m.position.set(x, y, z); b.t = 0; b.s = s; b.m.visible = true; b.m.rotation.z = Math.random() * TAU; }
+function burstTick(dt) {
+  for (const b of BURST) {
+    if (!b.m.visible) continue; b.t += dt;
+    const k = b.t / 0.28; if (k >= 1) { b.m.visible = false; continue; }
+    const sc = b.s * (k < 0.3 ? k / 0.3 : 1 + (k - 0.3) * 0.4) * 0.7;
+    b.m.scale.setScalar(sc); b.m.quaternion.copy(camera.quaternion); b.m.rotateZ(b.t * 3);
+    b.m.material.opacity = b.m.children[0].material.opacity = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
+  }
+}
+const HIT = { t: 0 };
+function hitStop(s) { HIT.t = Math.max(HIT.t, s); }
+function flash(a = 0.35) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .18s'; f.style.opacity = 0; }
+// every knock goes through here: stars near the camera, and a freeze + kick when you are in it
+function juiceKnock(c, vx, vz, why) {
+  const cx = c.J[3], cy = c.J[4], cz = c.J[5];
+  const dx = cx - camera.position.x, dz = cz - camera.position.z, d2 = dx * dx + dz * dz;
+  const v = Math.hypot(vx, vz);
+  if (c.isMe) { hitStop(why === 'vehicle' || why === 'train' ? 0.13 : 0.08); burst(cx, cy, cz, 1.2); CAM.kick = Math.max(CAM.kick || 0, 1); if (why === 'vehicle') flash(0.4); }
+  else if (d2 < 30 * 30 && (v > 4 || why === 'shove' || why === 'bowled')) burst(cx, cy, cz, why === 'domino' ? 0.6 : 0.85);
+  c.yellT = T_now + 1.2;
 }
 const SHAKE = { a: 0 };
 function shake(a) { SHAKE.a = Math.max(SHAKE.a, a); }

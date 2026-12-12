@@ -77,8 +77,17 @@ function moveChar(c, dt) {
     const f = onG ? 3.2 : 0.4; c.vel.x = damp(c.vel.x, 0, f, dt); c.vel.z = damp(c.vel.z, 0, f, dt);
     if (c.diveT > 0.75 && onG) { c.state = 'walk'; c.getT = 0.3; c.G = new Float32Array(c.J); }
   } else {
+    const ovx = c.vel.x, ovz = c.vel.z;
     c.vel.x = damp(c.vel.x, want.x, acc * 0.5, dt); c.vel.z = damp(c.vel.z, want.z, acc * 0.5, dt);
+    if (c.isMe) {
+      // lean into speeding up, rock back when braking; a hard reverse at speed skids with a puff of dust
+      const fx = Math.sin(c.yawV), fz = Math.cos(c.yawV), aF = ((c.vel.x - ovx) * fx + (c.vel.z - ovz) * fz) / dt;
+      c.lean.z = damp(c.lean.z || 0, clamp(aF * 0.012, -0.16, 0.14), 10, dt);
+      const ws = Math.hypot(want.x, want.z), sp0 = Math.hypot(ovx, ovz);
+      if (onG && sp0 > 3.6 && ws > 1 && (want.x * ovx + want.z * ovz) / (ws * sp0) < -0.3 && T_now - (c.skidT || 0) > 0.4) { c.skidT = T_now; dust(c.pos.x, c.pos.y + 0.05, c.pos.z, 4, 1); sfx('slip', 0.35); }
+    }
   }
+  if (c.landK) c.landK = Math.max(0, c.landK - dt * 4.5);
   if (c.stag > 0) c.stag -= dt;
   if (c.pushT > 0) c.pushT -= dt;
   // ride the carrier
@@ -119,6 +128,7 @@ function moveChar(c, dt) {
   if (c.isMe && c.grounded && sp > 1 && Math.floor(prev / Math.PI) !== Math.floor(c.ph / Math.PI)) sfx('step', 0.5 + sp * 0.1);
 }
 function landed(c, v) {
+  if (c.isMe && v > 2.5) c.landK = Math.min(1, v / 11);
   if (v > 4) { if (c.isMe) sfx('land', Math.min(1, v / 10)); dust(c.pos.x, c.pos.y + 0.05, c.pos.z, v > 7 ? 5 : 2); }
   if (v > 11) knock(c, c.vel.x, 1, c.vel.z, 'fall');
 }
@@ -153,6 +163,6 @@ function separate(dt) {
 }
 // a diving or sprinting body bowls people over
 function bumpHit(a, b, v, nx, nz) {
-  const hit = (x, y, s) => { if (y.state === 'sit' || y.kind === 'coolie' && !x.isMe) return; if (x.state === 'dive' && v > 3.2 || v > 6.5) { if (knock(y, s * nx * v * 1.1, 2.5, s * nz * v * 1.1, 'bowled')) { sfx('oof', 0.8, y.pos.x, y.pos.z); if (x.isMe) STATS.bowled++; } } else if (v > 3.5) y.stag = 0.4; };
+  const hit = (x, y, s) => { if (y.state === 'sit' || y.kind === 'coolie' && !x.isMe) return; if (x.state === 'dive' && v > 3.2 || v > 6.5) { if (knock(y, s * nx * v * 1.1, 2.5, s * nz * v * 1.1, 'bowled')) { sfx('oof', 0.8, y.pos.x, y.pos.z); if (x.isMe) { STATS.bowled++; hitStop(0.06); CAM.kick = Math.max(CAM.kick || 0, 0.7); } } } else if (v > 3.5) y.stag = 0.4; };
   hit(a, b, 1); hit(b, a, -1);
 }

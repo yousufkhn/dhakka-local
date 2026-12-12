@@ -27,20 +27,31 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 function pixelRatio() { const maxPx = LOW ? 0.9e6 : 2.1e6; return Math.max(0.6, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(maxPx / (innerWidth * innerHeight)))); }
 const scene = new THREE.Scene();
-const SKYC = new THREE.Color(0xf7d58a);
+const SKYC = new THREE.Color(0xf4d6a6);
 scene.background = SKYC;
-scene.fog = new THREE.Fog(0xf3d29a, 45, 150);
+scene.fog = new THREE.Fog(0xf2d3a4, 40, 165);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 function resize() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 72 : 60; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 // morning light: low warm sun through the haze
-const hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a6a50, 1.35); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe8c0, 2.1);
+// warm sun, cool sky fill: lit sides glow, shadow sides go a little blue, which is what makes flat toon shapes read
+const hemi = new THREE.HemisphereLight(0xc9dcff, 0xa07a58, 1.2); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd59a, 2.55);
 sun.castShadow = true; sun.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 const SUN_OFF = new THREE.Vector3(18, 34, 14);
+// the sky: a gradient dome with the morning sun glowing low through the haze; it follows the camera
+const SKY = (() => {
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x8fb8e0) }, hor: { value: new THREE.Color(0xf4d6a6) }, low: { value: new THREE.Color(0xe9c08c) }, sunDir: { value: new THREE.Vector3(0.45, 0.32, 0.83).normalize() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top, hor, low, sunDir; varying vec3 vD; void main(){ float h = vD.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h * 1.6, 0.0, 1.0), 0.7)) : mix(hor, low, clamp(-h * 4.0, 0.0, 1.0)); float s = max(dot(normalize(vD), sunDir), 0.0); c += vec3(1.0, 0.85, 0.55) * (pow(s, 8.0) * 0.35 + pow(s, 200.0) * 0.9); gl_FragColor = vec4(c, 1.0); }'
+  });
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(360, 24, 12), m); sk.renderOrder = -10; sk.frustumCulled = false; scene.add(sk); return sk;
+})();
 
 // toon materials, shared by colour
 const grad = (() => { const d = new Uint8Array([110, 185, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();

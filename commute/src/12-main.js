@@ -65,7 +65,7 @@ function boot() {
   if (CHANGE) for (let i = 1; i < TT.length; i++) TT[i].pf = 6;
   buildTrain(); trainZ(CHANGE ? 6.5 : -6.5); TRAIN.mode = 'away'; TRAIN.x = -900; TRAIN.group.position.x = -900;
   // the line is built for whichever track the 9:01 really uses; before the announcement it shows on platform 5
-  buildThane(); buildLine();
+  buildThane(); buildLine(); artFlush();
   if (CHANGE) trainZ(-6.5);
   KALYAN = makeOtherTrain(20.5, 1); KALYAN.v = 13;
   DOWN = makeOtherTrain((CHANGE ? 6.5 : -6.5) + (CHANGE ? 4.6 : -4.6), -1);
@@ -128,12 +128,14 @@ function frame(now) {
   readInput();
   if (QS.has('auto') && GAME.phase === 'run') autoPilot(dt);
   const TSC = DBG.includes('g') ? 8 : DBG.includes('f') ? 4 : 1;
-  acc += dt * TSC; let n = 0;
+  // hit-stop: a big hit freezes the world for a blink (the camera keeps moving)
+  let sdt = dt; if (HIT.t > 0) { HIT.t -= dt; sdt = dt * 0.05; }
+  acc += sdt * TSC; let n = 0;
   while (acc >= STEP && n < 3 * TSC) { step(STEP); acc -= STEP; n++; }
   if (n === 3 * TSC) acc = 0;
-  for (const c of CH) if (!c.dead && c.state !== 'rag') poseChar(c, dt);
+  for (const c of CH) if (!c.dead && c.state !== 'rag') poseChar(c, sdt);
   camTick(dt);
-  drawChars(); fxTick(dt); hudTick(dt);
+  drawChars(); fxTick(sdt); burstTick(dt); artTick(dt); hudTick(dt);
   // sound beds follow where you are
   if (AU.ctx) {
     const L = GAME.leg, crowdV = L === 'lane' ? 0.3 : L === 'csmt' ? 0.6 : 0.5;

@@ -109,6 +109,7 @@ function buildTrain() {
   }
   T.mesh = B.flush(T.group, { cast: true, recv: true });
   T.meshIn = Bi.flush(T.group, { cast: false, recv: true });
+  trainGrime(T);
   // destination boards in front ("CSMT" in orange LED)
   for (const e of [-1, 1]) { const ex = coX(e > 0 ? NCO - 1 : 0) + e * (CO_L / 2 + 0.62); sign(T.group, 'F  CSMT', ex, CFY + 2.75, 0, 0.88, 0.24, e * Math.PI / 2, { bg: '#111', fg: '#ff9d2e', border: false, font: 'Courier New, monospace' }); }
   for (let k = 0; k < NCO; k++) for (const s of [-1, 1]) { const t = TRAIN.coaches[k]; if (t.ladies) sign(T.group, 'LADIES', t.x - 3.6, CFY + 2.05, s * (HW + 0.12), 1.6, 0.36, s > 0 ? 0 : Math.PI, { bg: '#2f9a6a', fg: '#fff', border: false }); if (t.first) sign(T.group, 'FIRST CLASS', t.x - 3.6, CFY + 2.05, s * (HW + 0.12), 2.2, 0.36, s > 0 ? 0 : Math.PI, { bg: '#f2c94c', border: false }); }

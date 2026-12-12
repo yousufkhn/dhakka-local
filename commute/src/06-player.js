@@ -55,13 +55,13 @@ function doAction(c) {
   if (best || c.spdNow < 2.6 || !c.grounded || c.carrier) {
     c.pushT = 0.3; sfx('shove');
     if (best) {
-      STATS.shoves++;
+      STATS.shoves++; hitStop(0.045); CAM.kick = Math.max(CAM.kick || 0, 0.45); best.yellT = T_now + 0.8;
       const dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
       const sp = c.spdNow, m = best.mass * (best.state === 'sit' ? 4 : 1);
       if (best.kind === 'coolie' || best.tag === 'cow') { c.vel.x -= nx * 4; c.vel.z -= nz * 4; c.stag = 0.4; sfx('oof', 0.7); if (best.tag === 'cow') sfx('moo'); best.stag = 0.2; return; }
       if (best.tag === 'aunty_guard') { auntyShoveBack(best, c); return; }
       if (best.state === 'sit') { best.stag = 0.3; sfx('yell', 0.6, best.pos.x, best.pos.z); best.mood = 2; return; }
-      if (best.stag > 0 || sp > 3.6) { knock(best, nx * (6 + sp) / m, 3, nz * (6 + sp) / m, 'shove'); sfx('oof', 1, best.pos.x, best.pos.z); }
+      if (best.stag > 0 || sp > 3.6) { if (knock(best, nx * (6 + sp) / m, 3, nz * (6 + sp) / m, 'shove')) { hitStop(0.09); CAM.kick = 1; shake(0.15); } sfx('oof', 1, best.pos.x, best.pos.z); }
       else { best.vel.x += nx * 5 / m; best.vel.z += nz * 5 / m; best.stag = 0.6; if (Math.random() < 0.5) sfx('yell', 0.6, best.pos.x, best.pos.z); }
       best.mood = 2; best.angryAt = T_now;
       if (best.onShoved) best.onShoved(c);
@@ -84,6 +84,29 @@ function onMeKnocked(why, v) {
 function onMeUp() {}
 const TIFFIN = { ok: true };
 // ================= camera: chase cam behind your back =================
+// a ray from your head to the camera against the solid walls; returns the free fraction (1 = clear)
+function camRay(ax, ay, az, bx, by, bz) {
+  let best = 1;
+  const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+  const seen = camRay.seen || (camRay.seen = new Set()); seen.clear();
+  for (let i = Math.floor((x0 - 0.3) / CELL); i <= Math.floor((x1 + 0.3) / CELL); i++) for (let j = Math.floor((z0 - 0.3) / CELL); j <= Math.floor((z1 + 0.3) / CELL); j++) {
+    const l = STATIC.grid.get(gk(i, j)); if (!l) continue;
+    for (const w of l.w) {
+      if (seen.has(w)) continue; seen.add(w);
+      if (w.gate || w.off || w.nocam || w.y1 - Math.max(w.y0, 0) < 2.2 || (w.x1 - w.x0 < 0.6 && w.z1 - w.z0 < 0.6)) continue;
+      // slab test in 3D against the wall box grown by the camera's near radius
+      const pad = 0.25; let t0 = 0, t1 = 1, ok = true;
+      for (const [a, b, lo, hi] of [[ax, bx, w.x0 - pad, w.x1 + pad], [ay, by, w.y0, w.y1 + pad], [az, bz, w.z0 - pad, w.z1 + pad]]) {
+        const d = b - a;
+        if (Math.abs(d) < 1e-6) { if (a < lo || a > hi) { ok = false; break; } continue; }
+        let ta = (lo - a) / d, tb = (hi - a) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { ok = false; break; }
+      }
+      if (ok && t0 > 0.02 && t0 < best) best = t0;
+    }
+  }
+  return best;
+}
 const CAM = { yaw: Math.PI, dist: 5.2, h: 2.5, look: new V3(), pos: new V3(), fovK: 0, cine: null, tight: 0 };
 function camTick(dt) {
   const c = ME; if (!c) return;
@@ -107,16 +130,26 @@ function camTick(dt) {
   let k = 1 - Math.exp(-dt * 9);
   if (CAM.snap) { k = 1; CAM.snap = false; }
   CAM.pos.x = lerp(CAM.pos.x, tx, k); CAM.pos.y = lerp(CAM.pos.y, ty, k); CAM.pos.z = lerp(CAM.pos.z, tz, k);
+  // never look through a wall: pull in toward your head when a building or stair wall is in the way
+  const hx = px, hy = py + 1.5, hz = pz;
+  const f = camRay(hx, hy, hz, CAM.pos.x, CAM.pos.y, CAM.pos.z);
+  CAM.block = f < CAM.block ? f : damp(CAM.block ?? 1, f, 2.5, dt);
+
   // the moving train: keep up with it exactly
   if (c.carrier) CAM.pos.x += 0;
   CAM.look.set(px + fx * 2.2, py + lerp(1.25, 0.9, CAM.tight), pz + fz * 2.2);
   // inside the coach, never let the camera poke out through the roof
   if (CAM.tight > 0.3 && c.carrier === TRAIN) CAM.pos.y = Math.min(CAM.pos.y, CFY + 2.75);
   camera.position.copy(CAM.pos);
+  if (CAM.block < 0.999) { const b = Math.max(0.12, CAM.block); camera.position.x = hx + (CAM.pos.x - hx) * b; camera.position.z = hz + (CAM.pos.z - hz) * b; camera.position.y = hy + (CAM.pos.y - hy) * b + (1 - b) * 0.9; }
   if (SHAKE.a > 0.001) { camera.position.x += (Math.random() - 0.5) * SHAKE.a * 0.5; camera.position.y += (Math.random() - 0.5) * SHAKE.a * 0.5; SHAKE.a *= Math.exp(-dt * 7); }
   camera.lookAt(CAM.look);
   // a little wider when sprinting with a boost or hanging off the door
-  const fov = (camera.aspect < 1 ? 72 : 60) + (PL.boost > 0 ? 5 : 0) + (c.hang ? 6 : 0);
-  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = damp(camera.fov, fov, 3, dt); camera.updateProjectionMatrix(); }
+  const fov = (camera.aspect < 1 ? 72 : 60) + (PL.boost > 0 ? 5 : 0) + (c.hang ? 6 : 0) + clamp((c.spdNow - 4) * 1.2, 0, 3);
+  // a hit punches the lens in for a moment
+  CAM.kick = Math.max(0, (CAM.kick || 0) - dt * 5);
+  const fk = fov - CAM.kick * CAM.kick * 7;
+  if (Math.abs(camera.fov - fk) > 0.05) { camera.fov = CAM.kick > 0 ? fk : damp(camera.fov, fk, 3, dt); camera.updateProjectionMatrix(); }
+  SKY.position.copy(camera.position);
   sun.position.set(px + SUN_OFF.x, SUN_OFF.y, pz + SUN_OFF.z); sun.target.position.set(px, 0, pz);
 }

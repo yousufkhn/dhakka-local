@@ -35,7 +35,7 @@ function buildLine() {
       const [z0, z1] = pz(s, st.end ? 9 : 7.5);
       platform(B, x0, x1, z0, z1, { name: st.name, shed: st.end ? 0x6a3a3a : pick([0x8a3a32, 0x3a5a7a, 0x6a6a6a]), openEnd: st.end });
       // far edge of a side platform: a wall and the station building
-      wall(x0, x1, s > 0 ? z1 : z0 - 0.3, s > 0 ? z1 + 0.3 : z0, -1, 6);
+      wall(x0, x1, s > 0 ? z1 : z0 - 0.3, s > 0 ? z1 + 0.3 : z0, -1, 6, { nocam: true });
       if (!st.end) for (let x = x0 + 8; x < x1 - 8; x += 16) building(B, x, s > 0 ? z1 + 4 : z0 - 4, 15, 7, rr(5, 9), pick([COL.wall1, COL.wall2, 0xd8d0c8]), { face: s > 0 ? -2 : 2 });
       for (const x of [x0 + 30, st.x, x1 - 30]) sign(null, st.name, x, PFY + 2.9, (z0 + z1) / 2, Math.max(3.4, st.name.length * 0.42), 0.8, 0, { ds: true });
       for (let x = x0 + 14; x < x1 - 10; x += 26) bench(B, x, (z0 + z1) / 2 + s * 1.4);

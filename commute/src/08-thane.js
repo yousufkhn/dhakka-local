@@ -13,6 +13,7 @@ function track(B, x0, x1, z) {
 function platform(B, x0, x1, z0, z1, o = {}) {
   floor(x0, x1, z0, z1, PFY, { plat: o.name || true });
   B.box((x0 + x1) / 2, PFY / 2, (z0 + z1) / 2, x1 - x0, PFY, z1 - z0, COL.plat);
+  groundTex('tile', x0, x1, z0 + 0.05, z1 - 0.05, PFY + 0.004);
   for (const [ez, s] of [[z0, -1], [z1, 1]]) {
     if (o.noEdge === s) continue;
     B.box((x0 + x1) / 2, PFY + 0.005, ez - s * 0.25, x1 - x0, 0.012, 0.18, COL.platEdge);
@@ -21,33 +22,60 @@ function platform(B, x0, x1, z0, z1, o = {}) {
     wall(x0, x1, ez + s * 0.0, ez + s * 0.12, 0, PFY + 3, { gate: (x, z, y) => TRAIN.on && Math.abs(TRAIN.z - (ez + s * (HW + 0.2))) < 0.6 && !!TRAIN.doorAt(x, -s, 0.05) && Math.abs(TRAIN.vx) < (WP_ME ? 5.5 : 2.4) });
     floor(x0, x1, s > 0 ? ez : ez - 0.3, s > 0 ? ez + 0.3 : ez, PFY, { gap: true });
   }
-  wall(x0 - 0.2, x0, z0, z1, 0, PFY + 3); if (!o.openEnd) wall(x1, x1 + 0.2, z0, z1, 0, PFY + 3);
+  wall(x0 - 0.2, x0, z0, z1, 0, PFY + 3, { nocam: true }); if (!o.openEnd) wall(x1, x1 + 0.2, z0, z1, 0, PFY + 3, { nocam: true });
   // ramps off the ends would lead onto the tracks: closed
   // shelter roof on poles
   if (o.roof !== false) {
     const zc = (z0 + z1) / 2, rw = z1 - z0 - 0.6;
-    for (let x = x0 + 6; x < x1 - 3; x += 12) { B.box(x, PFY + 2, zc, 0.22, 4, 0.22, COL.iron); wall(x - 0.15, x + 0.15, zc - 0.15, zc + 0.15, PFY, PFY + 3); }
+    let pi = 0;
+    for (let x = x0 + 6; x < x1 - 3; x += 12) {
+      B.box(x, PFY + 2, zc, 0.22, 4, 0.22, COL.iron); wall(x - 0.15, x + 0.15, zc - 0.15, zc + 0.15, PFY, PFY + 3);
+      if (pi++ % 2 === 0) { poster(x - 0.13, PFY + 1.75, zc, -1, 0); poster(x + 0.13, PFY + 1.75, zc, 1, 0); }
+      else { B.box(x, PFY + 3.5, zc, 0.06, 0.6, 0.06, 0x2a2a2a); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x); B.box(x, PFY + 3.2, zc, 1.3, 0.03, 0.16, 0x6a6a6a, x + 1.57); } // a ceiling fan
+    }
     B.box((x0 + x1) / 2, PFY + 4.1, zc, x1 - x0 - 4, 0.15, rw, o.shed || COL.roofT);
     B.box((x0 + x1) / 2, PFY + 4.25, zc, x1 - x0 - 4, 0.12, rw * 0.4, shade(o.shed || COL.roofT, 0.85));
   }
 }
 function bench(B, x, z, ry = 0) { B.box(x, PFY + 0.22, z, 1.8, 0.44, 0.5, 0x9aa7ad, ry); B.box(x, PFY + 0.6, z - 0.22 * Math.cos(ry), 1.8, 0.4, 0.08, 0x8a979d, ry); wall(x - 0.9, x + 0.9, z - 0.26, z + 0.26, PFY, PFY + 0.5); }
 function building(B, x, z, w, d, h, col, o = {}) {
-  B.box(x, h / 2, z, w, h, d, col);
-  // windows with grilles and the odd AC box
   const fz = o.face ?? 1; // which side faces the street: +x(1) -x(-1) or z (2/-2)
-  const nx = Math.max(1, Math.floor(h / 3));
-  for (let f = 1; f < nx; f++) {
-    const y = f * 3 + 0.2;
-    const along = Math.abs(fz) === 1 ? d : w;
-    for (let a = -along / 2 + 1.2; a < along / 2 - 0.8; a += 2.4) {
-      const wc = rnd() < 0.2 ? 0xffe9a8 : 0x3a4048;
-      if (Math.abs(fz) === 1) { B.box(x + fz * (w / 2 + 0.02), y, z + a, 0.05, 1.2, 1.2, wc); B.box(x + fz * (w / 2 + 0.1), y - 0.62, z + a, 0.2, 0.08, 1.4, 0x8a8a8a); if (rnd() < 0.15) B.box(x + fz * (w / 2 + 0.3), y - 0.2, z + a + 0.4, 0.5, 0.5, 0.7, 0xe8e8e0); if (rnd() < 0.3) B.box(x + fz * (w / 2 + 0.06), y + 0.2, z + a, 0.04, 0.9, 1.25, pick([0xd23b2f, 0x2a7bd6, 0xf29b30, 0xe2456a])); }
-      else { const s = Math.sign(fz); B.box(x + a, y, z + s * (d / 2 + 0.02), 1.2, 1.2, 0.05, wc); B.box(x + a, y - 0.62, z + s * (d / 2 + 0.1), 1.4, 0.08, 0.2, 0x8a8a8a); if (rnd() < 0.3) B.box(x + a, y + 0.2, z + s * (d / 2 + 0.06), 1.25, 0.9, 0.04, pick([0xd23b2f, 0x2a7bd6, 0xf29b30, 0xe2456a])); }
+  const kind = o.fac ?? (h > 22 ? 2 : RND() < 0.55 ? 0 : 1);
+  ART.fac[kind].b.facade(x, z, w, h, d, col, FAC_W, FAC_H, RND() * FAC_W);
+  // sunshades over every floor's windows on the street side: real depth and long morning shadow lines
+  if (o.near !== false && kind !== 2) {
+    const sc = shade(col, 0.93);
+    for (let f = 1; f * 3 + 2.4 < h; f++) {
+      const y = f * 3 + 2.35;
+      if (Math.abs(fz) === 1) B.box(x + fz * (w / 2 + 0.22), y, z, 0.45, 0.09, d - 0.2, sc); else B.box(x, y, z + Math.sign(fz) * (d / 2 + 0.22), w - 0.2, 0.09, 0.45, sc);
     }
+    B.box(x, h + 0.35, z, w + 0.1, 0.7, d + 0.1, shade(col, 0.88)); // parapet
   }
-  if (o.tank) { B.box(x + w * 0.2, h + 0.8, z, 1.4, 1.6, 1.4, 0x2a2a2a); }
+  if (o.tank) { B.box(x + w * 0.2, h + 1.1, z, 1.4, 1.6, 1.4, 0x2a2a2a); B.box(x - w * 0.15, h + 0.9, z + d * 0.2, 1.1, 1.2, 1.1, 0x2a6fc0); }
   if (o.solid !== false) wall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, -1, h);
+}
+// ---- the lane's clutter: washing, wires, banners, scooters, drums, a dog that doesn't care ----
+function laneDressing(B, LZ0, LZ1) {
+  for (const z of [90, 101, 118, 133, 147]) washing(-5, z + rf(-1, 1), 5, z + rf(-1, 1), rf(4.4, 5.4), rf(0.3, 0.5));
+  for (let z = LZ0 + 4; z < LZ1; z += rf(5, 9)) wire(-5, rf(5.8, 7), z, 5, rf(5.8, 7), z + rf(-2, 2), rf(0.3, 0.8), 10);
+  elecPole(4.6, 117); for (let k = 0; k < 5; k++) wire(4.6, 7.4, 117, rf(-5, 5), rf(5.5, 7), 117 + rf(-8, 8), 0.4, 8);
+  sign(null, 'HAPPY BIRTHDAY\nBUNTY BHAI', 0, 4.6, 107, 7.5, 1.8, 0, { bg: '#ffd23f', fs: 0.7, draw: (g, W, H) => { for (const cx of [62, W - 62]) { g.fillStyle = '#c48a5c'; g.beginPath(); g.arc(cx, H / 2, 46, 0, TAU); g.fill(); g.fillStyle = '#111'; g.fillRect(cx - 38, H / 2 - 16, 76, 16); g.fillRect(cx - 22, H / 2 + 12, 44, 8); g.fillStyle = '#1a1210'; g.beginPath(); g.arc(cx, H / 2 - 26, 44, Math.PI, 0); g.fill(); } } });
+  sign(null, 'SHANTI NIWAS\nCRICKET CUP', 0, 4.8, 107.02, 7.5, 1.8, Math.PI, { bg: '#2a7bd6', fg: '#fff', fs: 0.7 });
+  for (const s of [-1, 1]) for (const k of [0.4, 2.6]) { ART.clutter.box(s * (3.75 - k * 0), 2.3 + k, 107, 0.06, 4.6 - k * 2, 0.06, 0x6a5a40); }
+  sign(null, 'GALLI CRICKET\nNO PARKING', -4.92, 2.0, 140, 1.6, 0.6, Math.PI / 2, { bg: '#ffffff', fs: 0.8 });
+  for (const [x, z, r] of [[4.55, 92, 0], [4.55, 108, 0.1], [4.55, 134.5, 0], [4.55, 144, -0.1], [-4.55, 90.5, Math.PI], [-4.55, 101.5, Math.PI + 0.1], [-4.55, 137, Math.PI], [-4.55, 146.5, Math.PI]]) scooter(x, z, r, pick([0xd23b2f, 0x2a7bd6, 0xf2f2e8, 0x1a1a1a, 0x8a8f92]));
+  for (const [x, z] of [[4.6, 96.2], [4.6, 96.9], [-4.6, 125.5], [-4.6, 149.2], [4.6, 149.4]]) drum(x, z);
+  for (const [x, z] of [[-4.6, 104], [4.6, 128.5], [4.6, 129.3], [-4.6, 132]]) plant(x, z);
+  sleepyDog(4.3, 99.5, 0.3); wall(4.0, 4.7, 98.9, 100.2, -1, 0.4, { nocam: true });
+  // a garbage heap with a crow on it
+  ART.clutter.box(-4.4, 0.25, 94, 1.0, 0.5, 1.4, 0x6a5a48); for (let i = 0; i < 8; i++) ART.clutter.box(-4.4 + rf(-0.4, 0.4), 0.5 + rf(0, 0.2), 94 + rf(-0.6, 0.6), 0.25, 0.2, 0.25, pick([0xffffff, 0x2a7bd6, 0x3a8a3a, 0xd23b2f, 0x2a2a2a]));
+  ART.clutter.box(-4.4, 0.85, 94, 0.14, 0.14, 0.3, 0x1a1a1a); wall(-4.95, -3.85, 93.2, 94.8, -1, 0.7, { nocam: true });
+}
+// ---- the station: wires and masts over the tracks, clocks, a tea vendor's crates ----
+function thaneDressing(B) {
+  for (let x = -105; x <= 105; x += 30) { for (const z of [-24.5, 24.5]) B.box(x, 3.2, z, 0.35, 6.4, 0.35, COL.iron); B.box(x, 6.25, 0, 0.25, 0.3, 49, COL.iron); }
+  for (const z of [-6.5, 6.5, -20.5, 20.5]) { wire(-260, 5.75, z, 260, 5.75, z, 0, 1); wire(-260, 6.15, z, 260, 6.15, z, 0, 1); for (let x = -105; x <= 105; x += 30) wire(x, 6.15, z, x, 5.75, z, 0, 1); }
+  for (const x of [-60, 10, 52]) for (const z of [0]) { const g = new THREE.Group(); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 20).rotateX(Math.PI / 2), toon(0xfffaf0)); const r = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 6, 20), toon(0x2a2a2a)); g.add(f, r); for (const [l, a] of [[0.2, 0.5], [0.28, 2.2]]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.025, l, 0.02), toon(0x1a1a1a)); h.geometry.translate(0, l / 2, 0); h.rotation.z = -a; h.position.z = 0.05; g.add(h); const h2 = h.clone(); h2.position.z = -0.05; g.add(h2); } g.position.set(x, PFY + 3.4, z); g.rotation.y = Math.PI / 2; scene.add(g); }
 }
 const MOVERS = []; // autos, buses, bikes, carts: moving obstacles that knock you over
 const HAZ = []; // puddles, stalls, cricket ball etc.
@@ -75,6 +103,8 @@ function buildThane() {
   // ---- the footbridge (FOB) over everything ----
   const fx0 = -2.2, fx1 = 2.2, fz0 = -22, fz1 = 32;
   floor(fx0, fx1, fz0, fz1, FOBY, { fob: true });
+  groundTex('fob', fx0, fx1, fz0, fz1, FOBY + 0.004);
+  liveBoard(0, FOBY + 2.6, 6, 0); liveBoard(24, PFY + 3.3, 0, -Math.PI / 2); liveBoard(-30, PFY + 3.3, 0, -Math.PI / 2); liveBoard(0, 4.25, 47, 0);
   B.box(0, FOBY - 0.2, (fz0 + fz1) / 2, 4.6, 0.4, fz1 - fz0, COL.fob);
   B.box(0, FOBY + 3.2, (fz0 + fz1) / 2, 5.4, 0.2, fz1 - fz0, 0x8a3a32);
   for (let z = fz0; z <= fz1; z += 6) for (const s of [-1, 1]) { B.box(s * 2.3, FOBY + 1.6, z, 0.15, 3.2, 0.15, COL.iron); }
@@ -82,9 +112,9 @@ function buildThane() {
     // railings: open at the stairs down to platforms 5/6 (+x side) and 3/4 (-x side)
     const gapsP = s > 0 ? [[-1.45, 1.45]] : [[11.9, 14.6]];
     let a = fz0; const segs = []; for (const [g0, g1] of gapsP) { segs.push([a, g0]); a = g1; } segs.push([a, fz1]);
-    for (const [z0, z1] of segs) { wall(s * 2.2, s * 2.35, z0, z1, FOBY - 0.2, FOBY + 3); B.box(s * 2.28, FOBY + 0.55, (z0 + z1) / 2, 0.08, 1.1, z1 - z0, COL.iron); B.box(s * 2.28, FOBY + 1.1, (z0 + z1) / 2, 0.12, 0.08, z1 - z0, 0xf2d23c); }
+    for (const [z0, z1] of segs) { wall(s * 2.2, s * 2.35, z0, z1, FOBY - 0.2, FOBY + 3, { nocam: true }); B.box(s * 2.28, FOBY + 0.55, (z0 + z1) / 2, 0.08, 1.1, z1 - z0, COL.iron); B.box(s * 2.28, FOBY + 1.1, (z0 + z1) / 2, 0.12, 0.08, z1 - z0, 0xf2d23c); }
   }
-  wall(-2.2, 2.2, fz0 - 0.2, fz0, FOBY - 0.2, FOBY + 3);
+  wall(-2.2, 2.2, fz0 - 0.2, fz0, FOBY - 0.2, FOBY + 3, { nocam: true });
   // stairs down to the island, platform 5/6 (going +x)
   const sx0 = 2.2, sx1 = 15.8;
   stairs('x', sx0, sx1, -1.4, 1.4, FOBY, PFY);
@@ -92,7 +122,7 @@ function buildThane() {
   B.box((sx0 + sx1) / 2 - 2, (FOBY + PFY) / 2 - 1.2, 0, 9, 0.3, 2.6, shade(COL.fob, 0.8));
   wall(sx0, 11.2, -1.45, 1.45, PFY - 0.1, 2.55);
   for (const s of [-1, 1]) {
-    wall(sx0, 11.2, s * 1.45, s * 1.6, 2.55, FOBY + 1.5); wall(11.2, sx1, s * 1.45, s * 1.6, PFY - 0.1, 3.6);
+    wall(sx0, 11.2, s * 1.45, s * 1.6, 2.55, FOBY + 1.5, { nocam: true }); wall(11.2, sx1, s * 1.45, s * 1.6, PFY - 0.1, 3.6, { nocam: true });
     for (let i = 0; i < 6; i++) { const t = i / 5, x = lerp(sx0, sx1, t), y = lerp(FOBY, PFY, t); B.box(x, y + 0.5, s * 1.52, 0.1, 1, 0.1, COL.iron); }
     const L = Math.hypot(sx1 - sx0, FOBY - PFY), ang = Math.atan2(FOBY - PFY, sx1 - sx0);
     const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.1, 0.12), toon(0xf2d23c)); m.position.set((sx0 + sx1) / 2, (FOBY + PFY) / 2 + 1.05, s * 1.52); m.rotation.z = -ang; scene.add(m);
@@ -100,14 +130,14 @@ function buildThane() {
   // stairs down to platform 3/4 (going -x), for the crowd coming off the Kalyan train
   stairs('x', -2.2, -15.8, 11.95, 14.55, FOBY, PFY);
   for (let i = 0; i < 26; i++) { const t0 = i / 26, t1 = (i + 1) / 26, a = lerp(-2.2, -15.8, t0), b = lerp(-2.2, -15.8, t1), y = lerp(FOBY, PFY, t1); B.box((a + b) / 2, y - 0.12, 13.25, Math.abs(b - a) + 0.02, 0.24, 2.6, i % 2 ? COL.fob : shade(COL.fob, 0.92)); }
-  wall(-11.2, -2.2, 11.9, 14.6, PFY - 0.1, 2.55); for (const z of [11.9, 14.6]) { wall(-11.2, -2.2, z - 0.08, z + 0.08, 2.55, FOBY + 1.5); wall(-15.8, -11.2, z - 0.08, z + 0.08, PFY - 0.1, 3.6); }
+  wall(-11.2, -2.2, 11.9, 14.6, PFY - 0.1, 2.55); for (const z of [11.9, 14.6]) { wall(-11.2, -2.2, z - 0.08, z + 0.08, 2.55, FOBY + 1.5, { nocam: true }); wall(-15.8, -11.2, z - 0.08, z + 0.08, PFY - 0.1, 3.6, { nocam: true }); }
   // ---- stairs from the street up to the FOB (going -z), inside the booking hall ----
   stairs('z', 46, fz1, fx0, fx1, 0, FOBY);
   for (let i = 0; i < 26; i++) { const t1 = (i + 1) / 26, a = lerp(46, fz1, i / 26), b = lerp(46, fz1, t1), y = lerp(0, FOBY, t1); B.box(0, y - 0.12, (a + b) / 2, 4.4, 0.24, Math.abs(b - a) + 0.02, i % 2 ? COL.fob : shade(COL.fob, 0.92)); }
-  for (const s of [-1, 1]) { wall(s * 2.2, s * 2.35, fz1, 41, 0, FOBY + 2); wall(s * 2.2, s * 2.35, 41, 46, -1, 2.5); }
+  for (const s of [-1, 1]) { wall(s * 2.2, s * 2.35, fz1, 41, 0, FOBY + 2, { nocam: true }); wall(s * 2.2, s * 2.35, 41, 46, -1, 2.5, { nocam: true }); }
   // the space under the FOB stairs, between the hall and the tracks, is a wall of the station building
   wall(-14, -2.4, 22, 40, -1, 6.9); wall(2.4, 14, 22, 40, -1, 6.9);
-  B.box(-8.2, 3.4, 31, 11.6, 6.8, 18, COL.wall1); B.box(8.2, 3.4, 31, 11.6, 6.8, 18, COL.wall1);
+  building(B, -8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 }); building(B, 8.2, 31, 11.6, 18, 6.8, 0xe8d0a8, { solid: false, fac: 3, face: 2 });
   // booking hall: a roof over the stair foot, ticket windows on the left
   B.box(0, 5.2, 48, 28, 0.3, 16, 0xc9b68f);
   for (const x of [-13, 13]) for (const z of [41, 55]) B.box(x, 2.6, z, 0.5, 5.2, 0.5, 0xb85c3a);
@@ -119,35 +149,40 @@ function buildThane() {
   sign(null, 'THANE', 0, 6.4, 56.1, 8, 1.6, Math.PI, { bg: '#ffd23f' });
   // ---- Station Road, with traffic both ways ----
   B.box(0, 0.01, 65, 520, 0.02, 10, COL.road);
-  for (let x = -250; x < 250; x += 5) B.box(x, 0.025, 65, 2.4, 0.01, 0.15, 0xf2f2e8);
-  for (let x = -6; x <= 6; x += 1.2) B.box(x, 0.026, 62.5, 0.6, 0.01, 4, 0xf2f2e8), B.box(x, 0.026, 67.5, 0.6, 0.01, 4, 0xf2f2e8); // zebra crossing (that nobody uses)
+  groundTex('road', -260, 260, 60, 70, 0.021);
+  for (let x = -6; x <= 6; x += 1.2) B.box(x, 0.03, 62.5, 0.6, 0.02, 4, 0xecebe2), B.box(x, 0.03, 67.5, 0.6, 0.02, 4, 0xecebe2); // zebra crossing (that nobody uses)
+  groundTex('walk', -260, 260, 56, 60, 0.164); groundTex('walk', -260, 260, 70, 74, 0.164);
   B.box(0, 0.08, 58, 520, 0.16, 4, COL.walk); B.box(0, 0.08, 72, 520, 0.16, 4, COL.walk);
   floor(-260, 260, 56, 60, 0.16); floor(-260, 260, 70, 74, 0.16);
   // shops along the road on the station side and the far side
-  for (let x = -60; x < 60; x += 9) { if (Math.abs(x) < 16) continue; building(B, x, 52, 8.6, 8, rr(7, 14), pick([COL.wall1, COL.wall2, COL.wall4, COL.wall6])); sign(null, pick(['CHEMIST', 'MOBILE', 'SWEETS', 'XEROX', 'BATA', 'HOTEL', 'TAILOR', 'SAREE']), x, 3.3, 56.1, 5, 0.9, 0, { bg: pick(['#ffd23f', '#e2456a', '#2a7bd6', '#3a8a6a', '#f29b30', '#ffffff']) }); }
+  for (let x = -60; x < 60; x += 9) { if (Math.abs(x) < 16) continue; building(B, x, 52, 8.6, 8, rr(7, 14), pick([COL.wall1, COL.wall2, COL.wall4, COL.wall6]), { face: 2 }); shopFront(x, 56, 0, 1, 7.8, 3.1); B.box(x, 3.25, 56.6, 8, 0.1, 1.3, pick([0x2f6fb8, 0xd23b2f, 0x3a8a6a, 0xf29b30])); }
   // ---- your lane: from the gate of your building to Station Road ----
   const LZ0 = 74, LZ1 = 152;
   B.box(0, 0.02, (LZ0 + LZ1) / 2, 10, 0.04, LZ1 - LZ0, COL.lane);
+  groundTex('lane', -5, 5, LZ0, LZ1, 0.044, 5);
   for (const s of [-1, 1]) {
     let z = LZ0 + 1;
     while (z < LZ1) {
       const d = rr(7, 11), h = rr(6, 13), w = rr(7, 10);
       const col = pick([COL.wall1, COL.wall2, COL.wall3, COL.wall4, COL.wall5, COL.wall6]);
       building(B, s * (5 + w / 2), z + d / 2, w, d, h, col, { face: -s, tank: rnd() < 0.4 });
-      // ground-floor shop shutters and awnings
-      B.box(s * 5.05, 1.4, z + d / 2, 0.06, 2.6, d - 1, pick([0x8a8f92, 0x6a6f72, 0xb0a890]));
-      B.box(s * 4.4, 2.9, z + d / 2, 1.4, 0.08, d - 0.6, pick([0x2f6fb8, 0xd23b2f, 0x3a8a6a, 0xf29b30]));
+      // ground-floor shop and its awning, a striped tarp sagging over the gutter
+      shopFront(s * 5, z + d / 2, -s, 0, d - 0.8, 2.75);
+      const ac = pick([0x2f6fb8, 0xd23b2f, 0x3a8a6a, 0xf29b30, 0x2a8a8a]);
+      B.box(s * 4.4, 2.95, z + d / 2, 1.4, 0.08, d - 0.6, ac); for (let k = 0; k < d - 1; k += 0.6) B.box(s * 3.72, 2.8, z + 0.6 + k, 0.04, 0.28, 0.3, k % 1.2 < 0.6 ? 0xffffff : ac);
       z += d;
     }
     wall(s * 5, s * 5.3, LZ0, LZ1, -1, 6);
-    // overhead wires
-    for (let z2 = LZ0; z2 < LZ1; z2 += 9) B.box(0, 6.5 + Math.sin(z2) * 0.3, z2, 10, 0.03, 0.03, 0x222222);
+    // a mess of cables along the walls
+    for (let k = 0; k < 4; k++) wire(s * 4.95, 5.2 + k * 0.35, LZ0, s * 4.95, 5.4 + k * 0.3, LZ1, 0.25 + k * 0.1, 30);
   }
   wall(-5, 5, LZ1, LZ1 + 0.3, -1, 6);
   // your building's gate, where the morning starts
   B.box(0, 2.2, LZ1 - 0.2, 4, 0.3, 0.4, 0x5a6a70); for (const s of [-1, 1]) B.box(s * 2, 1.1, LZ1 - 0.2, 0.3, 2.2, 0.3, 0x5a6a70);
   sign(null, 'SHANTI NIWAS CHS', 0, 2.65, LZ1 - 0.45, 3.6, 0.5, Math.PI, { bg: '#ffffff' });
   SPOTS.start = { x: 0.5, z: LZ1 - 6.5 };
+  laneDressing(B, LZ0, LZ1);
+  thaneDressing(B);
   // ---- far scenery: the rest of the station and the city ----
   for (let i = 0; i < 30; i++) building(B, rr(-200, 200), rr(-90, -40), rr(10, 20), rr(10, 20), rr(10, 40), pick([COL.wall1, COL.wall3, COL.wall5, 0xd8d0c8]), { solid: false, face: 2 });
   for (let i = 0; i < 26; i++) { const x = rr(-220, 220); if (Math.abs(x) < 70) continue; building(B, x, rr(84, 130), rr(10, 20), rr(10, 20), rr(10, 36), pick([COL.wall1, COL.wall3, COL.wall5, COL.wall4]), { solid: false, face: -2 }); }
@@ -170,8 +205,8 @@ function buildLaneLife() {
   sign(null, 'VADA PAV', 3.35, 2.65, 123, 2.4, 0.5, -Math.PI / 2, { bg: '#f29b30' });
   HAZ.push({ kind: 'vada', x: 2.9, z: 123, r: 1.3, cd: 0 });
   // a burst water pipe: the whole lane is a puddle, keep to the dry strip by the wall or jump it
-  const wet = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 4.2), new THREE.MeshBasicMaterial({ color: 0x7fb6d6, transparent: true, opacity: 0.55, depthWrite: false }));
-  wet.rotation.x = -Math.PI / 2; wet.position.set(-1.1, 0.05, 114); scene.add(wet);
+  const wet = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 4.2), new THREE.MeshBasicMaterial({ color: 0x8cc4e4, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+  wet.rotation.x = -Math.PI / 2; wet.position.set(-1.1, 0.07, 114); scene.add(wet);
   HAZ.push({ kind: 'puddle', x0: -4.8, x1: 2.6, z0: 111.9, z1: 116.1 });
   const spray = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.4, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); spray.position.set(-4.4, 1.2, 114); scene.add(spray);
   HAZ.push({ kind: 'spray', mesh: spray });

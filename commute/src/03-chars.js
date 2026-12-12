@@ -63,7 +63,7 @@ function poseChar(c, dt, snap) {
   const sp = c.spdNow, run = clamp(sp / 4.5, 0, 1), walk = clamp(sp / 1.2, 0, 1);
   const ph = c.ph, sw = Math.sin(ph), cw = Math.cos(ph);
   const W = c.look.wide;
-  let lean = run * 0.22, bob = Math.abs(cw) * 0.05 * walk + run * 0.02;
+  let lean = run * 0.26, bob = Math.abs(cw) * (0.05 + run * 0.04) * walk + run * 0.02;
   let st = c.state === 'pack' ? (c.packPose || 'walk') : c.state; if (c.poseOv && c.state === 'walk') st = c.poseOv;
   if (st === 'dive') {
     // belly flop: body flat, arms forward, legs trailing
@@ -97,13 +97,17 @@ function poseChar(c, dt, snap) {
     const sq = c.squeeze || 0; // squeezing through a packed crowd: shoulders turned, arms in
     lean += pushA * 0.25 + (c.lean.z || 0) - (air ? 0.05 : 0);
     const bx = (c.lean.x || 0) + stg; // sideways lean from turns, bumps and train lurch
-    const hipY = 0.86 - bob * 0.4 - run * 0.04, chY = 1.24 - bob * 0.3 - run * 0.05;
+    // landing squash: knees give, hips drop, then spring back
+    const lk = c.landK || 0;
+    // running: hips and shoulders counter-twist, the body bobs twice per stride
+    const tw = sw * 0.07 * run;
+    const hipY = 0.86 - bob * 0.4 - run * 0.05 - lk * 0.2, chY = 1.24 - bob * 0.3 - run * 0.06 - lk * 0.24;
     L(2, bx * 0.3, hipY, 0);
-    L(1, bx, chY, lean * 0.42);
-    L(0, bx * 1.3 + (c.look2 || 0) * 0.1, chY + 0.38, lean * 0.6 + 0.03);
+    L(1, bx, chY, lean * 0.42 + lk * 0.08);
+    L(0, bx * 1.3 + (c.look2 || 0) * 0.1, chY + 0.38 - lk * 0.03, lean * 0.6 + 0.03 + lk * 0.1);
     const shw = 0.2 * W * (1 - sq * 0.3);
-    L(3, shw + bx, chY + 0.07, lean * 0.42 - sq * 0.08); L(4, -shw + bx, chY + 0.07, lean * 0.42 + sq * 0.08);
-    L(9, 0.1 * W + bx * 0.3, hipY - 0.02, 0); L(10, -0.1 * W + bx * 0.3, hipY - 0.02, 0);
+    L(3, shw + bx, chY + 0.07, lean * 0.42 - sq * 0.08 + tw); L(4, -shw + bx, chY + 0.07, lean * 0.42 + sq * 0.08 - tw);
+    L(9, 0.1 * W + bx * 0.3, hipY - 0.02, -tw * 0.6); L(10, -0.1 * W + bx * 0.3, hipY - 0.02, tw * 0.6);
     if (air) {
       // tucked jump with arms up
       const fl = Math.sin(c.air * 14) * 0.08;
@@ -112,8 +116,10 @@ function poseChar(c, dt, snap) {
     } else {
       const fl = sw * stride, fr = -sw * stride;
       const ll = Math.max(0, cw) * lift * walk, lr = Math.max(0, -cw) * lift * walk;
-      L(13, 0.11, 0.05 + ll, fl); L(14, -0.11, 0.05 + lr, fr);
-      L(11, 0.12, 0.46 + ll * 0.6, fl * 0.5 + 0.06 + ll * 0.5); L(12, -0.12, 0.46 + lr * 0.6, fr * 0.5 + 0.06 + lr * 0.5);
+      // running: the trailing heel kicks up behind, the leading knee drives forward
+      const kl = run * Math.max(0, -sw) * Math.max(0, cw + 0.3) * 0.32, kr = run * Math.max(0, sw) * Math.max(0, -cw + 0.3) * 0.32;
+      L(13, 0.11, 0.05 + ll + kl, fl - kl * 0.6); L(14, -0.11, 0.05 + lr + kr, fr - kr * 0.6);
+      L(11, 0.12, 0.46 + ll * 0.6 - lk * 0.12 + kl * 0.3, fl * 0.5 + 0.06 + ll * (0.5 + run * 0.5) + lk * 0.14); L(12, -0.12, 0.46 + lr * 0.6 - lk * 0.12 + kr * 0.3, fr * 0.5 + 0.06 + lr * (0.5 + run * 0.5) + lk * 0.14);
       const as = -sw * (0.1 + run * 0.32) * walk;
       if (pushA > 0) {
         L(5, 0.24 * W, chY + 0.05, 0.3 + lean * 0.4); L(6, -0.24 * W, chY + 0.05, 0.3 + lean * 0.4);
@@ -132,6 +138,11 @@ function poseChar(c, dt, snap) {
       } else if (c.clap) {
         const cl = Math.abs(Math.sin(c.ph * 2.2)) * 0.12;
         L(5, 0.22 * W, chY - 0.12, 0.16); L(6, -0.22 * W, chY - 0.12, 0.16); L(7, 0.02 + cl, chY + 0.05, 0.34); L(8, -0.02 - cl, chY + 0.05, 0.34);
+      } else if (run > 0.45) {
+        // sprint: elbows bent, fists pumping from hip to chin
+        const a = -sw * (0.55 + run * 0.25), ex = 0.25 * W;
+        L(5, ex, chY - 0.24, a * 0.32 - 0.06); L(6, -ex, chY - 0.24, -a * 0.32 - 0.06);
+        L(7, ex * 0.72, chY - 0.2 + Math.max(0, a) * 0.32, a * 0.55 + 0.16); L(8, -ex * 0.72, chY - 0.2 + Math.max(0, -a) * 0.32, -a * 0.55 + 0.16);
       } else {
         const sq2 = sq * 0.12;
         L(5, (0.27 - sq2) * W, chY - 0.26, as * 0.55 + 0.02); L(6, -(0.27 - sq2) * W, chY - 0.26, -as * 0.55 + 0.02);
@@ -176,6 +187,7 @@ function knock(c, vx, vy, vz, why) {
   for (const [a, b] of STICKS) R.L.push(Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]));
   c.state = 'rag'; c.ragT = 0; c.hold = null; c.pushT = 0; c.diveT = 0; c.sitT = 0;
   c.why = why;
+  juiceKnock(c, vx, vz, why);
   if (c.isMe) onMeKnocked(why, Math.hypot(vx, vz));
   return true;
 }
