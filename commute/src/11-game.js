@@ -48,12 +48,15 @@ function onTrainStop(st) {
     c.ai = { t: 'exit', st: name, side, door }; c.spd = rr(1.3, 1.7); c.pushW = KIND[c.kind].push * 2.4;
   }
   if (name === 'CSMT') { T.canGo = false; GAME.atCSMT = true; }
+  // the big interchanges empty half the train: hold a pole or ride the tide out onto the platform
+  GAME.tide = (name === 'DADAR' || name === 'KURLA' || name === 'GHATKOPAR') && ME.carrier === T;
+  if (GAME.tide) { tip(TOUCH ? 'Hold <kbd>PUSH</kbd> by a pole or get swept out!' : 'Hold <kbd>E</kbd> by a pole or get swept out!', 2.6); for (const c of CH) if (c.ai && c.ai.t === 'exit') c.pushW *= name === 'DADAR' ? 1.5 : 1.15; }
   if (name !== 'THANE') stopBanner(name);
   // people on the platform at the doors near you pile in
   if (name !== 'THANE' && name !== 'CSMT' && ME.carrier === T) spawnBoarders(st);
 }
 function onTrainDepart() {
-  const T = TRAIN;
+  const T = TRAIN; GAME.tide = false;
   const st = curStation(T.x);
   if (ME.carrier === T && ME.state !== 'rag' || ME.state === 'rag' && Math.abs(ME.J[8] - T.z) < HW + 0.1 && ME.J[7] > CFY - 0.2) {
     // you're on: on to the next stop

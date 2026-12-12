@@ -796,7 +796,7 @@ function separate(dt) {
       const d = Math.sqrt(d2) || 1e-3, ov = rr2 - d, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
       // who gives way: heavier, pushier and seated people move less
       let wc = c.state === 'sit' ? 0.02 : 1 / (c.mass * c.pushW), wo = o.state === 'sit' ? 0.02 : 1 / (o.mass * o.pushW);
-      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : 0.75;
+      if (c.isMe) wc *= c.state === 'dive' ? 0.2 : c.hold ? 0.1 : 0.75; if (o.isMe) wo *= o.state === 'dive' ? 0.2 : o.hold ? 0.1 : 0.75; // holding a pole, the tide flows round you
       const s = wc + wo, kc = wc / s, ko = wo / s, push = Math.min(ov, 0.12) * 0.9;
       if (c.state !== 'sit') { c.pos.x -= nx * push * kc; c.pos.z -= nz * push * kc; }
       if (o.state !== 'sit') { o.pos.x += nx * push * ko; o.pos.z += nz * push * ko; }
@@ -1010,6 +1010,16 @@ function seatRings(c) {
   }
   for (let i = n; i < 3; i++) SEATR[i].visible = false;
 }
+// big stations: a ring on the nearest pole while the tide is on, until you hold it
+const POLER = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 20), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+POLER.rotation.x = -Math.PI / 2; POLER.visible = false; scene.add(POLER);
+function poleHint(c) {
+  POLER.visible = false;
+  if (!GAME.tide || c.carrier !== TRAIN || c.state !== 'walk' || c.hold || TRAIN.mode !== 'dwell') return;
+  const lx = c.pos.x - TRAIN.x; let b = null, bd = 4;
+  for (const p of TRAIN.poles) { const d = Math.hypot(p.x - lx, p.z - c.pos.z); if (d < bd) { bd = d; b = p; } }
+  if (b) { POLER.visible = true; POLER.position.set(TRAIN.x + b.x, CFY + 0.03, b.z); POLER.scale.setScalar(1 + Math.sin(T_now * 9) * 0.2); }
+}
 function camRight() { return { x: -Math.cos(CAM.yaw), z: Math.sin(CAM.yaw) }; }
 function playerTick(dt) {
   const c = ME; if (!c) return;
@@ -1036,7 +1046,8 @@ function playerTick(dt) {
   if (ctl && IN.actP && PL.actCd < 0) doAction(c);
   // hold a pole or strap: stand still in the train with the button held
   c.hold = null;
-  if (ctl && c.carrier && c.state === 'walk' && (IN.act || c.hang) && TRAIN.nearPole(c)) { c.hold = 1; }
+  if (ctl && c.carrier && c.state === 'walk' && (IN.act || c.hang) && TRAIN.nearPole(c, 0.85)) { c.hold = 1; }
+  poleHint(c);
   // you
   ring.position.set(c.pos.x, (c.state === 'rag' ? groundAt(c.J[6], c.J[8], c.J[7]) : c.pos.y) + 0.03, c.state === 'rag' ? c.J[8] : c.pos.z);
   if (c.state === 'rag') ring.position.x = c.J[6];
@@ -1210,7 +1221,7 @@ const LADIES = 2, FIRST = 6; // coach indexes
 const TRAIN = {
   x: -400, vx: 0, z: 0, on: true, lurch: 0, floors: [], walls: [], seats: [], poles: [], minX: -95, maxX: 95, minZ: 0, maxZ: 0,
   mode: 'away', stopX: 0, dwell: 0, group: new THREE.Group(), coaches: [], active: new Set(), name: '9:01 Fast', fast: true, cruise: 21, acc: 1.25, dec: 1.05,
-  nearPole(c) { const lx = c.pos.x - this.x; for (const p of this.poles) if (Math.abs(p.x - lx) < 0.55 && Math.abs(p.z - c.pos.z) < 0.6) return p; return null; },
+  nearPole(c, r = 0.55) { const lx = c.pos.x - this.x; for (const p of this.poles) if (Math.abs(p.x - lx) < r && Math.abs(p.z - c.pos.z) < r + 0.05) return p; return null; },
   freeSeatNear(c) { if (c.carrier !== this) return null; const lx = c.pos.x - this.x; let b = null, bd = 0.85; for (const s of this.seats) { if (s.by && !s.by.dead && s.by.seat === s) continue; const d = Math.hypot(s.x - lx, s.z - c.pos.z); if (d < bd) { bd = d; b = s; } } return b; },
   // is there an open door of this train at world x on the side facing z?
   doorAt(xw, side, slack = 0) { const lx = xw - this.x; for (let k = 0; k < NCO; k++) { const cx = coX(k); for (const d of DOORS) if (Math.abs(lx - cx - d) < DOOR_W / 2 - 0.1 + slack) return { k, d, x: cx + d }; } return null; },
@@ -2447,12 +2458,15 @@ function onTrainStop(st) {
     c.ai = { t: 'exit', st: name, side, door }; c.spd = rr(1.3, 1.7); c.pushW = KIND[c.kind].push * 2.4;
   }
   if (name === 'CSMT') { T.canGo = false; GAME.atCSMT = true; }
+  // the big interchanges empty half the train: hold a pole or ride the tide out onto the platform
+  GAME.tide = (name === 'DADAR' || name === 'KURLA' || name === 'GHATKOPAR') && ME.carrier === T;
+  if (GAME.tide) { tip(TOUCH ? 'Hold <kbd>PUSH</kbd> by a pole or get swept out!' : 'Hold <kbd>E</kbd> by a pole or get swept out!', 2.6); for (const c of CH) if (c.ai && c.ai.t === 'exit') c.pushW *= name === 'DADAR' ? 1.5 : 1.15; }
   if (name !== 'THANE') stopBanner(name);
   // people on the platform at the doors near you pile in
   if (name !== 'THANE' && name !== 'CSMT' && ME.carrier === T) spawnBoarders(st);
 }
 function onTrainDepart() {
-  const T = TRAIN;
+  const T = TRAIN; GAME.tide = false;
   const st = curStation(T.x);
   if (ME.carrier === T && ME.state !== 'rag' || ME.state === 'rag' && Math.abs(ME.J[8] - T.z) < HW + 0.1 && ME.J[7] > CFY - 0.2) {
     // you're on: on to the next stop

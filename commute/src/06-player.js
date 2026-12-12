@@ -15,6 +15,16 @@ function seatRings(c) {
   }
   for (let i = n; i < 3; i++) SEATR[i].visible = false;
 }
+// big stations: a ring on the nearest pole while the tide is on, until you hold it
+const POLER = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 20), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+POLER.rotation.x = -Math.PI / 2; POLER.visible = false; scene.add(POLER);
+function poleHint(c) {
+  POLER.visible = false;
+  if (!GAME.tide || c.carrier !== TRAIN || c.state !== 'walk' || c.hold || TRAIN.mode !== 'dwell') return;
+  const lx = c.pos.x - TRAIN.x; let b = null, bd = 4;
+  for (const p of TRAIN.poles) { const d = Math.hypot(p.x - lx, p.z - c.pos.z); if (d < bd) { bd = d; b = p; } }
+  if (b) { POLER.visible = true; POLER.position.set(TRAIN.x + b.x, CFY + 0.03, b.z); POLER.scale.setScalar(1 + Math.sin(T_now * 9) * 0.2); }
+}
 function camRight() { return { x: -Math.cos(CAM.yaw), z: Math.sin(CAM.yaw) }; }
 function playerTick(dt) {
   const c = ME; if (!c) return;
@@ -41,7 +51,8 @@ function playerTick(dt) {
   if (ctl && IN.actP && PL.actCd < 0) doAction(c);
   // hold a pole or strap: stand still in the train with the button held
   c.hold = null;
-  if (ctl && c.carrier && c.state === 'walk' && (IN.act || c.hang) && TRAIN.nearPole(c)) { c.hold = 1; }
+  if (ctl && c.carrier && c.state === 'walk' && (IN.act || c.hang) && TRAIN.nearPole(c, 0.85)) { c.hold = 1; }
+  poleHint(c);
   // you
   ring.position.set(c.pos.x, (c.state === 'rag' ? groundAt(c.J[6], c.J[8], c.J[7]) : c.pos.y) + 0.03, c.state === 'rag' ? c.J[8] : c.pos.z);
   if (c.state === 'rag') ring.position.x = c.J[6];
