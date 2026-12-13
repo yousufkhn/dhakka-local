@@ -7316,7 +7316,7 @@ function hmSel(snap) {
   const sel = RL().sel, L = LEVELS[sel];
   { const b = $('hmRush'), on = (RL().st[sel] || 0) >= 3; b.classList.toggle('hidden', !on); if (on) setT($('hmRushS'), (RL().gold || {})[sel] ? '🥇 done · again?' : '🥇 gold star'); }
   document.querySelectorAll('.hm-n').forEach(d => d.classList.toggle('sel', d.dataset.li === String(sel)));
-  setT($('hmLv'), 'LEVEL ' + (sel + 1) + '  ·  ' + (L.boss ? '👑 × 3' : '👊 × ' + L.goal)); setT($('hmTo'), L.to.toUpperCase());
+  setT($('hmLv'), 'LEVEL ' + (sel + 1) + '  ·  ' + (L.boss ? '👑 × 3' : (() => { const KI = KINDS[lvKind(L)] || KINDS.push; return KI.nm ? KI.ic + ' ' + KI.nm : '👊 × ' + L.goal; })())); setT($('hmTo'), L.to.toUpperCase());
   const n = document.querySelector('.hm-n.sel'); if (n) { const t = $('hmTrack').parentElement; t.scrollTo({left: n.offsetLeft - t.clientWidth / 2 + n.clientWidth / 2, behavior: snap ? 'instant' : 'smooth'}); }
 }
 // LOOKS: wear or take off anything your stars have unlocked
@@ -7443,7 +7443,7 @@ $('loading').remove();
 const FIRST_VISIT = PROF.matches === 0 && !PROF.trained && !PROF.firstGo && !new URLSearchParams(location.search).get('room') && !window.__noAutoStart;
 // Rush Hour Run: every visit lands straight in the ride (?map opens the old line map)
 const RUSH_BOOT = !new URLSearchParams(location.search).get('room') && !window.__noAutoStart && !new URLSearchParams(location.search).has('map');
-if (RUSH_BOOT) { if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); } const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); document.body.classList.add('nl'); if (starsTotal() === 0) startRush(0); else openRushHome(); try { window.focus(); } catch (_) {} setTimeout(() => { if (!document.hasFocus()) fgShow(); }, 400); }
+if (RUSH_BOOT) { if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); } const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); document.body.classList.add('nl'); if (starsTotal() === 0 && location.hash !== '#all') startRush(0); else openRushHome(); try { window.focus(); } catch (_) {} setTimeout(() => { if (!document.hasFocus()) fgShow(); }, 400); }
 else if (FIRST_VISIT) { PROF.firstGo = 1; PROF.ridden = 1; saveProf(true); const wake = () => { audioInit(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); startFirstRide(); }
 else openMenu();
 requestAnimationFrame(frame);
