@@ -2290,6 +2290,7 @@ function aimAssist(ch, reach, cone) {
 }
 function hitChar(o, dir, power, by, cause, word) {
   if (GAME.dabba && GAME.dabba.holder && GAME.dabba.holder.ch === o && by && !by.isNpc) dabbaDrop(dir, by);
+  if (GAME.rush && o.hasDabba) rushHitHook(o, dir, power, by);
   // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
   const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
   const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.rkb || 1) * (o.heavy ? 0.45 : o.boss ? 0.7 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1) * Math.pow(0.85, perkN(o, 'kb')) * yv(o, 'kb', 1) * Math.pow(0.94, upg(o, 'wt')) * Math.max(0.6, 1 - 0.03 * bT(o)), up = (1.6 + power * 0.28) * k;
@@ -3208,7 +3209,7 @@ function setPlatform(on, side) {
 function sideWord(sd) { return sd > 0 ? 'RIGHT ⬇' : 'LEFT ⬆'; }
 function announce(keep) {
   const nm = STATIONS[TR.station % STATIONS.length];
-  if (!keep) TR.platSide = Math.random() < 0.5 ? -1 : 1;
+  if (!keep) TR.platSide = GAME.rush && RUN.side ? RUN.side : Math.random() < 0.5 ? -1 : 1;
   const sideTxt = TR.platSide > 0 ? 'right' : 'left';
   LED.text = 'NEXT STATION: ' + nm.toUpperCase() + '   DOORS OPEN ON THE ' + sideTxt.toUpperCase() + '   ';
   sfx('chime');
@@ -3549,6 +3550,7 @@ function dabbaUpdate(dt) {
 // ---- what every phone draws for the special rounds: the dabba, and a glow on the doors you should get off from ----
 const DOORGLOW = DOORX.map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({color: 0x6bf178, transparent: true, opacity: 0.4, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.renderOrder = 10; m.visible = false; scene.add(m); return m; });
 function roundVisual(dt) {
+  if (GAME.rush) { rushVisual(dt); return; }
   const play = GAME.state === 'play' && GAME.phase === 'round';
   const D = play && GAME.rt === 'dabba' ? GAME.dabba : null;
   DABBA_G.visible = !!D;
@@ -6311,22 +6313,23 @@ const RSTOPS = [
 // ---- LEVELS: one station-to-station ride each, one clear goal, up to 3 stars ----
 // Each level adds one new thing. Stars: goal done before the train arrives / done fast (before the star mark on the route) / never knocked onto the footboard.
 const LEVELS = [
+  // kind: what this station asks of you (push out, seat grab, door spot, tiffin run, your stop). ev: the surprise halfway through
   {to: 'Marine Lines', goal: 3, run: 36, sk: 0.18, start: ['s', 'c', 'c'], kinds: ['c'], tr: 9, tw: '🚪', tod: 0},
-  {to: 'Charni Road', goal: 4, run: 42, sk: 0.24, start: ['c', 'c', 'c', 'h'], kinds: ['c', 'h'], tr: 7, gust: true, tw: '🌊', tod: 0},
-  {to: 'Grant Road', goal: 4, run: 46, sk: 0.26, start: ['c', 'c', 'h', 'c'], kinds: ['c', 'c', 'h'], tr: 5.5, tw: '👥', tod: 1},
-  {to: 'Mumbai Central', goal: 4, run: 46, sk: 0.32, start: ['c', 'u', 'c', 'u', 'c'], kinds: ['c', 'u'], tr: 6, tw: '💼', tod: 1},
-  {to: 'Mahalaxmi', goal: 6, run: 48, sk: 0.36, start: ['c', 'c', 'u', 'c'], kinds: ['c'], tr: 7, fans: 8, tw: '🏏', tod: 2},
-  {to: 'Lower Parel', goal: 6, run: 48, sk: 0.4, start: ['c', 'k', 'c', 'u', 'c'], kinds: ['c', 'k', 'u'], tr: 6, curves: true, tw: '🔀', tod: 2},
-  {to: 'Prabhadevi', goal: 6, run: 52, sk: 0.45, start: ['c', 'k', 'u', 'c', 'h', 'c'], kinds: ['c', 'k', 'u', 'c'], tr: 4.5, curves: true, gust: true, tw: '🔥', tod: 'rush'},
+  {to: 'Charni Road', kind: 'seat', goal: 10, run: 42, sk: 0.22, start: ['c', 'c', 'c', 'h'], kinds: ['c', 'h'], tr: 7, ev: 'fight', tw: '🪑', tod: 0},
+  {to: 'Grant Road', goal: 4, run: 46, sk: 0.26, start: ['c', 'c', 'h', 'c'], kinds: ['c', 'c', 'h'], tr: 5.5, ev: 'tc', tw: '🎺', tod: 1},
+  {to: 'Mumbai Central', kind: 'stop', win: 8, goal: 1, run: 32, sk: 0.3, start: ['c', 'u', 'c', 'u', 'c'], kinds: ['c', 'u'], tr: 6, ev: 'baraat', tw: '🚉', tod: 1},
+  {to: 'Mahalaxmi', kind: 'door', goal: 12, run: 46, sk: 0.34, start: ['c', 'c', 'u', 'c'], kinds: ['c'], tr: 7, fans: 8, tw: '🏏', tod: 2},
+  {to: 'Lower Parel', kind: 'dabba', goal: 3, run: 50, sk: 0.38, start: ['c', 'k', 'c', 'u', 'c'], kinds: ['c', 'k', 'u'], tr: 6, curves: true, ev: 'fight', tw: '🍱', tod: 2},
+  {to: 'Prabhadevi', goal: 6, run: 52, sk: 0.45, start: ['c', 'k', 'u', 'c', 'h', 'c'], kinds: ['c', 'k', 'u', 'c'], tr: 4.5, curves: true, gust: true, ev: 'wet', tw: '🌧️', tod: 'rush'},
   {to: 'Dadar', goal: 3, run: 90, sk: 0.5, start: ['B', 'c', 'c'], kinds: ['c'], tr: 11, boss: true, bk: 'dada', tw: '👑', tod: 4},
-  // past Dadar: the line keeps going all the way to Virar, harder crowds, a second Dada at Andheri, the last one at Virar
-  {to: 'Matunga Road', goal: 7, run: 48, sk: 0.46, start: ['c', 'u', 'c', 'c', 'k'], kinds: ['c', 'u', 'k'], tr: 5, tw: '💼', tod: 1},
-  {to: 'Mahim', goal: 7, run: 48, sk: 0.5, start: ['c', 'h', 'c', 'c', 'u'], kinds: ['c', 'h', 'c'], tr: 5, gust: true, tw: '🌊', tod: 2},
-  {to: 'Bandra', goal: 6, run: 50, sk: 0.52, start: ['c', 'k', 'u', 'c', 'c'], kinds: ['c', 'k', 'u'], tr: 4.5, curves: true, tw: '🔀', tod: 'rush'},
+  // past Dadar: the line keeps going all the way to Virar, harder crowds, a second boss at Andheri, the last one at Virar
+  {to: 'Matunga Road', kind: 'seat', goal: 13, run: 48, sk: 0.46, start: ['c', 'u', 'c', 'c', 'k'], kinds: ['c', 'u', 'k'], tr: 5, ev: 'tc', tw: '🎫', tod: 1},
+  {to: 'Mahim', kind: 'stop', win: 7, goal: 1, run: 34, sk: 0.5, start: ['c', 'h', 'c', 'c', 'u', 'c'], kinds: ['c', 'h', 'c'], tr: 5, gust: true, ev: 'wet', tw: '🚉', tod: 2},
+  {to: 'Bandra', kind: 'door', goal: 14, run: 50, sk: 0.52, start: ['c', 'k', 'u', 'c', 'c'], kinds: ['c', 'k', 'u'], tr: 4.5, curves: true, ev: 'fight', tw: '🚪', tod: 'rush'},
   {to: 'Andheri', goal: 3, run: 90, sk: 0.55, start: ['B', 'a', 'c', 'c'], kinds: ['c', 'a'], tr: 10, boss: true, bk: 'aunty', tw: '👜', tod: 3},
-  {to: 'Goregaon', goal: 6, run: 54, sk: 0.54, start: ['c', 'k', 'c', 'c', 'u'], kinds: ['c', 'k', 'c'], tr: 5, tw: '🎒', tod: 0},
-  {to: 'Borivali', goal: 6, run: 56, sk: 0.58, start: ['c', 'u', 'k', 'c', 'c'], kinds: ['c', 'u', 'k'], tr: 4.5, curves: true, tw: '🔥', tod: 1},
-  {to: 'Vasai Road', goal: 7, run: 58, sk: 0.6, start: ['c', 'c', 'u', 'c', 'k', 'c'], kinds: ['c', 'c', 'u', 'k'], tr: 5, tw: '👥', tod: 2},
+  {to: 'Goregaon', kind: 'dabba', goal: 4, run: 56, sk: 0.54, start: ['c', 'k', 'c', 'c', 'u'], kinds: ['c', 'k', 'c'], tr: 5, ev: 'baraat', tw: '🍱', tod: 0},
+  {to: 'Borivali', goal: 7, run: 56, sk: 0.58, start: ['c', 'u', 'k', 'c', 'c'], kinds: ['c', 'u', 'k'], tr: 4.5, curves: true, ev: 'tc', tw: '🎫', tod: 1},
+  {to: 'Vasai Road', kind: 'seat', goal: 15, run: 54, sk: 0.6, start: ['c', 'c', 'u', 'c', 'k', 'c'], kinds: ['c', 'c', 'u', 'k'], tr: 5, ev: 'baraat', tw: '🪑', tod: 2},
   {to: 'Virar', goal: 3, run: 95, sk: 0.7, start: ['B', 'b', 'b', 'c', 'c'], kinds: ['c', 'b'], tr: 9, boss: true, bk: 'bhai', tw: '😎', tod: 4}
 ];
 LEVELS.forEach((L, i) => { L.from = i ? LEVELS[i - 1].to : 'Churchgate'; L.n = L.to; L.trickle = L.tr; L.i = i; });
@@ -6377,7 +6380,9 @@ const RK = {
   k: {nm: 'College Kid', bot: true, pow: 0.85, xp: 2, kb: 1.2, acc: 2, word: ['Yo! 😎', 'Dropkick time!']},
   a: {nm: 'Aunty', agg: 0.2, pow: 1.0, xp: 2, kb: 1.15, revenge: true, color: 0xe85a9a, pants: 0x7a2050, acc: 3, word: ['Adjust karo! 👜', 'No manners!', 'Beta, MOVE!']},
   b: {nm: 'Dada\'s boy', agg: 0.7, pow: 0.95, xp: 1, kb: 1.25, color: 0x8a2a2a, acc: 5, word: ['For Dada!', '😤']},
-  B: {nm: 'Dada 👑', bot: true, pow: 1.3, xp: 6, boss: true, kb: 1.15}
+  B: {nm: 'Dada 👑', bot: true, pow: 1.3, xp: 6, boss: true, kb: 1.15},
+  T: {nm: 'Ticket Checker', agg: 0, pow: 1.3, xp: 3, heavy: true, kb: 0.9, kind: 'tc', color: 0x22303f, pants: 0x1b1b1b, acc: 4},
+  w: {nm: 'Baraati', agg: 0, pow: 0.9, xp: 1, kb: 1.6, color: 0xffb703, pants: 0xd62828, acc: 0}
 };
 const RAB = { // abilities: [icon, name, what it does, level 2..5 lines]
   chain: ['🔗', 'Chain Dhakka', 'A rider you shove crashes into the next one.', ['Chains hit harder', 'Chain of 3', 'Chains hit harder', 'Chain of 4, bending toward the door']],
@@ -6427,10 +6432,12 @@ function startRush(li, Lov) {
   $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); $('topbtns').classList.remove('hidden');
   document.body.classList.add('rush'); document.body.classList.toggle('lv1', li === 0);
   rotDismissed = true; checkRotate();
+  kindCleanup(); kindStart(L);
   startRound();
   for (const n of GAME.npcs) removeChar(n.ch); GAME.npcs = [];
   const me = GAME.roster[0]; removeChar(me.ch);
-  me.ch = makeChar(-2.4, 0.3, {id: 'me', name: me.name, isMe: true, look: me.look, color: COLORS[0], pants: PANTS[0], ctrl: LOCAL, yaw: Math.PI / 2});
+  const sx = RUN.k.kind === 'stop' ? [0.3, -RUN.side * 0.9] : [-2.4, 0.3];
+  me.ch = makeChar(sx[0], sx[1], {id: 'me', name: me.name, isMe: true, look: me.look, color: COLORS[0], pants: PANTS[0], ctrl: LOCAL, yaw: Math.PI / 2});
   Object.assign(TR, {phase: 'run', t: 0.1, dur: L.run, speed: 0.75, station: Math.max(0, STATIONS.indexOf(L.to)), nextEvt: 1e9, announced: false, curve: null, jerk: null, khamba: null, gust: null, platX: null});
   CAMV.yaw = Math.PI / 2; CAM.d = 0;
   setTheme(THEME_OF[L.from] || 'city', true);
@@ -6440,6 +6447,7 @@ function startRush(li, Lov) {
   // the riders already aboard: spread through the coach, away from you
   const spots = [[DOORX[0] + 0.35, HW - 0.4], [1.8, 0.5], [3.6, -0.4], [-4.8, -0.6], [5.4, 0.6], [0.4, -1.0], [-0.6, 1.0], [2.8, 1.0], [-5.6, 0.8]];
   L.start.forEach((k, i) => { const [x, z] = k === 's' ? spots[0] : spots[1 + (i % (spots.length - 1))]; const p = rushSpawn(k, x, z); if (k === 'B') rushBossIn(p); });
+  kindRiders();
   const guided = first && !PROF.tutDone;
   RUN.tut = null; $('rtut').classList.add('hidden'); if (FRM) FRM.visible = false; document.querySelectorAll('.cbtn,#keys .kg,#stickBase').forEach(b => b.classList.remove('hint'));
   if (guided) frStart(); else { levelCard(L); if (first) setTimeout(() => { if (RUN.on && RUN.myOuts === 0) popBtn('bPush'); }, 3500); }
@@ -6449,7 +6457,7 @@ function startRush(li, Lov) {
 }
 // the level card: which level, where to, and the goal, then it gets out of the way
 function levelCard(L) {
-  const el = $('rlvl'); setT($('rlN'), L.daily ? '📅 DAILY RIDE' : L.rh ? '🔥 RUSH HOUR' : 'LEVEL ' + (L.i + 1)); setT($('rlTo'), L.to.toUpperCase()); setT($('rlGoal'), L.boss ? '👑 × 3' : '👊 × ' + L.goal); setT($('rlTw'), L.tw);
+  const el = $('rlvl'); const KI = KINDS[lvKind(L)] || KINDS.push; setT($('rlN'), (L.daily ? '📅 DAILY RIDE' : L.rh ? '🔥 RUSH HOUR' : 'LEVEL ' + (L.i + 1)) + (KI.nm ? ' · ' + KI.nm : '')); setT($('rlTo'), L.to.toUpperCase()); setT($('rlGoal'), L.boss ? '👑 × 3' : KI.timed ? KI.ic + ' ' + L.goal + 's' : lvKind(L) === 'stop' ? KI.ic + ' ' + (RUN.side > 0 ? '⬇' : '⬆') : KI.ic + ' × ' + L.goal); setT($('rlTw'), L.tw);
   el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(RUN.cardT); RUN.cardT = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 // EASING: every miss on a level makes the next try a little kinder (fewer to push out, no heavy uncles, calmer crowd);
@@ -6457,7 +6465,7 @@ function levelCard(L) {
 function levelFor(li) {
   const B = LEVELS[li], f = Math.min(4, (RL().fails || {})[li] || 0); if (!f) return B;
   const L = Object.assign({}, B, {eased: f});
-  if (!B.boss) L.goal = Math.max(2, B.goal - Math.floor((f + 1) / 2));
+  const kd = lvKind(B); if (kd === 'seat' || kd === 'door') L.goal = Math.max(6, Math.round(B.goal * (1 - 0.08 * f))); else if (kd === 'dabba') L.goal = Math.max(1, B.goal - Math.floor((f + 1) / 3)); else if (kd === 'stop') L.win = (B.win || 8) + f; else if (!B.boss) L.goal = Math.max(2, B.goal - Math.floor((f + 1) / 2));
   L.sk = B.sk * (1 - 0.1 * f); L.run = B.run + 4 * f;
   if (f >= 1) { L.kinds = B.kinds.map(k => k === 'u' ? 'c' : k); L.start = B.start.map(k => k === 'u' ? 'c' : k); }
   if (f >= 3) L.tr = B.tr * 1.3;
@@ -6466,14 +6474,14 @@ function levelFor(li) {
 // RUSH HOUR: a 3-star station can be ridden again packed and fast, for a gold star
 function rushHourLevel(li) {
   const B = LEVELS[li];
-  return Object.assign({}, B, {rh: true, goal: B.boss ? B.goal : B.goal + 2, sk: Math.min(0.85, B.sk + 0.15), tr: Math.max(2.8, B.tr * 0.6), tod: 'rush', tw: '🔥', start: B.start.concat(['c', 'c'])});
+  return Object.assign({}, B, {rh: true, goal: B.boss ? B.goal : B.goal + (B.kind === 'dabba' ? 1 : B.kind === 'seat' || B.kind === 'door' ? 4 : 2), win: B.win ? B.win - 1 : undefined, sk: Math.min(0.85, B.sk + 0.15), tr: Math.max(2.8, B.tr * 0.6), tod: 'rush', tw: '🔥', start: B.start.concat(['c', 'c'])});
 }
-function goalMet() { return RUN.L.boss ? RUN.bossDown : RUN.myOuts >= RUN.L.goal; }
+function goalMet() { const k = RUN.k ? RUN.k.kind : 'push'; if (RUN.L.boss) return RUN.bossDown; if (k === 'seat' || k === 'door') return RUN.k.prog >= RUN.L.goal; if (k === 'dabba') return RUN.k.n >= RUN.L.goal; if (k === 'stop') return false; return RUN.myOuts >= RUN.L.goal; }
 function rushCleanup() {
   if (!RUN.on && !GAME.rush) return;
   RUN.on = false; GAME.rush = false; RUN.tut = null; $('rtut').classList.add('hidden'); if (FRM) FRM.visible = false; document.querySelectorAll('.cbtn,#keys .kg,#stickBase').forEach(b => b.classList.remove('hint')); document.body.classList.remove('rush', 'fb', 'lv1', 'res'); chaseOff(); $('rlvl').classList.add('hidden'); clearTimeout(RUN.cardT);
   for (const l of RUN.lures || []) scene.remove(l.m); for (const t of RUN.tiffs || []) scene.remove(t.m);
-  RUN.lures = []; RUN.tiffs = []; RUN.later = [];
+  RUN.lures = []; RUN.tiffs = []; RUN.later = []; kindCleanup();
   $('rpick').classList.add('hidden'); $('rend').classList.add('hidden'); $('rfb').classList.add('hidden'); rushHud(false);
   if (GAME.mode === 'rush') GAME.mode = 'line';
 }
@@ -6495,7 +6503,7 @@ function rushSpawn(kind, x, z, board) {
   const p = newPlayer({id: 'r' + (++RUN.seq), name: K.boss ? (BOSSES[bossKind()] || BOSSES.dada).name : (kind === 'c' || kind === 'k' ? pick(BOT_NAMES) : K.nm), isBot: true, crowd: !K.bot, rk: kind, boss: !!K.boss}, i);
   p.alive = true; p.ctrl = makeCtrl(); p.think = rnd(0, 0.5); p.target = null;
   if (K.boss) p.pers = 'bully';
-  p.ch = makeChar(x, z, {id: p.id, name: p.name, isBot: true, look: K.boss ? (BOSSES[bossKind()] || BOSSES.dada).look : null, power: K.pow, heavy: !!K.heavy, boss: !!K.boss, color: K.color ?? COLORS[(1 + RUN.seq) % COLORS.length], pants: K.pants ?? pick(PANTS), acc, ctrl: p.ctrl, yaw: z > 0 ? Math.PI : 0});
+  p.ch = makeChar(x, z, {id: p.id, name: p.name, isBot: true, look: K.boss ? (BOSSES[bossKind()] || BOSSES.dada).look : null, kind: K.kind, power: K.pow, heavy: !!K.heavy, boss: !!K.boss, color: K.color ?? COLORS[(1 + RUN.seq) % COLORS.length], pants: K.pants ?? pick(PANTS), acc, ctrl: p.ctrl, yaw: z > 0 ? Math.PI : 0});
   p.ch.rk = kind; p.ch.rkb = K.kb || 1; riderShape(p.ch, kind);
   if (!K.boss && kind !== 'k') p.ch.el.classList.add('crowd');
   p.spot = kind === 'u' ? [pick(DOORX) + rnd(-0.5, 0.5), (Math.random() < 0.5 ? -1 : 1) * (HW - 0.55)] : interiorPoint();
@@ -6516,9 +6524,10 @@ function crowdThink(p, dt) {
   if (p.board) { p.board.t += dt; const sd = Math.sign(p.board.z0) || 1; go(p.board.x, sd * (HW - 1.0), 0.8); if (Math.abs(tp.z) < HW - 0.4) p.board = null; return; }
   const danger = !!(TR.curve || TR.jerk || TR.gust || (TR.phase === 'brake' && TR.t > 0.3));
   if (danger) { if (p.hold == null) p.hold = Math.random() < (p.rk === 'u' ? 0.7 : 0.45); c.grab = p.hold; } else p.hold = null;
+  const mp = me && !me.out && !RUN.fb ? me.parts.torso.position : null, dm = mp ? Math.hypot(mp.x - tp.x, mp.z - tp.z) : 99;
+  if ((p.rk !== 's' || p.dw) && kindThink(p, dt, c, tp, me, mp, dm)) return;
   if (p.rk === 's' || RUN.tut) return; // the sleepy uncle sleeps; nobody fights you while the guide runs
   p.think -= dt;
-  const mp = me && !me.out && !RUN.fb ? me.parts.torso.position : null, dm = mp ? Math.hypot(mp.x - tp.x, mp.z - tp.z) : 99;
   // a samosa by the door: everyone wants one
   let lure = null; for (const l of RUN.lures) { const d = Math.hypot(l.x - tp.x, l.z - tp.z); if (d < l.r) { lure = l; break; } }
   if (lure && !c.grab) { go(lure.x, lure.z, 0.85); return; }
@@ -6527,7 +6536,7 @@ function crowdThink(p, dt) {
     p.think = rnd(0.35, 0.8);
     if (Math.random() < 0.08) p.spot = interiorPoint();
     const sk = rushStation().sk;
-    if (mp && dm < 1.3 && ch.pushCd <= 0 && RUN.safeT <= 0 && Math.random() < K.agg * (0.55 + sk)) { p.pushT = rnd(0.12, 0.25) + (Math.random() < sk * 0.5 ? 0.35 : 0); c.push = true; return; }
+    if (mp && dm < 1.3 && ch.pushCd <= 0 && RUN.safeT <= 0 && Math.random() < K.agg * (0.55 + sk) * (kindOn('stop') && TR.phase === 'run' ? 0.4 : 1)) { p.pushT = rnd(0.12, 0.25) + (Math.random() < sk * 0.5 ? 0.35 : 0); c.push = true; return; }
     // the pushy ones squeeze in toward you, the rest stand where they like
     p.press = mp && K.agg > 0.3 && Math.random() < K.agg * 0.8;
     // the crowd jostles itself too: riders shove each other for space (only you can count the ones that go out)
@@ -6553,8 +6562,8 @@ function rushHurt(o, power, by) {
   RUN.hp = Math.max(1, RUN.hp - d); if (d > 4) hurtFlash(Math.min(1, d / 14));
 }
 function rushOnShove(ch, hitSet, p) {
-  const lv = rAb('chain'); if (!lv || !hitSet.size) return;
-  const depth = lv >= 5 ? 3 : lv >= 3 ? 2 : 1, k = 0.6 + 0.06 * lv, tp = ch.parts.torso.position;
+  const lv = rAb('chain') || (p >= 9 ? 1 : 0); if (!lv || !hitSet.size) return;
+  const depth = lv >= 5 ? 3 : lv >= 3 || p >= 13 ? 2 : 1, k = 0.6 + 0.06 * lv, tp = ch.parts.torso.position;
   for (const o of hitSet) { const op = o.parts.torso.position; rushChainFrom(o, {x: op.x - tp.x, z: op.z - tp.z}, p * k, depth, new Set([ch, ...hitSet]), lv); }
 }
 function rushChainFrom(o, dir, pw, depth, seen, lv) {
@@ -6767,7 +6776,7 @@ function rushTick(dt) {
     if (!RUN.done && !RUN.tut) { RUN.trickleT -= dt; if (RUN.trickleT <= 0) { RUN.trickleT = Lv.tr * rnd(0.8, 1.2) * (rChase() ? 0.8 : 1); if (rushAlive() < rCap() && RUN.t > 3) { const e = pick([-1, 1]); rushSpawn(pick(Lv.kinds), e * (HL - 0.7), rnd(-0.5, 0.5)); } } }
   } else if (TR.phase === 'stop' && !RUN.arrived) {
     RUN.arrived = true; TR.dur = 1e9; TR.did.alight = TR.did.board = true;
-    if (!RUN.over) { if (RUN.done) levelWin(); else levelFail('late'); }
+    if (!RUN.over && !kindArrive()) { if (RUN.done) levelWin(); else levelFail('late'); }
   } else if (TR.phase === 'stop') TR.did.alight = TR.did.board = true;
   // --- riders: who is out ---
   let inside = 0;
@@ -6804,6 +6813,7 @@ function rushTick(dt) {
   }
   // goal reached: celebrate, you're safe now, and the train hurries into the station
   if (RUN.tut) frTick(dt, me);
+  kindTick(dt, me); chaosTick(dt, me);
   if (!RUN.done && !RUN.over && !RUN.tut && goalMet()) {
     RUN.done = true; RUN.fast = TR.phase === 'run' && TR.t <= RUN.L.run * FAST_AT;
     if (me) { me.safe = true; RUN.safeT = 99; const h = me.parts.head.position; confetti(h.x, h.y + 0.5, h.z, 40); say(me, pick(['Done! 😎', 'Easy! 💪', 'Who\'s next? 😤']), 1.6); }
@@ -6914,6 +6924,7 @@ function rushOut(p, o, mine) {
   const tp = o.parts.torso.position;
   RUN.outs++;
   if (mine && !RUN.done) {
+    if (p.tc) { RUN.myOuts++; const h = o.parts.head.position; burst('TC OUT! 😱', clamp(h.x, -HL, HL), Math.max(1.2, h.y + 0.5), clamp(h.z, -HW, HW), '#ffd23f'); }
     RUN.myOuts++; RUN.combo = RUN.comboT > 0 ? RUN.combo + 1 : 1; RUN.comboT = 2.2; RUN.best = Math.max(RUN.best, RUN.combo);
     RH.pop = 1; sfx('coin'); buzz(25);
     const h = o.parts.head.position; puff(clamp(h.x, -HL, HL), Math.max(0.8, h.y), clamp(h.z, -HW - 0.6, HW + 0.6), 6, 0xffd23f, 1.5);
@@ -6924,6 +6935,211 @@ function rushOut(p, o, mine) {
   if (o.flying !== false && Math.random() < 0.25) say(o, pick(['AAAAAA!', 'Mummyyy!', '😱']), 1.2);
   sfx('fall');
 }
+
+// ================= LEVEL KINDS: not every station is "push N out" =================
+// push: push N out. seat: hold the free seat. door: keep the breezy door spot. dabba: carry tiffins to the dabbawala.
+// stop: get off at your own station before the train leaves. Every level also gets one surprise (L.ev) and the crowd starts its own fights.
+const KINDS = {
+  push: {ic: '👊', nm: ''},
+  boss: {ic: '👑', nm: ''},
+  seat: {ic: '🪑', nm: 'SEAT GRAB', timed: true, how: '🪑 A free seat! Stand on it and keep it'},
+  door: {ic: '🚪', nm: 'DOOR SPOT', timed: true, how: '🚪 Keep the breezy door spot! GRAB a pole to brace'},
+  dabba: {ic: '🍱', nm: 'TIFFIN RUN', how: '🍱 Carry the tiffin to the dabbawala!'},
+  stop: {ic: '🚉', nm: 'YOUR STOP', how: '🚉 Get off at your stop!'}
+};
+function lvKind(L) { return (L && L.kind) || (L && L.boss ? 'boss' : 'push'); }
+function kindOn(k) { return RUN.on && RUN.k && RUN.k.kind === k; }
+// one marker for every "stand here" goal: a ring that fills up while you hold it, with a bobbing arrow
+const GOALMK = (() => {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.86, 36), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, depthTest: false}));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 12; g.add(ring);
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.7, 36), new THREE.MeshBasicMaterial({color: 0x6bf178, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, depthTest: false}));
+  fill.rotation.x = -Math.PI / 2; fill.renderOrder = 11; fill.position.y = 0.005; g.add(fill);
+  const a = mesh(new THREE.ConeGeometry(0.22, 0.42, 10), 0xffd23f, {outline: true, cast: false}); a.rotation.x = Math.PI; a.position.y = 2.4; g.add(a);
+  g.userData = {ring, fill, arrow: a}; g.visible = false; scene.add(g); return g;
+})();
+function kindStart(L) {
+  const K = lvKind(L), s = pick([-1, 1]);
+  RUN.k = {kind: K, prog: 0, n: 0, s, zone: null, db: null, dw: null, stopT: -1, evT: L.ev ? L.run * rnd(0.3, 0.42) : 1e9, ev: L.ev || null, tc: null, fightT: rnd(7, 10), howT: 2.9};
+  GOALMK.visible = false; MONSOON.on = false;
+  if (K === 'seat') { const b = pick(BENCHES.filter(b => Math.abs(b.x) < 3)); RUN.k.zone = {x: b.x, z: b.z - Math.sign(b.z) * 0.15, r: 0.6}; }
+  if (K === 'door') { const dx = pick(DOORX); RUN.k.zone = {x: dx, z: s * (HW - 0.55), r: 0.62}; }
+  if (K === 'dabba') { RUN.k.tg = {x: s * 5.7, z: 0}; RUN.k.zone = {x: s * 5.2, z: 0, r: 0.7, deliver: true}; }
+  if (K === 'stop') { RUN.side = s; TR.platSide = s; }
+  else RUN.side = 0;
+}
+// riders that care about the goal: seat hunters, door hogs, tiffin thieves
+function kindRiders() {
+  const K = RUN.k && RUN.k.kind, sk = RUN.L.sk || 0.3;
+  if (K === 'seat' || K === 'door' || K === 'dabba') {
+    const n = Math.min(4, 2 + Math.floor(sk * 3)), rs = GAME.roster.filter(p => !p.isMe && p.crowd && p.alive && p.rk !== 's' && p.rk !== 'h');
+    rs.slice(0, n).forEach(p => { p.hunt = true; });
+  }
+  if (K === 'dabba') {
+    const k = RUN.k, p = rushSpawn('s', k.tg.x, k.tg.z); p.dw = true; p.ch.rkb = 0.25; p.ch.heavy = true; k.dw = p; say(p.ch, 'Dabba idhar! 🍱', 2.2);
+    dabbaNew();
+  }
+  if (K === 'stop') { // you start at the far end of the coach, the aisle to the doors is packed
+    const s = RUN.side;
+    for (let i = 0; i < 3; i++) rushSpawn('c', rnd(-3.5, 3.5), s * rnd(0.2, 1.0));
+  }
+}
+function dabbaNew() { const k = RUN.k; k.db = {x: -k.s * 5.4, z: rnd(-0.6, 0.6), h: null, cd: 0.6, last: null, lastT: -9}; }
+function dabbaHold(ch) { const D = RUN.k.db; if (D.h) D.h.hasDabba = false; D.h = ch; if (ch) ch.hasDabba = true; }
+function dabbaFall(dir) {
+  const D = RUN.k && RUN.k.db; if (!D || !D.h) return; const o = D.h, tp = o.parts.torso.position, l = Math.hypot(dir.x, dir.z) || 1;
+  D.x = clamp(tp.x + dir.x / l * 1.2, -6.2, 6.2); D.z = clamp(tp.z + dir.z / l * 1.2, -1.1, 1.1); D.last = o; D.lastT = T_now; D.cd = 0.5;
+  dabbaHold(null); sfx('clang'); puff(D.x, 0.4, D.z, 5, 0xfff3d6, 1.5);
+  say(o, pick(o.isMe ? ['My dabba!', 'The lunch!!'] : ['Arre!', 'My free lunch!']), 1.2);
+}
+// called from hitChar: a hard enough hit knocks the tiffin loose (yours goes on a charged shove or two quick hits)
+function rushHitHook(o, dir, power, by) {
+  const D = RUN.k && RUN.k.db; if (!D || D.h !== o || !by || by === o) return;
+  if (o.isMe) { const two = T_now - (D.hitT ?? -9) < 1.4; D.hitT = T_now; if (power >= 5.5 || two) dabbaFall(dir); }
+  else if (by.isMe || power >= 3) dabbaFall(dir);
+}
+function inZone(ch, Z) { const p = ch.parts.torso.position; return Math.abs(p.x - Z.x) < Z.r && Math.abs(p.z - Z.z) < Z.r + 0.1 && p.y > -0.2; }
+function kindTick(dt, me) {
+  const k = RUN.k; if (!k) return; const L = RUN.L;
+  if (k.howT > 0 && !RUN.tut) { k.howT -= dt; if (k.howT <= 0) { const KI = KINDS[k.kind]; const seen = PROF.kseen || (PROF.kseen = {}); if (KI.how && (!seen[k.kind] || k.kind === 'stop')) { seen[k.kind] = 1; saveProf(); banner(KI.how + (k.kind === 'stop' ? ' Doors on the ' + (RUN.side > 0 ? 'RIGHT ⬇' : 'LEFT ⬆') : ''), 3.2); } } }
+  if (RUN.over || RUN.tut) return;
+  const busy = !me || RUN.fb;
+  // riders pushed out get replaced: there are always a few who want the same seat, spot or tiffin as you
+  if (k.kind === 'seat' || k.kind === 'door' || k.kind === 'dabba') { k.huntT = (k.huntT ?? 3) - dt; if (k.huntT <= 0) { k.huntT = 3; const want = Math.min(4, 2 + Math.floor((L.sk || 0.3) * 3)), rs = GAME.roster.filter(p => !p.isMe && p.crowd && p.alive && p.ch && !p.ch.out && !p.dw && !p.tc && !p.band && p.rk !== 's' && p.rk !== 'h' && !p.board); if (rs.filter(p => p.hunt).length < want) { const c = rs.find(p => !p.hunt && !p.fight); if (c) c.hunt = true; } } }
+  if (k.kind === 'seat' || k.kind === 'door') {
+    const Z = k.zone, mine = !busy && inZone(me, Z);
+    let rival = false; for (const o of CHARS) if (!o.isMe && !o.out && !o.removed && inZone(o, Z)) { rival = true; break; }
+    k.mine = mine; k.rival = rival;
+    if (mine && !rival && !RUN.done) { k.prog += dt; if (Math.floor(k.prog) !== Math.floor(k.prog - dt)) { sfx('coin'); RH.pop = 1; } }
+    if (mine && !k.said && me) { k.said = true; say(me, k.kind === 'seat' ? pick(['My seat! 😌', 'Finally!']) : pick(['Ahh, breeze! 😎', 'My spot!']), 1.4); }
+    if (!mine) k.said = false;
+  }
+  if (k.kind === 'dabba') {
+    const D = k.db;
+    if (D) {
+      if (D.h && (D.h.out || D.h.removed)) { dabbaHold(null); dabbaNew(); banner('🍱 A new tiffin!', 1.4); }
+      if (!D.h) { D.cd -= dt; if (D.cd <= 0) for (const o of CHARS) { if (o.out || o.removed || o.boss || o.stun > 0.2 || (o === D.last && T_now - D.lastT < 1.1)) continue; if (o !== me && !(rosterOf(o) || {}).hunt) continue; const p = o.parts.torso.position; if (Math.hypot(p.x - D.x, p.z - D.z) < 0.65 && p.y > 0) { dabbaHold(o); sfx('pickup'); if (o !== me) say(o, pick(['Free lunch! 😋', 'Mine!', 'Smells good!']), 1.3); break; } } }
+      if (D.h === me && me && !busy && inZone(me, k.zone)) { // delivered
+        dabbaHold(null); k.n++; RH.pop = 1; sfx('levelup'); buzz([30, 40, 60]); const h = me.parts.head.position; confetti(h.x, h.y + 0.4, h.z, 24);
+        if (k.dw && k.dw.ch) say(k.dw.ch, pick(['Shabaash! 🙏', 'On time!', 'Perfect!']), 1.6);
+        k.db = null; if (k.n < L.goal) RUN.later.push({t: 0.9, fn: () => { if (RUN.k === k && !RUN.over) { dabbaNew(); banner('🍱 One more!', 1.3); } }});
+      }
+    }
+    if (k.dw && (!k.dw.alive || k.dw.ch.out)) { const p = rushSpawn('s', k.tg.x, k.tg.z); p.dw = true; p.ch.rkb = 0.25; p.ch.heavy = true; k.dw = p; }
+  }
+  if (k.kind === 'stop' && TR.phase === 'stop' && k.stopT >= 0) {
+    k.stopT += dt; const W = L.win || 8;
+    if (me && !busy) { const tp = me.parts.torso.position; if (tp.z * RUN.side > HW + 0.55 && tp.y > -0.3) { RUN.done = true; RUN.fast = k.stopT < W * 0.5; me.safe = true; RUN.safeT = 99; say(me, pick(['Made it! 👋', 'My stop!', 'Bye bye, train!']), 1.8); const h = me.parts.head.position; confetti(h.x, h.y + 0.4, h.z, 30); levelWin(); return; } }
+    if (W - k.stopT < 3 && !k.warned) { k.warned = true; banner('📯 Train is leaving!', 2); sfx('horn'); }
+    if (k.stopT > W) { levelFail('stayed'); TR.dur = TR.t + 0.4; }
+  }
+}
+// at the station: for YOUR STOP the doors open, the platform crowd shoves in, and you have a few seconds to get out
+function kindArrive() {
+  const k = RUN.k; if (!k || k.kind !== 'stop') return false;
+  k.stopT = 0; sfx('crowd'); sfx('whistle'); banner('🚉 ' + RUN.L.to.toUpperCase() + '! GET OFF! ' + (RUN.side > 0 ? '⬇' : '⬆'), 2.2);
+  const n = Math.min(4, 2 + Math.floor((RUN.L.sk || 0.3) * 4));
+  for (const dx of DOORX) for (let i = 0; i < n; i++) RUN.later.push({t: 0.15 + i * 0.35, fn: () => { if (RUN.over) return; rushSpawn(pick(['c', 'c', 'u']), dx + rnd(-0.45, 0.45), RUN.side * (HW + rnd(0.7, 1.5)), true); }});
+  return true;
+}
+// rider brains for the new goals. Returns true when it has set the controls itself.
+function kindThink(p, dt, c, tp, me, mp, dm) {
+  const k = RUN.k; if (!k || RUN.tut) return false;
+  const go = (x, z, s) => { const dx = x - tp.x, dz = z - tp.z, d = Math.hypot(dx, dz); if (d > 0.2) { c.mx = dx / d * (s || 0.6); c.mz = dz / d * (s || 0.6); } return d; };
+  const shove = (tg, t) => { if (p.ch.pushCd > 0 || RUN.safeT > 0) return false; p.pushT = t || rnd(0.15, 0.3); p.pTarget = tg === me ? null : tg; c.push = true; return true; };
+  const sk = RUN.L.sk || 0.3;
+  if (p.dw) { const tg = k.tg; go(tg.x, tg.z, 0.4); return true; }
+  // a fight: two riders go at each other with wound-up shoves, knocking everyone near them about
+  if (p.fight) {
+    const F = p.fight, o = F.o; F.t -= dt;
+    if (F.t <= 0 || !o || o.out || o.removed || p.ch.out) { p.fight = null; p.ch.rkb = p.rkb0 || p.ch.rkb; p.ch.el.classList.remove('fighting'); return false; }
+    const op = o.parts.torso.position, d = go(op.x, op.z, 0.7);
+    if (d < 1.15 && p.think <= 0) { p.think = rnd(0.45, 0.8); if (shove(o, rnd(0.3, 0.55))) { if (Math.random() < 0.3) say(p.ch, pick(['😡', 'Tu kaun?!', 'Move!', '🤬']), 0.9); } }
+    p.think -= dt; return true;
+  }
+  if (p.tc) { // the ticket checker walks the coach toward you. Get caught and you're off the train
+    const T = p.tc; T.t -= dt;
+    if (T.t <= 0) { const e = Math.sign(tp.x) || 1; go(e * (HL + 1), 0, 0.7); if (Math.abs(tp.x) > HL - 0.6) { p.alive = false; removeChar(p.ch); } return true; }
+    if (mp && !RUN.fb && !RUN.done) { go(mp.x, mp.z, 0.5 + sk * 0.3); if (dm < 0.95 && T.cd <= 0) { T.cd = 2.5; const zs = Math.sign(mp.z) || 1; hitChar(me, {x: (nearestDoor(mp.x) - mp.x) * 0.35, z: zs}, 10, p.ch, 'tc'); say(p.ch, pick(['No ticket? OUT!', 'Fine! Get out!']), 1.5); sfx('bigthud'); CAM.shake = Math.max(CAM.shake, 0.5); } }
+    T.cd -= dt; return true;
+  }
+  if (p.band) { // the baraat: dancing, jumping, bumping into everyone
+    p.think -= dt; c.jump = Math.random() < dt * 0.8;
+    if (p.think <= 0) { p.think = rnd(0.9, 1.6); p.spot = interiorPoint(); const nb = CHARS.find(o => o !== p.ch && !o.out && !o.boss && Math.hypot(o.parts.torso.position.x - tp.x, o.parts.torso.position.z - tp.z) < 1.2); if (nb && Math.random() < 0.55) shove(nb, rnd(0.25, 0.45)); if (Math.random() < 0.25) say(p.ch, pick(['🎺', '💃', '🥁', '🎉']), 0.9); }
+    go(p.spot[0], p.spot[1], 0.55); return true;
+  }
+  if (!p.hunt) {
+    // DOOR SPOT: everyone with an elbow leans on you while you hog the doorway
+    if (k.kind === 'door' && k.mine && mp && dm < 1.4 && p.think <= 0 && RK[p.rk].agg > 0.2) { p.think = rnd(0.5, 1); if (Math.random() < 0.35 + sk * 0.6) { shove(me, rnd(0.2, 0.4) + sk * 0.2); return true; } }
+    return false;
+  }
+  p.think -= dt;
+  if (k.kind === 'seat' || k.kind === 'door') {
+    const Z = k.zone;
+    if (k.mine && mp && dm < 1.25) { if (p.think <= 0) { p.think = rnd(0.5, 0.9) * (1.2 - sk * 0.6); if (Math.random() < 0.5 + sk * 0.5) { shove(me, rnd(0.2, 0.35) + sk * 0.25); return true; } } go(mp.x, mp.z, 0.5); return true; }
+    if (inZone(p.ch, Z)) { if (k.kind === 'seat' && Math.random() < dt * 0.3) say(p.ch, pick(['Comfy! 😌', 'My seat!', 'Mine till Virar!']), 1.2); return true; }
+    go(Z.x, Z.z, 0.55 + sk * 0.2); return true;
+  }
+  if (k.kind === 'dabba') {
+    const D = k.db; if (!D) { go(p.spot[0], p.spot[1], 0.45); return true; }
+    if (D.h === p.ch) { go(-k.s * 6.1, tp.z, 0.5); return true; }   // run off with it, away from the dabbawala
+    if (D.h === me && mp) { if (dm < 1.2 && p.think <= 0) { p.think = rnd(0.6, 1.1) * (1.2 - sk * 0.6); if (Math.random() < 0.45 + sk * 0.5) { shove(me, rnd(0.25, 0.45)); return true; } } go(mp.x, mp.z, 0.5 + sk * 0.2); return true; }
+    if (!D.h) { go(D.x, D.z, 0.55 + sk * 0.2); return true; }
+    return false;
+  }
+  return false;
+}
+// THE CROWD FIGHTS ITSELF: every so often two riders start shoving each other. While they fight they're off balance:
+// one push from you sends them flying. And a surprise per level, from the next coach or the sky.
+function chaosTick(dt, me) {
+  const k = RUN.k; if (!k || RUN.over || RUN.tut || RUN.li === 0 || RUN.L.boss || TR.phase !== 'run') return;
+  k.fightT -= dt;
+  if (k.fightT <= 0) { k.fightT = rnd(9, 14) * (1.15 - (RUN.L.sk || 0.3) * 0.5); startFight(false); }
+  if (k.ev && RUN.t > k.evT) { const ev = k.ev; k.ev = null; rushEvent(ev); }
+}
+function startFight(big) {
+  const rs = GAME.roster.filter(p => !p.isMe && p.crowd && p.alive && p.ch && !p.ch.out && !p.fight && !p.tc && !p.band && !p.dw && p.rk !== 's' && !p.board && rInside(p.ch) && (big || !p.hunt));
+  let best = null, bd = big ? 9 : 2.6;
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i].ch.parts.torso.position, b = rs[j].ch.parts.torso.position, d = Math.hypot(a.x - b.x, a.z - b.z); if (d < bd && (!big || rs[i].rk === 'u' || rs[j].rk === 'u' || d < 3)) { bd = d; best = [rs[i], rs[j]]; } }
+  if (!best) return false;
+  const T = big ? 9 : rnd(4, 6);
+  for (const [p, o] of [[best[0], best[1]], [best[1], best[0]]]) { p.fight = {o: o.ch, t: T}; p.rkb0 = p.ch.rkb; p.ch.rkb = (p.ch.rkb || 1) * 1.5; p.think = 0; p.hunt = false; }
+  say(best[0].ch, pick(['Kya dhakka diya?! 😡', 'Watch it!', 'Tu jaanta hai main kaun hoon?']), 1.6); say(best[1].ch, '😤', 1.2);
+  const a = best[0].ch.parts.head.position; burst('FIGHT!', a.x, a.y + 0.7, a.z, '#ff5964'); sfx('crowd');
+  return true;
+}
+function rushEvent(ev) {
+  const me = rMe(), e = me ? -(Math.sign(me.parts.torso.position.x) || 1) : pick([-1, 1]);
+  if (ev === 'wet') { MONSOON.on = true; MONSOON.t = 14; banner('🌧️ Monsoon leak! Slippery floor!', 2.4); sfx('thunder'); }
+  else if (ev === 'tc') { const p = rushSpawn('T', e * (HL - 0.7), 0); p.crowd = true; p.tc = {t: 15, cd: 1.5}; banner('🎫 Ticket checker! Don\'t get caught!', 2.4); sfx('whistle'); say(p.ch, 'Ticket! Ticket!', 1.8); }
+  else if (ev === 'baraat') { banner('🎺 A baraat is boarding!', 2.4); sfx('crowd'); for (let i = 0; i < 4; i++) RUN.later.push({t: i * 0.4, fn: () => { if (RUN.over) return; const p = rushSpawn('w', e * (HL - 0.7), rnd(-0.5, 0.5)); p.band = true; p.think = rnd(0.2, 0.8); p.spot = interiorPoint(); }}); }
+  else if (ev === 'fight') { if (startFight(true)) banner('😡 Uncle fight!', 2); }
+}
+// what the goal looks like in the coach: the ring you hold, the tiffin, and the doors you get off from
+function rushVisual(dt) {
+  const k = RUN.on && RUN.k, me = rMe();
+  const Z = k && k.zone, show = !!(Z && !RUN.over && !RUN.tut && (k.kind !== 'dabba' || (k.db && k.db.h === me)));
+  GOALMK.visible = show;
+  if (show) {
+    const U = GOALMK.userData; GOALMK.position.set(Z.x, 0.03 + (k.kind === 'seat' ? 0.47 : 0), Z.z);
+    const f = k.kind === 'dabba' ? 1 : clamp(k.prog / RUN.L.goal, 0, 1); U.fill.scale.setScalar(Math.max(0.02, f)); U.fill.visible = k.kind !== 'dabba';
+    U.arrow.position.y = 2.4 + Math.sin(T_now * 4) * 0.15; U.arrow.visible = !k.mine;
+    U.ring.material.color.setHex(k.rival ? 0xff5964 : k.mine ? 0x6bf178 : 0xffd23f); U.ring.material.opacity = 0.6 + Math.sin(T_now * 6) * 0.3;
+  }
+  const D = k && k.kind === 'dabba' && !RUN.over ? k.db : null;
+  DABBA_G.visible = !!D;
+  // the tiffin isn't yours: the arrow points at it (or at whoever ran off with it)
+  if (D && D.h !== me && !RUN.tut) { const p = D.h && !D.h.removed ? D.h.parts.torso.position : {x: D.x, z: D.z}, U = GOALMK.userData; GOALMK.visible = true; GOALMK.position.set(p.x, 0.03, p.z); U.ring.visible = U.fill.visible = false; U.arrow.visible = true; U.arrow.position.y = 2.6 + Math.sin(T_now * 4) * 0.15; }
+  else GOALMK.userData.ring.visible = true;
+  if (D) {
+    if (D.h && !D.h.removed) { const h = D.h.parts.head.position; DABBA_G.position.set(h.x, h.y + 0.28, h.z); DABBA_G.rotation.y = D.h.yaw; DABBA_G.userData.ring.visible = false; }
+    else { DABBA_G.position.set(D.x, 0.34 + Math.sin(T_now * 4) * 0.06, D.z); DABBA_G.rotation.y += dt * 1.5; DABBA_G.userData.ring.visible = true; DABBA_G.userData.ring.material.opacity = 0.45 + Math.sin(T_now * 6) * 0.3; }
+  }
+  const glow = k && k.kind === 'stop' && !RUN.over && RUN.side, pulse = 0.5 + 0.5 * Math.sin(T_now * 5);
+  DOORGLOW.forEach((m, i) => { m.visible = !!glow; if (glow) { m.position.set(DOORX[i], 0.03, RUN.side * (HW - 0.35)); m.material.opacity = (TR.phase === 'stop' ? 0.45 : 0.2) + pulse * 0.25; } });
+}
+function kindCleanup() { GOALMK.visible = false; DABBA_G.visible = false; DOORGLOW.forEach(m => m.visible = false); MONSOON.on = false; RUN.k = null; RUN.side = 0; }
 
 // ---- the boss: Dadar Dada needs 3 push outs; each time he climbs back angrier ----
 // BOSS PATTERN: in the open the boss barely moves when you push him. Every few seconds he winds up (red ring, "!")
@@ -7030,7 +7246,7 @@ function showResult() {
   const won = RUN.won, L = RUN.L, li = RUN.li, el = $('rend'), stars = $('reStars').children, why = $('reWhy').children;
   try { if (typeof CGX !== 'undefined' && CGX.sdk) CGX.sdk.game.gameplayStop(); } catch (e) {}
   el.classList.remove('hidden', 'won', 'lost'); el.classList.add(won ? 'won' : 'lost'); document.body.classList.add('res');
-  setT($('reAt'), won ? L.to.toUpperCase() : ''); setT($('reT'), won ? (RUN.rh ? (RUN.res.gold ? 'GOLD STAR! 🥇' : 'RUSH HOUR CLEAR') : RUN.daily ? 'DAILY RIDE 🔥 ' + RUN.res.streak : L.boss ? L.to.toUpperCase() + ' IS YOURS!' : 'LEVEL ' + (li + 1) + ' CLEAR') : RUN.why === 'fell' ? 'YOU FELL OFF!' : 'MISSED IT!');
+  setT($('reAt'), won ? L.to.toUpperCase() : ''); setT($('reT'), won ? (RUN.rh ? (RUN.res.gold ? 'GOLD STAR! 🥇' : 'RUSH HOUR CLEAR') : RUN.daily ? 'DAILY RIDE 🔥 ' + RUN.res.streak : L.boss ? L.to.toUpperCase() + ' IS YOURS!' : 'LEVEL ' + (li + 1) + ' CLEAR') : RUN.why === 'fell' ? 'YOU FELL OFF!' : ({seat: 'LOST THE SEAT!', door: 'LOST THE DOOR!', dabba: 'LUNCH IS LATE!', stop: 'MISSED YOUR STOP!'})[lvKind(L)] || 'MISSED IT!');
   for (const s of stars) s.classList.remove('on', 'pop'); for (const w of why) w.classList.remove('on');
   $('reStars').classList.toggle('hidden', !!(RUN.daily || RUN.rh)); $('reWhy').classList.toggle('hidden', !!(RUN.daily || RUN.rh));
   const n = won ? RUN.res.stars : 0, got = [won, won && RUN.fast, won && RUN.footboards === 0];
@@ -7048,13 +7264,15 @@ function showResult() {
   $('reRetry').classList.toggle('hidden', !won);
   const tip = $('reTip'), showTip = won && !PROF.tipRes && !RUN.daily && !RUN.rh; tip.classList.toggle('hidden', !showTip);
   if (showTip) { PROF.tipRes = true; saveProf(); setT(tip, '★ Get all 3 stars on every station to rank up!'); }
-  if (!won) { const close = RUN.why !== 'fell' && !L.boss && RUN.myOuts >= L.goal - 1; if (close) setT($('reT'), 'SO CLOSE! ' + RUN.myOuts + '/' + L.goal); tip.classList.remove('hidden'); setT(tip, missTip(L)); }
+  if (!won) { const close = RUN.why !== 'fell' && lvKind(L) === 'push' && RUN.myOuts >= L.goal - 1; if (close) setT($('reT'), 'SO CLOSE! ' + RUN.myOuts + '/' + L.goal); tip.classList.remove('hidden'); setT(tip, missTip(L)); }
   if (won && RUN.res.look) { tip.classList.remove('hidden'); setT(tip, '🎁 New look: ' + RUN.res.look[3] + '!'); }
 }
 function missTip(L) {
   const easier = !RUN.daily && !RUN.rh ? ' Next try is a bit easier.' : '';
   if (RUN.why === 'fell') return '✋ Hold a strap (GRAB) when the train lurches.' + easier;
   if (L.boss) return '👑 Dodge his charge, then push him while he\'s dizzy.' + easier;
+  const kt2 = {seat: '🪑 Push them off the seat, then stand on it.', door: '✋ Hold GRAB near the door to brace.', dabba: '🍱 Push whoever has the tiffin to make them drop it.', stop: '🚉 Walk to the glowing door before the train stops.'}[lvKind(L)];
+  if (kt2) return kt2 + easier;
   if (RUN.myOuts === 0) return '🚪 Get behind a rider and push toward the yellow doors.' + easier;
   return '💥 Hold PUSH for a power push near the doors.' + easier;
 }
@@ -7132,18 +7350,24 @@ function rushHud(on) { $('rroute').classList.toggle('hidden', !on); if (on) { RH
 function rushRouteTick() {
   const pos = Math.round((TR.phase === 'run' ? clamp(TR.t / Math.max(1, TR.dur), 0, 1) : 1) * 1000) / 10;
   if (RH.rt !== pos) { RH.rt = pos; $('rrTrain').style.left = pos + '%'; $('rrFill').style.width = pos + '%'; }
-  const star = RUN.done ? (RUN.fast ? 'got' : 'gone') : pos / 100 > FAST_AT ? 'gone' : '';
+  const star = RUN.done ? (RUN.fast ? 'got' : 'gone') : kindOn('stop') ? '' : pos / 100 > FAST_AT ? 'gone' : '';
   if (RH.star !== star) { RH.star = star; const e = $('rrStar'); e.classList.toggle('got', star === 'got'); e.classList.toggle('gone', star === 'gone'); }
 }
 function rushHudTick() {
   if (!RUN.on || !RUN.L) return;
   rushRouteTick();
-  const L = RUN.L, B = RUN.boss, n = L.boss ? (RUN.bossDown ? 3 : B ? B.outs : 0) : Math.min(RUN.myOuts, L.goal), g = (L.boss ? '👑' : '👊') + '|' + n + '/' + (L.boss ? 3 : L.goal) + '|' + RUN.done;
+  const L = RUN.L, B = RUN.boss, kk = RUN.k ? RUN.k.kind : 'push', KI = KINDS[kk] || KINDS.push;
+  let g;
+  if (L.boss) g = '👑|' + (RUN.bossDown ? 3 : B ? B.outs : 0) + '/3|' + RUN.done;
+  else if (KI.timed) g = KI.ic + '|' + Math.min(L.goal, Math.floor(RUN.k.prog)) + '/' + L.goal + 's|' + RUN.done;
+  else if (kk === 'dabba') g = KI.ic + '|' + Math.min(RUN.k.n, L.goal) + '/' + L.goal + '|' + RUN.done;
+  else if (kk === 'stop') g = KI.ic + '|' + (RUN.k.stopT >= 0 && !RUN.over ? Math.max(0, Math.ceil((L.win || 8) - RUN.k.stopT)) + 's' : (RUN.side > 0 ? '⬇' : '⬆')) + '|' + RUN.done;
+  else g = '👊|' + Math.min(RUN.myOuts, L.goal) + '/' + L.goal + '|' + RUN.done;
   if (RH.g !== g) { RH.g = g; const p = g.split('|'); setT($('rrGoalI'), RUN.done ? '✔' : p[0]); setT($('rrGoalN'), p[1]); setC($('rrGoal'), 'done', RUN.done); }
   if (RH.pop) { RH.pop = 0; const e = $('rrGoal'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
 }
 $('lRush').onclick = () => { $('lmap').classList.add('hidden'); if (GAME.preview) leavePreview(); startRush(); };
-window.__RUSH = {RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, LEVELS, rushBossIn, hitChar, rushToFootboard, rMe, PROF, RL, openRushHome};
+window.__RUSH = {KINDS, startFight, rushEvent, GOALMK, RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, LEVELS, rushBossIn, hitChar, rushToFootboard, rMe, PROF, RL, openRushHome};
 
 // ================= main loop =================
 let last = performance.now(), acc = 0;
