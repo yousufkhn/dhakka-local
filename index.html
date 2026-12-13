@@ -6363,7 +6363,7 @@ function dailyWin() {
   if (info.done) return info.streak;
   D.streak = info.streak + 1; D.last = info.today; RL().bonus = (RL().bonus || 0) + 1; return D.streak;
 }
-function lvUnlocked(i) { return i === 0 || (RL().st[i - 1] || 0) > 0; }
+function lvUnlocked(i) { return i === 0 || (RL().st[i - 1] || 0) > 0 || location.hash === '#all'; } // #all: every station open, for playtests
 function nextLevel() { const st = RL().st; for (let i = 0; i < LEVELS.length; i++) if (!st[i]) return i; return LEVELS.length - 1; }
 // sky colours per time of day (the dome behind everything): top, upper, horizon, below
 const SKYS = {0: ['#4f9fe0', '#86c3ee', '#cfe9f8', '#eef7fc'], 1: ['#2f7fd0', '#6db3ea', '#b8def6', '#e4f3fc'], 2: ['#5a6fc8', '#c48aa8', '#ffc48a', '#ffe0b0'], rush: ['#1d1b52', '#4d3488', '#ff8a5c', '#ffd08a'], 4: ['#04051a', '#10163a', '#2a2350', '#3a3050']};
