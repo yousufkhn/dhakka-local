@@ -7359,7 +7359,7 @@ function rushHudTick() {
   const L = RUN.L, B = RUN.boss, kk = RUN.k ? RUN.k.kind : 'push', KI = KINDS[kk] || KINDS.push;
   let g;
   if (L.boss) g = '👑|' + (RUN.bossDown ? 3 : B ? B.outs : 0) + '/3|' + RUN.done;
-  else if (KI.timed) g = KI.ic + '|' + Math.min(L.goal, Math.floor(RUN.k.prog)) + '/' + L.goal + 's|' + RUN.done;
+  else if (KI.timed) g = KI.ic + '|' + Math.min(L.goal, Math.floor(RUN.k.prog)) + '/' + L.goal + '|' + RUN.done;
   else if (kk === 'dabba') g = KI.ic + '|' + Math.min(RUN.k.n, L.goal) + '/' + L.goal + '|' + RUN.done;
   else if (kk === 'stop') g = KI.ic + '|' + (RUN.k.stopT >= 0 && !RUN.over ? Math.max(0, Math.ceil((L.win || 8) - RUN.k.stopT)) + 's' : (RUN.side > 0 ? '⬇' : '⬆')) + '|' + RUN.done;
   else g = '👊|' + Math.min(RUN.myOuts, L.goal) + '/' + L.goal + '|' + RUN.done;
