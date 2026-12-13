@@ -1849,9 +1849,10 @@ function qAx(ax, a) { const q = new CANNON.Quaternion(); q.setFromAxisAngle(ax, 
 
 const GEO = {
   torso: new THREE.CapsuleGeometry(0.2, 0.26, 6, 14), head: new THREE.SphereGeometry(0.22, 18, 14),
-  uarm: new THREE.CapsuleGeometry(0.07, 0.2, 4, 10), farm: new THREE.CapsuleGeometry(0.065, 0.19, 4, 10),
-  thigh: new THREE.CapsuleGeometry(0.09, 0.22, 4, 10), shin: new THREE.CapsuleGeometry(0.08, 0.24, 4, 10),
-  hand: new THREE.SphereGeometry(0.075, 10, 8), shoe: new THREE.BoxGeometry(0.15, 0.08, 0.26),
+  uarm: new THREE.CapsuleGeometry(0.08, 0.2, 4, 10), farm: new THREE.CapsuleGeometry(0.074, 0.19, 4, 10),
+  thigh: new THREE.CapsuleGeometry(0.1, 0.22, 4, 10), shin: new THREE.CapsuleGeometry(0.088, 0.24, 4, 10),
+  hand: new THREE.SphereGeometry(0.085, 10, 8),
+  nose: new THREE.SphereGeometry(0.046, 10, 8), ears: new THREE.CapsuleGeometry(0.05, 0.4, 4, 8), neck: new THREE.CylinderGeometry(0.085, 0.1, 0.18, 10), shoe: new THREE.BoxGeometry(0.15, 0.08, 0.26),
   eye: new THREE.SphereGeometry(0.055, 10, 8), pupil: new THREE.SphereGeometry(0.028, 8, 6),
   hair: new THREE.SphereGeometry(0.235, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), xbar: new THREE.BoxGeometry(0.09, 0.018, 0.018),
   must: new THREE.BoxGeometry(0.16, 0.04, 0.04), mouth: new THREE.SphereGeometry(0.045, 8, 6), star: new THREE.OctahedronGeometry(0.07),
@@ -1859,6 +1860,7 @@ const GEO = {
   phone: new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12), band: new THREE.TorusGeometry(0.235, 0.022, 6, 18, Math.PI)
 };
 GEO.torso.scale(1.25, 1, 0.8);
+GEO.nose.scale(0.9, 0.85, 1.3); GEO.ears.rotateZ(Math.PI / 2); GEO.ears.scale(1, 1, 0.55);
 
 let CHARS = [];
 let charSeq = 0, cidSeq = 0, objSeq = 0;
@@ -2045,12 +2047,16 @@ function buildCharMesh(ch) {
     const piv = new THREE.Group(); piv.position.set(0.12, 0.28, -0.17); torso.add(piv);
     const tail = mesh(new THREE.BoxGeometry(0.16, 0.55, 0.02), 0xffd23f, {cast: false}); tail.position.y = -0.27; piv.add(tail); ch.flap = piv;
   }
-  const head = add('head', GEO.head, skin); head.scale.setScalar(1.17);
+  // big heads: everyone is a bit of a caricature, and no two riders have quite the same head
+  const head = add('head', GEO.head, skin); ch.headK = 1.34 * (ch.isMe ? 1 : rnd(0.93, 1.07)); head.scale.setScalar(ch.headK);
   const face = new THREE.Group(); head.add(face);
+  const neck = mesh(GEO.neck, skin, {cast: false}); neck.position.y = 0.33; torso.add(neck);
+  const ears = mesh(GEO.ears, skin, {cast: false, outline: true, ol: 1.12}); ears.position.set(0, 0.01, -0.01); head.add(ears);
+  const nose = mesh(GEO.nose, skin, {cast: false, outline: true, ol: 1.15}); nose.position.set(0, -0.025, 0.215); face.add(nose); ch.nose = nose;
   const eyes = [], xs = [];
   for (const ex of [-0.08, 0.08]) {
     const e = mesh(GEO.eye, 0xffffff, {cast: false}); e.position.set(ex, 0.04, 0.18); face.add(e); eyes.push(e);
-    const p = mesh(GEO.pupil, 0x000000, {cast: false}); p.position.set(0, 0, 0.04); e.add(p);
+    const p = mesh(GEO.pupil, 0x000000, {cast: false}); p.position.set(0, 0, 0.04); p.scale.setScalar(1.12); e.add(p); (ch.pupils || (ch.pupils = [])).push(p);
     const xg = new THREE.Group(); xg.position.set(ex, 0.04, 0.215); for (const r of [0.8, -0.8]) { const bar = mesh(GEO.xbar, 0x000000, {cast: false}); bar.rotation.z = r; xg.add(bar); } xg.visible = false; face.add(xg); xs.push(xg);
   }
   ch.eyes = eyes; ch.xs = xs; ch.brows = [];
@@ -2160,7 +2166,7 @@ function freeGpu(root) {
 }
 function removeChar(ch) {
   if (ch.removed) return;
-  releaseGrab(ch);
+  releaseGrab(ch); tetherDrop(ch);
   for (const o of CHARS) if (o.grab && o.grab.ch === ch) releaseGrab(o);
   for (const c of ch.cons) world.removeConstraint(c);
   for (const b of ch.list) world.removeBody(b);
@@ -2222,9 +2228,11 @@ function stunPose(ch, dt, hgt) {
     driveQ(P.thL, yq.mult(qAx(X_AX, -s)), 8, 0.2 * w); driveQ(P.thR, yq.mult(qAx(X_AX, s)), 8, 0.2 * w);
     for (const [sd, sx] of [['L', 1], ['R', -1]]) driveQ(P['ua' + sd], yq.mult(qAx(Z_AX, sx * (1.1 + 0.25 * Math.sin(T_now * 11 + sx)))), 8, 0.25 * w);
   } else if (!ground) {
-    const a = T_now * 16 + ch.phase;
-    for (const [sd, sx] of [['L', 1], ['R', -1]]) driveQ(P['ua' + sd], yq.mult(qAx(X_AX, Math.sin(a + sx) * 2.4)).mult(qAx(Z_AX, sx * 0.9)), 10, 0.18);
-    driveQ(P.thL, yq.mult(qAx(X_AX, Math.sin(a * 0.7) * 0.9)), 8, 0.12); driveQ(P.thR, yq.mult(qAx(X_AX, -Math.sin(a * 0.7) * 0.9)), 8, 0.12);
+    // CARTOON FALL: arms windmill all the way round, legs keep running on thin air
+    const a = T_now * 15 + ch.phase, r = T_now * 17 + ch.phase;
+    for (const [sd, sx] of [['L', 1], ['R', -1]]) driveQ(P['ua' + sd], yq.mult(qAx(X_AX, (a + (sx > 0 ? 0 : Math.PI)) % (Math.PI * 2))).mult(qAx(Z_AX, sx * 0.5)), 12, 0.15);
+    driveQ(P.thL, yq.mult(qAx(X_AX, Math.sin(r) * 1.25)), 10, 0.12); driveQ(P.thR, yq.mult(qAx(X_AX, -Math.sin(r) * 1.25)), 10, 0.12);
+    driveQ(P.shL, yq.mult(qAx(X_AX, Math.sin(r) * 1.25 + 0.9 + 0.6 * Math.max(0, Math.cos(r)))), 8, 0.12); driveQ(P.shR, yq.mult(qAx(X_AX, -Math.sin(r) * 1.25 + 0.9 + 0.6 * Math.max(0, -Math.cos(r)))), 8, 0.12);
   }
 }
 function handWorld(ch, s) { return ch.parts['fa' + s].pointToWorldFrame(new CANNON.Vec3(0, -0.17, 0)); }
@@ -2291,6 +2299,7 @@ function aimAssist(ch, reach, cone) {
 function hitChar(o, dir, power, by, cause, word) {
   if (GAME.dabba && GAME.dabba.holder && GAME.dabba.holder.ch === o && by && !by.isNpc) dabbaDrop(dir, by);
   if (GAME.rush && o.hasDabba) rushHitHook(o, dir, power, by);
+  if (GAME.rush) rushHitFx(o, dir, power, by, cause);
   // DHAKKA METER: every hit you take fills it, and the fuller it is the further the next one sends you (85% when fresh, up to 160%)
   const dz = o.dz || 0, meter = 0.85 + 0.75 * dz;
   const brace = !!(o.brace && cause !== 'tc' && cause !== 'revenge'), k = (o.rkb || 1) * (o.heavy ? 0.45 : o.boss ? 0.7 : 1) * (brace ? 0.5 : 1) * meter * (canMove(o, 'feet') ? 0.8 : 1) * Math.pow(0.85, perkN(o, 'kb')) * yv(o, 'kb', 1) * Math.pow(0.94, upg(o, 'wt')) * Math.max(0.6, 1 - 0.03 * bT(o)), up = (1.6 + power * 0.28) * k;
@@ -6043,7 +6052,7 @@ function updateHUD(dt) {
 // ================= visual sync =================
 const ONE3 = [1, 1, 1];
 let LOOK_AT = null; // your character: riders close to you turn their heads to watch you
-const qLook = new THREE.Quaternion(), Y_UP = new THREE.Vector3(0, 1, 0), v3c = new THREE.Vector3();
+const qLook = new THREE.Quaternion(), Y_UP = new THREE.Vector3(0, 1, 0), v3c = new THREE.Vector3(), qBob = new THREE.Quaternion(), eBob = new THREE.Euler();
 function syncChar(ch, dt) {
   for (const k in ch.parts) { const b = ch.parts[k], m = ch.meshes[k]; m.position.copy(b.position); m.quaternion.copy(b.quaternion); }
   if (ch.flashT > 0) { ch.flashT -= dt; if (ch.flashT <= 0) { ch.flashT = 0; for (const m of ch.ols) m.material = outlineMat; } }
@@ -6053,6 +6062,21 @@ function syncChar(ch, dt) {
     if (a || ch.shaped) { ch.shaped = !!a; ch.meshes.torso.scale.set(bs[0] * (1 + a * 0.6), bs[1] * (1 - a), bs[2] * (1 + a * 0.6)); }
     if (ch.charging && ch.charge >= 1 && !ch.fullPing && ch.isMe) { ch.fullPing = 1; charFlash(ch, 0.12); sfx('grab'); } else if (!ch.charging) ch.fullPing = 0;
   }
+  { // SPRINGY NECK: the big head lags behind every jolt and wobbles back, like a dashboard bobblehead
+    const v = ch.parts.torso.velocity, B = ch.bob || (ch.bob = {x: 0, z: 0, vx: 0, vz: 0, px: v.x, pz: v.z});
+    if (dt > 0 && dt < 0.1) {
+      const ax = clamp((v.x - B.px) / dt, -60, 60), az = clamp((v.z - B.pz) / dt, -60, 60);
+      B.vx += (-90 * B.x - 7 * B.vx - ax * 0.05) * dt; B.vz += (-90 * B.z - 7 * B.vz - az * 0.05) * dt;
+      B.x = clamp(B.x + B.vx * dt, -0.55, 0.55); B.z = clamp(B.z + B.vz * dt, -0.55, 0.55);
+    }
+    B.px = v.x; B.pz = v.z;
+    if (Math.abs(B.x) + Math.abs(B.z) > 0.01) { qBob.setFromEuler(eBob.set(B.z, 0, -B.x)); ch.meshes.head.quaternion.premultiply(qBob); }
+    // DIZZY: pupils roll round while you stagger
+    if (ch.pupils) { const dz = ch.wobT > 0 && !ch.out; if (dz || ch.pupR) { ch.pupR = dz; ch.pupils.forEach((p, i) => { const a = T_now * 13 * (i ? 1 : -1); p.position.set(dz ? Math.cos(a) * 0.02 : 0, dz ? Math.sin(a) * 0.02 : 0, 0.04); }); } }
+    // SQUASHED: a face pressed against the side wall flattens
+    const hp = ch.parts.head.position, sq = Math.abs(hp.z) > HW - 0.36 && Math.abs(hp.z) < HW + 0.1 && hp.y > 0.9 && !DOORX.some(d => Math.abs(hp.x - d) < DOOR_HALF + 0.1) && !ch.out;
+    if (sq || ch.squashed) { ch.squashed = sq; const k = ch.headK || 1.34; ch.meshes.head.scale.set(k * (sq ? 1.14 : 1), k * (sq ? 1.06 : 1), k * (sq ? 0.8 : 1)); }
+  }
   // heads turn toward you when you come close (just the drawn head; the body doesn't move)
   if (LOOK_AT && ch !== LOOK_AT && !ch.out && !(ch.stun > 0.25)) {
     const lp = LOOK_AT.parts.torso.position, hp = ch.parts.head.position, dx = lp.x - hp.x, dz = lp.z - hp.z, d = Math.hypot(dx, dz);
@@ -6061,11 +6085,12 @@ function syncChar(ch, dt) {
     ch.lookA = lerpTo(ch.lookA || 0, want, dt * 6);
     if (Math.abs(ch.lookA) > 0.01) { const hm = ch.meshes.head; qLook.setFromAxisAngle(Y_UP, ch.lookA); hm.quaternion.premultiply(qLook); }
   }
-  const knocked = ch.out || ch.stun > 0.25;
+  const tp = ch.parts.torso.position, tv = ch.parts.torso.velocity, airborne = (ch.flying || (!ch.grounded && Math.hypot(tv.x, tv.y, tv.z) > 3.6)) && tp.y > -1;
+  const knocked = (ch.out || ch.stun > 0.25) && !airborne;
   for (const x of ch.xs) x.visible = knocked; for (const e of ch.eyes) e.visible = !knocked;
-  const tp = ch.parts.torso.position;
   let face = 'normal';
   if (ch.netFace) face = ch.netFace;
+  else if (airborne && (ch.stun > 0.2 || ch.out || ch.flying)) face = 'scream';
   else if (knocked) face = 'ko';
   else if (ch.outT > 0 || (Math.abs(tp.z) > HW - 0.3 && DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF + 0.2)) || (!ch.grounded && ch.parts.torso.velocity.y < -3)) face = 'scared';
   else if (T_now - ch.smugT < 1.4) face = 'smug';
@@ -6099,12 +6124,13 @@ function applyFace(ch, f) {
   ch.face = f;
   const [bl, br] = ch.brows;
   bl.visible = br.visible = f !== 'ko';
-  const B = {normal: [0.125, 0, 0], angry: [0.1, -0.45, 0], scared: [0.155, 0.35, 0], smug: [0.12, -0.12, 0.35]}[f] || [0.125, 0, 0];
+  const B = {normal: [0.125, 0, 0], angry: [0.1, -0.45, 0], scared: [0.155, 0.35, 0], scream: [0.17, 0.5, 0], smug: [0.12, -0.12, 0.35]}[f] || [0.125, 0, 0];
   bl.position.y = B[0]; br.position.y = B[0] + B[2] * 0.07;
   bl.rotation.z = B[1]; br.rotation.z = -B[1] - B[2];
-  const eS = f === 'scared' ? 1.3 : 1, eY = f === 'smug' ? 0.45 : (f === 'angry' ? 0.75 : 1);
+  const eS = f === 'scream' ? 1.55 : f === 'scared' ? 1.3 : 1, eY = f === 'smug' ? 0.45 : (f === 'angry' ? 0.75 : 1);
   for (const e of ch.eyes) e.scale.set(eS, eS * eY, eS);
-  ch.mouthShape = {normal: [1, 0.4, 0.5], angry: [1.3, 0.25, 0.5], scared: [0.9, 1.3, 0.6], smug: [1.7, 0.35, 0.5], ko: [1.1, 1, 0.5]}[f];
+  if (ch.pupils) for (const p of ch.pupils) p.scale.setScalar(f === 'scream' ? 0.6 : 1.12);
+  ch.mouthShape = {normal: [1, 0.4, 0.5], angry: [1.3, 0.25, 0.5], scared: [0.9, 1.3, 0.6], scream: [1.5, 2.1, 0.8], smug: [1.7, 0.35, 0.5], ko: [1.1, 1, 0.5]}[f];
 }
 function lerpTo(a, b, k) { return a + (b - a) * Math.min(1, k); }
 const v3b = new THREE.Vector3();
@@ -6481,7 +6507,7 @@ function rushCleanup() {
   if (!RUN.on && !GAME.rush) return;
   RUN.on = false; GAME.rush = false; RUN.tut = null; $('rtut').classList.add('hidden'); if (FRM) FRM.visible = false; document.querySelectorAll('.cbtn,#keys .kg,#stickBase').forEach(b => b.classList.remove('hint')); document.body.classList.remove('rush', 'fb', 'lv1', 'res'); chaseOff(); $('rlvl').classList.add('hidden'); clearTimeout(RUN.cardT);
   for (const l of RUN.lures || []) scene.remove(l.m); for (const t of RUN.tiffs || []) scene.remove(t.m);
-  RUN.lures = []; RUN.tiffs = []; RUN.later = []; kindCleanup();
+  RUN.lures = []; RUN.tiffs = []; RUN.later = []; kindCleanup(); tetherDrop(null);
   $('rpick').classList.add('hidden'); $('rend').classList.add('hidden'); $('rfb').classList.add('hidden'); rushHud(false);
   if (GAME.mode === 'rush') GAME.mode = 'line';
 }
@@ -6489,13 +6515,16 @@ function rushCleanup() {
 const PHONE_GEO = new THREE.BoxGeometry(0.07, 0.13, 0.015), PHONE_SCR = new THREE.MeshBasicMaterial({color: 0x9fe3ff});
 function riderShape(ch, kind) {
   const M = ch.meshes;
-  if (kind === 'u') ch.bodyS = [1.22, 1, 1.3];
-  else if (kind === 'k') { ch.bodyS = [0.9, 1.06, 0.9]; M.head.scale.multiplyScalar(0.94); }
-  else if (kind === 'a') ch.bodyS = [1.12, 0.98, 1.12];
-  else if (kind === 'B') ch.bodyS = [1.15, 1.05, 1.2];
+  // caricatures: the round office uncle, the beanpole college kid, the short wide aunty; plain commuters all a bit different
+  if (kind === 'u') { ch.bodyS = [1.38, 1, 1.5]; (ch.headK *= 0.94, M.head.scale.setScalar(ch.headK)); }
+  else if (kind === 'k') { ch.bodyS = [0.8, 1.14, 0.82]; (ch.headK *= 0.9, M.head.scale.setScalar(ch.headK)); for (const k of ['thL', 'thR', 'shL', 'shR']) M[k].scale.set(0.82, 1.05, 0.82); }
+  else if (kind === 'a') { ch.bodyS = [1.22, 0.94, 1.22]; (ch.headK *= 1.04, M.head.scale.setScalar(ch.headK)); }
+  else if (kind === 'B') ch.bodyS = [1.28, 1.08, 1.3];
+  else if (kind === 'T') ch.bodyS = [1.15, 1.04, 1.2];
+  else if (kind === 'c' || kind === 'w' || kind === 'b') { const w = rnd(0.88, 1.2); ch.bodyS = [w, rnd(0.95, 1.06), w * rnd(0.95, 1.12)]; }
   if (ch.bodyS) M.torso.scale.set(...ch.bodyS);
   if (kind === 'h') { const bk = mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.12, 12), 0xc8913a, {cast: false, outline: true}); bk.position.y = 0.3; M.head.add(bk); const fruit = mesh(new THREE.SphereGeometry(0.16, 10, 6), 0xffd23f, {cast: false}); fruit.scale.y = 0.45; fruit.position.y = 0.38; M.head.add(fruit); }
-  if (kind === 'a') { const bag = mesh(new THREE.BoxGeometry(0.26, 0.22, 0.1), 0x8a2a5a, {cast: false, outline: true}); bag.position.set(0, -0.2, 0.02); M.faL.add(bag); }
+  if (kind === 'a') { const bag = mesh(new THREE.BoxGeometry(0.4, 0.34, 0.14), 0x8a2a5a, {cast: false, outline: true}); bag.position.set(0, -0.3, 0.02); M.faL.add(bag); const hd = mesh(new THREE.TorusGeometry(0.1, 0.018, 5, 12, Math.PI), 0x5a1a3a, {cast: false}); hd.position.set(0, -0.12, 0.02); M.faL.add(hd); }
   if ((kind === 'c' || kind === 'k') && Math.random() < 0.4) { ch.phoneIdle = true; const ph = new THREE.Mesh(PHONE_GEO, toon(0x1d1d1d)); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 0.11), PHONE_SCR); scr.position.z = 0.009; ph.add(scr); ph.position.set(0, -0.17, 0.05); M.faR.add(ph); }
 }
 function rushSpawn(kind, x, z, board) {
@@ -6813,7 +6842,8 @@ function rushTick(dt) {
   }
   // goal reached: celebrate, you're safe now, and the train hurries into the station
   if (RUN.tut) frTick(dt, me);
-  kindTick(dt, me); chaosTick(dt, me);
+  kindTick(dt, me); chaosTick(dt, me); tetherTick(dt);
+  for (const o of CHARS) { if (o.removed) continue; wobbleTick(o, dt); if (!o.isMe) dangleCheck(o, me); }
   if (!RUN.done && !RUN.over && !RUN.tut && goalMet()) {
     RUN.done = true; RUN.fast = TR.phase === 'run' && TR.t <= RUN.L.run * FAST_AT;
     if (me) { me.safe = true; RUN.safeT = 99; const h = me.parts.head.position; confetti(h.x, h.y + 0.5, h.z, 40); say(me, pick(['Done! 😎', 'Easy! 💪', 'Who\'s next? 😤']), 1.6); }
@@ -7141,6 +7171,59 @@ function rushVisual(dt) {
 }
 function kindCleanup() { GOALMK.visible = false; DABBA_G.visible = false; DOORGLOW.forEach(m => m.visible = false); MONSOON.on = false; RUN.k = null; RUN.side = 0; }
 
+// ================= FUNNY BODIES: dangling, dragging each other out, dizzy wobbles =================
+// TETHERS: short-lived physics links (a hand on the door pole, a hand on someone's collar). They let go by themselves.
+const TETHERS = [];
+function tether(ch, bodyA, pa, bodyB, pb, t, end) {
+  let anchor = null;
+  if (!bodyB) { anchor = new CANNON.Body({mass: 0, type: CANNON.Body.STATIC, collisionResponse: false, collisionFilterGroup: 0, collisionFilterMask: 0}); anchor.position.copy(pb); world.addBody(anchor); bodyB = anchor; pb = new CANNON.Vec3(0, 0, 0); }
+  const c = new CANNON.PointToPointConstraint(bodyA, pa, bodyB, pb, 700); c.collideConnected = false; world.addConstraint(c);
+  const T = {ch, other: bodyB.ch || null, c, anchor, t, end}; TETHERS.push(T); return T;
+}
+function tetherEnd(T) { world.removeConstraint(T.c); if (T.anchor) world.removeBody(T.anchor); T.dead = true; }
+function tetherDrop(ch) { for (const T of TETHERS) if (!T.dead && (T.ch === ch || T.other === ch || !ch)) tetherEnd(T); for (let i = TETHERS.length - 1; i >= 0; i--) if (TETHERS[i].dead) TETHERS.splice(i, 1); }
+function tetherTick(dt) {
+  for (const T of TETHERS) { if (T.dead) continue; T.t -= dt; if (T.ch.removed || (T.other && T.other.removed)) { tetherEnd(T); continue; } T.ch.stun = Math.max(T.ch.stun, 0.4); if (T.t <= 0) { tetherEnd(T); if (T.end) T.end(); } }
+  for (let i = TETHERS.length - 1; i >= 0; i--) if (TETHERS[i].dead) TETHERS.splice(i, 1);
+}
+// a rider you knocked out of the door grabs the door pole on the way out and dangles by one hand, legs running in the air, then lets go
+function dangleCheck(o, me) {
+  if (o.isMe || o.boss || o.dangled || o.out || !me || o.lastHitCh !== me || T_now - (o.lastHitT ?? -9) > 1.5) return;
+  const tp = o.parts.torso.position, sd = Math.sign(tp.z) || 1;
+  if (Math.abs(tp.z) < HW + 0.05 || tp.y < 0.3) return;
+  const pole = POLES.filter(p => p.s === sd).reduce((a, b) => Math.abs(b.x - tp.x) < Math.abs(a.x - tp.x) ? b : a);
+  if (Math.abs(pole.x - tp.x) > DOOR_HALF + 0.15) return;
+  o.dangled = true; if (Math.random() > 0.45) return;
+  const h = handWorld(o, 'R'), y = clamp(h.y, 1.1, 1.7);
+  tether(o, o.parts.faR, new CANNON.Vec3(0, -0.17, 0), null, new CANNON.Vec3(pole.x, y, pole.z), rnd(0.8, 1.4), () => { if (!o.removed) { for (const b of o.list) b.velocity.z += sd * 3.2; say(o, pick(['Nooooo!', '😱', 'Mummyyy!']), 1); } });
+  o.stun = Math.max(o.stun, 1.6); say(o, pick(['Hold on!!', '😱', 'Not my station!']), 1.1); sfx('grab');
+}
+// GRAB CHAIN: a rider you power-push out near a door grabs whoever is closest and drags them along
+function rushHitFx(o, dir, power, by, cause) {
+  if (!by || !by.isMe || o.isMe || o.boss || power < 6 || cause === 'chain' || o.out) return;
+  const tp = o.parts.torso.position;
+  if (Math.abs(tp.z) < HW - 1.1 || !DOORX.some(d => Math.abs(tp.x - d) < DOOR_HALF + 0.7) || Math.random() > 0.65) return;
+  let q = null, bd = 1.15;
+  for (const c of CHARS) { if (c === o || c.isMe || c.boss || c.out || c.removed || c.safe) continue; const p = c.parts.torso.position, d = Math.hypot(p.x - tp.x, p.z - tp.z); if (d < bd) { bd = d; q = c; } }
+  if (!q) return; const rp = rosterOf(q); if (rp && rp.dw) return;
+  RUN.later.push({t: 0.06, fn: () => {
+    if (o.removed || q.removed || q.out) return;
+    tether(o, o.parts.faR, new CANNON.Vec3(0, -0.17, 0), q.parts.torso, new CANNON.Vec3(0, 0.22, 0.1), 0.75);
+    q.lastHitCh = by; q.lastHitT = T_now; q.chainHit = T_now; q.lastCause = 'chain';
+    hitChar(q, {x: dir.x, z: dir.z}, power * 0.45, by, 'chain');
+    say(o, pick(['Come with me! 😱', 'Not alone!', '😱']), 1); say(q, pick(['Arre, let go!', 'My shirt!!', '😨']), 1.1);
+  }});
+}
+// DIZZY: after a big hit you don't just snap upright: you stagger about for a second, eyes rolling
+function wobbleTick(ch, dt) {
+  if (ch.stun > 0) ch.wasStun = true;
+  else if (ch.wasStun) { ch.wasStun = false; if ((ch.stunMax || 0) > 1.05 && !ch.out) { ch.wobT = ch.isMe ? 0.9 : 1.4; ch.wobD = pick([-1, 1]); } }
+  if (!(ch.wobT > 0)) return; ch.wobT -= dt;
+  if (ch.out || ch.stun > 0) { ch.wobT = 0; return; }
+  const f = facing(ch), s = Math.sin(T_now * 7 + ch.phase) * ch.wobD, k = Math.min(1, ch.wobT) * (ch.isMe ? 40 : 70);
+  ch.parts.head.applyForce(new CANNON.Vec3(f.z * s * k, 0, -f.x * s * k));
+}
+
 // ---- the boss: Dadar Dada needs 3 push outs; each time he climbs back angrier ----
 // BOSS PATTERN: in the open the boss barely moves when you push him. Every few seconds he winds up (red ring, "!")
 // and attacks: Dada and Bhai charge at where you stand, Aunty spins her bag. Dodge it and he's DIZZY for a moment:
@@ -7367,7 +7450,7 @@ function rushHudTick() {
   if (RH.pop) { RH.pop = 0; const e = $('rrGoal'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
 }
 $('lRush').onclick = () => { $('lmap').classList.add('hidden'); if (GAME.preview) leavePreview(); startRush(); };
-window.__RUSH = {KINDS, startFight, rushEvent, GOALMK, RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, LEVELS, rushBossIn, hitChar, rushToFootboard, rMe, PROF, RL, openRushHome};
+window.__RUSH = {TETHERS, KINDS, startFight, rushEvent, GOALMK, RUN, startRush, rushTake, rushOpenPick, rushSpawn, RSTOPS, LEVELS, rushBossIn, hitChar, rushToFootboard, rMe, PROF, RL, openRushHome};
 
 // ================= main loop =================
 let last = performance.now(), acc = 0;
